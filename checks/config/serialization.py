@@ -1,3 +1,5 @@
+import json
+
 from .errors import ConfigurationError
 
 
@@ -7,10 +9,17 @@ def toml_value(value: object) -> str:
     if type(value) is int:
         return str(value)
     if isinstance(value, str):
-        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-        return f'"{escaped}"'
+        return json.dumps(value, ensure_ascii=False)
     if isinstance(value, list):
         return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return (
+            "{ "
+            + ", ".join(
+                f"{json.dumps(key)} = {toml_value(item)}" for key, item in value.items()
+            )
+            + " }"
+        )
     raise ConfigurationError(f"cannot migrate TOML value {value!r}")
 
 

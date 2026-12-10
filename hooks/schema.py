@@ -14,6 +14,7 @@ class HookStatus(StrEnum):
 class HookResult:
     status: HookStatus
     reason: str
+    continue_agent: bool = False
 
     @property
     def blocked(self) -> bool:

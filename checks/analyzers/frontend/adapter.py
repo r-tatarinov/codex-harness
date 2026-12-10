@@ -1,0 +1,56 @@
+import shutil
+from pathlib import Path
+
+from ...config.schema import ToolConfig
+from ..schema import SourceDocument, ToolFinding
+from .normalization import findings
+from .process import NodeProcess
+
+
+class EslintAdapter:
+    name = "eslint"
+    suffixes = frozenset(
+        {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue"}
+    )
+    project_only = False
+    project_priority = 20
+
+    def __init__(self, process: NodeProcess | None = None) -> None:
+        self._process = process or NodeProcess()
+
+    def available(self, root: Path) -> bool:
+        package = {"tsc": "typescript"}.get(self.name, self.name)
+        return (
+            shutil.which("node") is not None
+            and (root / "node_modules" / package / "package.json").is_file()
+        )
+
+    def analyze(
+        self,
+        documents: tuple[SourceDocument, ...],
+        config: ToolConfig,
+        *,
+        baseline: bool,
+    ) -> list[ToolFinding]:
+        if not documents and not self.project_only:
+            return []
+        return findings(self._process.execute(self.name, documents, config))
+
+
+class PrettierAdapter(EslintAdapter):
+    name = "prettier"
+    suffixes = EslintAdapter.suffixes | frozenset(
+        {".json", ".jsonc", ".css", ".scss", ".less", ".html", ".md", ".yaml", ".yml"}
+    )
+
+
+class TypeScriptAdapter(EslintAdapter):
+    name = "tsc"
+    suffixes = frozenset({".ts", ".tsx", ".mts", ".cts"})
+    project_only = True
+    project_priority = 0
+
+
+class VueTypeScriptAdapter(TypeScriptAdapter):
+    name = "vue-tsc"
+    suffixes = TypeScriptAdapter.suffixes | frozenset({".vue"})

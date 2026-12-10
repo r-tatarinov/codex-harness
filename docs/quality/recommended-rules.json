@@ -1,0 +1,6125 @@
+{
+  ".js": {
+    "rules": {
+      "constructor-super": [
+        2
+      ],
+      "for-direction": [
+        2
+      ],
+      "getter-return": [
+        2,
+        {
+          "allowImplicit": false
+        }
+      ],
+      "no-async-promise-executor": [
+        2
+      ],
+      "no-case-declarations": [
+        2
+      ],
+      "no-class-assign": [
+        2
+      ],
+      "no-compare-neg-zero": [
+        2
+      ],
+      "no-cond-assign": [
+        2,
+        "except-parens"
+      ],
+      "no-const-assign": [
+        2
+      ],
+      "no-constant-binary-expression": [
+        2,
+        {
+          "checkRelationalComparisons": false
+        }
+      ],
+      "no-constant-condition": [
+        2,
+        {
+          "checkLoops": "allExceptWhileTrue"
+        }
+      ],
+      "no-control-regex": [
+        2
+      ],
+      "no-debugger": [
+        2
+      ],
+      "no-delete-var": [
+        2
+      ],
+      "no-dupe-args": [
+        2
+      ],
+      "no-dupe-class-members": [
+        2
+      ],
+      "no-dupe-else-if": [
+        2
+      ],
+      "no-dupe-keys": [
+        2
+      ],
+      "no-duplicate-case": [
+        2
+      ],
+      "no-empty": [
+        2,
+        {
+          "allowEmptyCatch": false
+        }
+      ],
+      "no-empty-character-class": [
+        2
+      ],
+      "no-empty-pattern": [
+        2,
+        {
+          "allowObjectPatternsAsParameters": false
+        }
+      ],
+      "no-empty-static-block": [
+        2
+      ],
+      "no-ex-assign": [
+        2
+      ],
+      "no-extra-boolean-cast": [
+        2,
+        {}
+      ],
+      "no-fallthrough": [
+        2,
+        {
+          "allowEmptyCase": false,
+          "reportUnusedFallthroughComment": false
+        }
+      ],
+      "no-func-assign": [
+        2
+      ],
+      "no-global-assign": [
+        2,
+        {
+          "exceptions": []
+        }
+      ],
+      "no-import-assign": [
+        2
+      ],
+      "no-invalid-regexp": [
+        2,
+        {}
+      ],
+      "no-irregular-whitespace": [
+        2,
+        {
+          "skipComments": false,
+          "skipJSXText": false,
+          "skipRegExps": false,
+          "skipStrings": true,
+          "skipTemplates": false
+        }
+      ],
+      "no-loss-of-precision": [
+        2
+      ],
+      "no-misleading-character-class": [
+        2,
+        {
+          "allowEscape": false
+        }
+      ],
+      "no-new-native-nonconstructor": [
+        2
+      ],
+      "no-nonoctal-decimal-escape": [
+        2
+      ],
+      "no-obj-calls": [
+        2
+      ],
+      "no-octal": [
+        2
+      ],
+      "no-prototype-builtins": [
+        2
+      ],
+      "no-redeclare": [
+        2,
+        {
+          "builtinGlobals": true
+        }
+      ],
+      "no-regex-spaces": [
+        2
+      ],
+      "no-self-assign": [
+        2,
+        {
+          "props": true
+        }
+      ],
+      "no-setter-return": [
+        2
+      ],
+      "no-shadow-restricted-names": [
+        2,
+        {
+          "reportGlobalThis": true
+        }
+      ],
+      "no-sparse-arrays": [
+        2
+      ],
+      "no-this-before-super": [
+        2
+      ],
+      "no-unassigned-vars": [
+        2
+      ],
+      "no-undef": [
+        2,
+        {
+          "typeof": false
+        }
+      ],
+      "no-unexpected-multiline": [
+        0
+      ],
+      "no-unreachable": [
+        2
+      ],
+      "no-unsafe-finally": [
+        2
+      ],
+      "no-unsafe-negation": [
+        2,
+        {
+          "enforceForOrderingRelations": false
+        }
+      ],
+      "no-unsafe-optional-chaining": [
+        2,
+        {
+          "disallowArithmeticOperators": false
+        }
+      ],
+      "no-unused-labels": [
+        2
+      ],
+      "no-unused-private-class-members": [
+        2
+      ],
+      "no-unused-vars": [
+        2,
+        {
+          "vars": "all",
+          "args": "after-used",
+          "ignoreRestSiblings": false,
+          "caughtErrors": "all",
+          "ignoreClassWithStaticInitBlock": false,
+          "ignoreUsingDeclarations": false,
+          "reportUsedIgnorePattern": false
+        }
+      ],
+      "no-useless-assignment": [
+        2
+      ],
+      "no-useless-backreference": [
+        2
+      ],
+      "no-useless-catch": [
+        2
+      ],
+      "no-useless-escape": [
+        2,
+        {
+          "allowRegexCharacters": []
+        }
+      ],
+      "no-with": [
+        2
+      ],
+      "preserve-caught-error": [
+        2,
+        {
+          "requireCatchParameter": false,
+          "errorClassNames": []
+        }
+      ],
+      "require-yield": [
+        2
+      ],
+      "use-isnan": [
+        2,
+        {
+          "enforceForIndexOf": false,
+          "enforceForSwitchCase": true
+        }
+      ],
+      "valid-typeof": [
+        2,
+        {
+          "requireStringLiterals": false
+        }
+      ],
+      "curly": [
+        0,
+        "all"
+      ],
+      "@stylistic/lines-around-comment": [
+        0
+      ],
+      "@stylistic/max-len": [
+        0
+      ],
+      "@stylistic/no-confusing-arrow": [
+        0
+      ],
+      "@stylistic/no-mixed-operators": [
+        0
+      ],
+      "@stylistic/no-tabs": [
+        0
+      ],
+      "@stylistic/quotes": [
+        0
+      ],
+      "@stylistic/js/lines-around-comment": [
+        0
+      ],
+      "@stylistic/js/max-len": [
+        0
+      ],
+      "@stylistic/js/no-confusing-arrow": [
+        0
+      ],
+      "@stylistic/js/no-mixed-operators": [
+        0
+      ],
+      "@stylistic/js/no-tabs": [
+        0
+      ],
+      "@stylistic/js/quotes": [
+        0
+      ],
+      "@stylistic/ts/lines-around-comment": [
+        0
+      ],
+      "@stylistic/ts/quotes": [
+        0
+      ],
+      "@typescript-eslint/lines-around-comment": [
+        0
+      ],
+      "@typescript-eslint/quotes": [
+        0
+      ],
+      "babel/quotes": [
+        0
+      ],
+      "unicorn/template-indent": [
+        0
+      ],
+      "vue/html-self-closing": [
+        0
+      ],
+      "vue/max-len": [
+        0
+      ],
+      "@babel/object-curly-spacing": [
+        0
+      ],
+      "@babel/semi": [
+        0
+      ],
+      "@html-eslint/attrs-newline": [
+        0
+      ],
+      "@html-eslint/class-spacing": [
+        0
+      ],
+      "@html-eslint/element-newline": [
+        0
+      ],
+      "@html-eslint/indent": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-attrs": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-tags": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-text": [
+        0
+      ],
+      "@html-eslint/no-multiple-empty-lines": [
+        0
+      ],
+      "@html-eslint/no-trailing-spaces": [
+        0
+      ],
+      "@html-eslint/quotes": [
+        0
+      ],
+      "@stylistic/array-bracket-newline": [
+        0
+      ],
+      "@stylistic/array-bracket-spacing": [
+        0
+      ],
+      "@stylistic/array-element-newline": [
+        0
+      ],
+      "@stylistic/arrow-parens": [
+        0
+      ],
+      "@stylistic/arrow-spacing": [
+        0
+      ],
+      "@stylistic/block-spacing": [
+        0
+      ],
+      "@stylistic/brace-style": [
+        0
+      ],
+      "@stylistic/comma-dangle": [
+        0
+      ],
+      "@stylistic/comma-spacing": [
+        0
+      ],
+      "@stylistic/comma-style": [
+        0
+      ],
+      "@stylistic/computed-property-spacing": [
+        0
+      ],
+      "@stylistic/curly-newline": [
+        0
+      ],
+      "@stylistic/dot-location": [
+        0
+      ],
+      "@stylistic/eol-last": [
+        0
+      ],
+      "@stylistic/func-call-spacing": [
+        0
+      ],
+      "@stylistic/function-call-argument-newline": [
+        0
+      ],
+      "@stylistic/function-call-spacing": [
+        0
+      ],
+      "@stylistic/function-paren-newline": [
+        0
+      ],
+      "@stylistic/generator-star-spacing": [
+        0
+      ],
+      "@stylistic/implicit-arrow-linebreak": [
+        0
+      ],
+      "@stylistic/indent": [
+        0
+      ],
+      "@stylistic/jsx-quotes": [
+        0
+      ],
+      "@stylistic/key-spacing": [
+        0
+      ],
+      "@stylistic/keyword-spacing": [
+        0
+      ],
+      "@stylistic/linebreak-style": [
+        0
+      ],
+      "@stylistic/list-style": [
+        0
+      ],
+      "@stylistic/max-statements-per-line": [
+        0
+      ],
+      "@stylistic/multiline-ternary": [
+        0
+      ],
+      "@stylistic/new-parens": [
+        0
+      ],
+      "@stylistic/newline-per-chained-call": [
+        0
+      ],
+      "@stylistic/no-extra-parens": [
+        0
+      ],
+      "@stylistic/no-extra-semi": [
+        0
+      ],
+      "@stylistic/no-floating-decimal": [
+        0
+      ],
+      "@stylistic/no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "@stylistic/no-multi-spaces": [
+        0
+      ],
+      "@stylistic/no-multiple-empty-lines": [
+        0
+      ],
+      "@stylistic/no-trailing-spaces": [
+        0
+      ],
+      "@stylistic/no-whitespace-before-property": [
+        0
+      ],
+      "@stylistic/nonblock-statement-body-position": [
+        0
+      ],
+      "@stylistic/object-curly-newline": [
+        0
+      ],
+      "@stylistic/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/object-property-newline": [
+        0
+      ],
+      "@stylistic/one-var-declaration-per-line": [
+        0
+      ],
+      "@stylistic/operator-linebreak": [
+        0
+      ],
+      "@stylistic/padded-blocks": [
+        0
+      ],
+      "@stylistic/quote-props": [
+        0
+      ],
+      "@stylistic/rest-spread-spacing": [
+        0
+      ],
+      "@stylistic/semi": [
+        0
+      ],
+      "@stylistic/semi-spacing": [
+        0
+      ],
+      "@stylistic/semi-style": [
+        0
+      ],
+      "@stylistic/space-before-blocks": [
+        0
+      ],
+      "@stylistic/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/space-in-parens": [
+        0
+      ],
+      "@stylistic/space-infix-ops": [
+        0
+      ],
+      "@stylistic/space-unary-ops": [
+        0
+      ],
+      "@stylistic/switch-colon-spacing": [
+        0
+      ],
+      "@stylistic/template-curly-spacing": [
+        0
+      ],
+      "@stylistic/template-tag-spacing": [
+        0
+      ],
+      "@stylistic/wrap-iife": [
+        0
+      ],
+      "@stylistic/wrap-regex": [
+        0
+      ],
+      "@stylistic/yield-star-spacing": [
+        0
+      ],
+      "@stylistic/member-delimiter-style": [
+        0
+      ],
+      "@stylistic/type-annotation-spacing": [
+        0
+      ],
+      "@stylistic/jsx-child-element-spacing": [
+        0
+      ],
+      "@stylistic/jsx-closing-bracket-location": [
+        0
+      ],
+      "@stylistic/jsx-closing-tag-location": [
+        0
+      ],
+      "@stylistic/jsx-curly-newline": [
+        0
+      ],
+      "@stylistic/jsx-curly-spacing": [
+        0
+      ],
+      "@stylistic/jsx-equals-spacing": [
+        0
+      ],
+      "@stylistic/jsx-first-prop-new-line": [
+        0
+      ],
+      "@stylistic/jsx-indent": [
+        0
+      ],
+      "@stylistic/jsx-indent-props": [
+        0
+      ],
+      "@stylistic/jsx-max-props-per-line": [
+        0
+      ],
+      "@stylistic/jsx-newline": [
+        0
+      ],
+      "@stylistic/jsx-one-expression-per-line": [
+        0
+      ],
+      "@stylistic/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "@stylistic/jsx-tag-spacing": [
+        0
+      ],
+      "@stylistic/jsx-wrap-multilines": [
+        0
+      ],
+      "@stylistic/indent-binary-ops": [
+        0
+      ],
+      "@stylistic/type-generic-spacing": [
+        0
+      ],
+      "@stylistic/type-named-tuple-spacing": [
+        0
+      ],
+      "@stylistic/js/array-bracket-newline": [
+        0
+      ],
+      "@stylistic/js/array-bracket-spacing": [
+        0
+      ],
+      "@stylistic/js/array-element-newline": [
+        0
+      ],
+      "@stylistic/js/arrow-parens": [
+        0
+      ],
+      "@stylistic/js/arrow-spacing": [
+        0
+      ],
+      "@stylistic/js/block-spacing": [
+        0
+      ],
+      "@stylistic/js/brace-style": [
+        0
+      ],
+      "@stylistic/js/comma-dangle": [
+        0
+      ],
+      "@stylistic/js/comma-spacing": [
+        0
+      ],
+      "@stylistic/js/comma-style": [
+        0
+      ],
+      "@stylistic/js/computed-property-spacing": [
+        0
+      ],
+      "@stylistic/js/dot-location": [
+        0
+      ],
+      "@stylistic/js/eol-last": [
+        0
+      ],
+      "@stylistic/js/func-call-spacing": [
+        0
+      ],
+      "@stylistic/js/function-call-argument-newline": [
+        0
+      ],
+      "@stylistic/js/function-call-spacing": [
+        0
+      ],
+      "@stylistic/js/function-paren-newline": [
+        0
+      ],
+      "@stylistic/js/generator-star-spacing": [
+        0
+      ],
+      "@stylistic/js/implicit-arrow-linebreak": [
+        0
+      ],
+      "@stylistic/js/indent": [
+        0
+      ],
+      "@stylistic/js/jsx-quotes": [
+        0
+      ],
+      "@stylistic/js/key-spacing": [
+        0
+      ],
+      "@stylistic/js/keyword-spacing": [
+        0
+      ],
+      "@stylistic/js/linebreak-style": [
+        0
+      ],
+      "@stylistic/js/max-statements-per-line": [
+        0
+      ],
+      "@stylistic/js/multiline-ternary": [
+        0
+      ],
+      "@stylistic/js/new-parens": [
+        0
+      ],
+      "@stylistic/js/newline-per-chained-call": [
+        0
+      ],
+      "@stylistic/js/no-extra-parens": [
+        0
+      ],
+      "@stylistic/js/no-extra-semi": [
+        0
+      ],
+      "@stylistic/js/no-floating-decimal": [
+        0
+      ],
+      "@stylistic/js/no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "@stylistic/js/no-multi-spaces": [
+        0
+      ],
+      "@stylistic/js/no-multiple-empty-lines": [
+        0
+      ],
+      "@stylistic/js/no-trailing-spaces": [
+        0
+      ],
+      "@stylistic/js/no-whitespace-before-property": [
+        0
+      ],
+      "@stylistic/js/nonblock-statement-body-position": [
+        0
+      ],
+      "@stylistic/js/object-curly-newline": [
+        0
+      ],
+      "@stylistic/js/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/js/object-property-newline": [
+        0
+      ],
+      "@stylistic/js/one-var-declaration-per-line": [
+        0
+      ],
+      "@stylistic/js/operator-linebreak": [
+        0
+      ],
+      "@stylistic/js/padded-blocks": [
+        0
+      ],
+      "@stylistic/js/quote-props": [
+        0
+      ],
+      "@stylistic/js/rest-spread-spacing": [
+        0
+      ],
+      "@stylistic/js/semi": [
+        0
+      ],
+      "@stylistic/js/semi-spacing": [
+        0
+      ],
+      "@stylistic/js/semi-style": [
+        0
+      ],
+      "@stylistic/js/space-before-blocks": [
+        0
+      ],
+      "@stylistic/js/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/js/space-in-parens": [
+        0
+      ],
+      "@stylistic/js/space-infix-ops": [
+        0
+      ],
+      "@stylistic/js/space-unary-ops": [
+        0
+      ],
+      "@stylistic/js/switch-colon-spacing": [
+        0
+      ],
+      "@stylistic/js/template-curly-spacing": [
+        0
+      ],
+      "@stylistic/js/template-tag-spacing": [
+        0
+      ],
+      "@stylistic/js/wrap-iife": [
+        0
+      ],
+      "@stylistic/js/wrap-regex": [
+        0
+      ],
+      "@stylistic/js/yield-star-spacing": [
+        0
+      ],
+      "@stylistic/ts/block-spacing": [
+        0
+      ],
+      "@stylistic/ts/brace-style": [
+        0
+      ],
+      "@stylistic/ts/comma-dangle": [
+        0
+      ],
+      "@stylistic/ts/comma-spacing": [
+        0
+      ],
+      "@stylistic/ts/func-call-spacing": [
+        0
+      ],
+      "@stylistic/ts/function-call-spacing": [
+        0
+      ],
+      "@stylistic/ts/indent": [
+        0
+      ],
+      "@stylistic/ts/key-spacing": [
+        0
+      ],
+      "@stylistic/ts/keyword-spacing": [
+        0
+      ],
+      "@stylistic/ts/member-delimiter-style": [
+        0
+      ],
+      "@stylistic/ts/no-extra-parens": [
+        0
+      ],
+      "@stylistic/ts/no-extra-semi": [
+        0
+      ],
+      "@stylistic/ts/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/ts/semi": [
+        0
+      ],
+      "@stylistic/ts/space-before-blocks": [
+        0
+      ],
+      "@stylistic/ts/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/ts/space-infix-ops": [
+        0
+      ],
+      "@stylistic/ts/type-annotation-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-child-element-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-closing-bracket-location": [
+        0
+      ],
+      "@stylistic/jsx/jsx-closing-tag-location": [
+        0
+      ],
+      "@stylistic/jsx/jsx-curly-newline": [
+        0
+      ],
+      "@stylistic/jsx/jsx-curly-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-equals-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-first-prop-new-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-indent": [
+        0
+      ],
+      "@stylistic/jsx/jsx-indent-props": [
+        0
+      ],
+      "@stylistic/jsx/jsx-max-props-per-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-newline": [
+        0
+      ],
+      "@stylistic/jsx/jsx-one-expression-per-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "@stylistic/jsx/jsx-tag-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-wrap-multilines": [
+        0
+      ],
+      "@stylistic/plus/curly-newline": [
+        0
+      ],
+      "@stylistic/plus/indent-binary-ops": [
+        0
+      ],
+      "@stylistic/plus/type-generic-spacing": [
+        0
+      ],
+      "@stylistic/plus/type-named-tuple-spacing": [
+        0
+      ],
+      "@typescript-eslint/block-spacing": [
+        0
+      ],
+      "@typescript-eslint/brace-style": [
+        0
+      ],
+      "@typescript-eslint/comma-dangle": [
+        0
+      ],
+      "@typescript-eslint/comma-spacing": [
+        0
+      ],
+      "@typescript-eslint/func-call-spacing": [
+        0
+      ],
+      "@typescript-eslint/indent": [
+        0
+      ],
+      "@typescript-eslint/key-spacing": [
+        0
+      ],
+      "@typescript-eslint/keyword-spacing": [
+        0
+      ],
+      "@typescript-eslint/member-delimiter-style": [
+        0
+      ],
+      "@typescript-eslint/no-extra-parens": [
+        0
+      ],
+      "@typescript-eslint/no-extra-semi": [
+        0
+      ],
+      "@typescript-eslint/object-curly-spacing": [
+        0
+      ],
+      "@typescript-eslint/semi": [
+        0
+      ],
+      "@typescript-eslint/space-before-blocks": [
+        0
+      ],
+      "@typescript-eslint/space-before-function-paren": [
+        0
+      ],
+      "@typescript-eslint/space-infix-ops": [
+        0
+      ],
+      "@typescript-eslint/type-annotation-spacing": [
+        0
+      ],
+      "@vitest/padding-around-after-all-blocks": [
+        0
+      ],
+      "@vitest/padding-around-after-each-blocks": [
+        0
+      ],
+      "@vitest/padding-around-all": [
+        0
+      ],
+      "@vitest/padding-around-before-all-blocks": [
+        0
+      ],
+      "@vitest/padding-around-before-each-blocks": [
+        0
+      ],
+      "@vitest/padding-around-describe-blocks": [
+        0
+      ],
+      "@vitest/padding-around-expect-groups": [
+        0
+      ],
+      "@vitest/padding-around-test-blocks": [
+        0
+      ],
+      "babel/object-curly-spacing": [
+        0
+      ],
+      "babel/semi": [
+        0
+      ],
+      "flowtype/boolean-style": [
+        0
+      ],
+      "flowtype/delimiter-dangle": [
+        0
+      ],
+      "flowtype/generic-spacing": [
+        0
+      ],
+      "flowtype/object-type-curly-spacing": [
+        0
+      ],
+      "flowtype/object-type-delimiter": [
+        0
+      ],
+      "flowtype/quotes": [
+        0
+      ],
+      "flowtype/semi": [
+        0
+      ],
+      "flowtype/space-after-type-colon": [
+        0
+      ],
+      "flowtype/space-before-generic-bracket": [
+        0
+      ],
+      "flowtype/space-before-type-colon": [
+        0
+      ],
+      "flowtype/union-intersection-spacing": [
+        0
+      ],
+      "ft-flow/boolean-style": [
+        0
+      ],
+      "ft-flow/delimiter-dangle": [
+        0
+      ],
+      "ft-flow/generic-spacing": [
+        0
+      ],
+      "ft-flow/object-type-curly-spacing": [
+        0
+      ],
+      "ft-flow/object-type-delimiter": [
+        0
+      ],
+      "ft-flow/quotes": [
+        0
+      ],
+      "ft-flow/semi": [
+        0
+      ],
+      "ft-flow/space-after-type-colon": [
+        0
+      ],
+      "ft-flow/space-before-generic-bracket": [
+        0
+      ],
+      "ft-flow/space-before-type-colon": [
+        0
+      ],
+      "ft-flow/union-intersection-spacing": [
+        0
+      ],
+      "html/attrs-newline": [
+        0
+      ],
+      "html/class-spacing": [
+        0
+      ],
+      "html/element-newline": [
+        0
+      ],
+      "html/indent": [
+        0
+      ],
+      "html/no-extra-spacing-attrs": [
+        0
+      ],
+      "html/no-extra-spacing-tags": [
+        0
+      ],
+      "html/no-extra-spacing-text": [
+        0
+      ],
+      "html/no-multiple-empty-lines": [
+        0
+      ],
+      "html/no-trailing-spaces": [
+        0
+      ],
+      "html/quotes": [
+        0
+      ],
+      "react/jsx-child-element-spacing": [
+        0
+      ],
+      "react/jsx-closing-bracket-location": [
+        0
+      ],
+      "react/jsx-closing-tag-location": [
+        0
+      ],
+      "react/jsx-curly-newline": [
+        0
+      ],
+      "react/jsx-curly-spacing": [
+        0
+      ],
+      "react/jsx-equals-spacing": [
+        0
+      ],
+      "react/jsx-first-prop-new-line": [
+        0
+      ],
+      "react/jsx-indent": [
+        0
+      ],
+      "react/jsx-indent-props": [
+        0
+      ],
+      "react/jsx-max-props-per-line": [
+        0
+      ],
+      "react/jsx-newline": [
+        0
+      ],
+      "react/jsx-one-expression-per-line": [
+        0
+      ],
+      "react/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "react/jsx-tag-spacing": [
+        0
+      ],
+      "react/jsx-wrap-multilines": [
+        0
+      ],
+      "standard/array-bracket-even-spacing": [
+        0
+      ],
+      "standard/computed-property-even-spacing": [
+        0
+      ],
+      "standard/object-curly-even-spacing": [
+        0
+      ],
+      "unicorn/empty-brace-spaces": [
+        0
+      ],
+      "unicorn/no-nested-ternary": [
+        0
+      ],
+      "unicorn/number-literal-case": [
+        0
+      ],
+      "vitest/padding-around-after-all-blocks": [
+        0
+      ],
+      "vitest/padding-around-after-each-blocks": [
+        0
+      ],
+      "vitest/padding-around-all": [
+        0
+      ],
+      "vitest/padding-around-before-all-blocks": [
+        0
+      ],
+      "vitest/padding-around-before-each-blocks": [
+        0
+      ],
+      "vitest/padding-around-describe-blocks": [
+        0
+      ],
+      "vitest/padding-around-expect-groups": [
+        0
+      ],
+      "vitest/padding-around-test-blocks": [
+        0
+      ],
+      "vue/array-bracket-newline": [
+        0
+      ],
+      "vue/array-bracket-spacing": [
+        0
+      ],
+      "vue/array-element-newline": [
+        0
+      ],
+      "vue/arrow-spacing": [
+        0
+      ],
+      "vue/block-spacing": [
+        0
+      ],
+      "vue/block-tag-newline": [
+        0
+      ],
+      "vue/brace-style": [
+        0
+      ],
+      "vue/comma-dangle": [
+        0
+      ],
+      "vue/comma-spacing": [
+        0
+      ],
+      "vue/comma-style": [
+        0
+      ],
+      "vue/dot-location": [
+        0
+      ],
+      "vue/func-call-spacing": [
+        0
+      ],
+      "vue/html-closing-bracket-newline": [
+        0
+      ],
+      "vue/html-closing-bracket-spacing": [
+        0
+      ],
+      "vue/html-end-tags": [
+        0
+      ],
+      "vue/html-indent": [
+        0
+      ],
+      "vue/html-quotes": [
+        0
+      ],
+      "vue/key-spacing": [
+        0
+      ],
+      "vue/keyword-spacing": [
+        0
+      ],
+      "vue/max-attributes-per-line": [
+        0
+      ],
+      "vue/multiline-html-element-content-newline": [
+        0
+      ],
+      "vue/multiline-ternary": [
+        0
+      ],
+      "vue/mustache-interpolation-spacing": [
+        0
+      ],
+      "vue/no-extra-parens": [
+        0
+      ],
+      "vue/no-multi-spaces": [
+        0
+      ],
+      "vue/no-spaces-around-equal-signs-in-attribute": [
+        0
+      ],
+      "vue/object-curly-newline": [
+        0
+      ],
+      "vue/object-curly-spacing": [
+        0
+      ],
+      "vue/object-property-newline": [
+        0
+      ],
+      "vue/operator-linebreak": [
+        0
+      ],
+      "vue/quote-props": [
+        0
+      ],
+      "vue/script-indent": [
+        0
+      ],
+      "vue/singleline-html-element-content-newline": [
+        0
+      ],
+      "vue/space-in-parens": [
+        0
+      ],
+      "vue/space-infix-ops": [
+        0
+      ],
+      "vue/space-unary-ops": [
+        0
+      ],
+      "vue/template-curly-spacing": [
+        0
+      ],
+      "space-unary-word-ops": [
+        0
+      ],
+      "generator-star": [
+        0
+      ],
+      "no-comma-dangle": [
+        0
+      ],
+      "no-reserved-keys": [
+        0
+      ],
+      "no-space-before-semi": [
+        0
+      ],
+      "no-wrap-func": [
+        0
+      ],
+      "space-after-function-name": [
+        0
+      ],
+      "space-before-function-parentheses": [
+        0
+      ],
+      "space-in-brackets": [
+        0
+      ],
+      "no-arrow-condition": [
+        0
+      ],
+      "space-after-keywords": [
+        0
+      ],
+      "space-before-keywords": [
+        0
+      ],
+      "space-return-throw-case": [
+        0
+      ],
+      "no-spaced-func": [
+        0
+      ],
+      "indent-legacy": [
+        0
+      ],
+      "array-bracket-newline": [
+        0
+      ],
+      "array-bracket-spacing": [
+        0
+      ],
+      "array-element-newline": [
+        0
+      ],
+      "arrow-parens": [
+        0
+      ],
+      "arrow-spacing": [
+        0
+      ],
+      "block-spacing": [
+        0
+      ],
+      "brace-style": [
+        0
+      ],
+      "comma-dangle": [
+        0
+      ],
+      "comma-spacing": [
+        0
+      ],
+      "comma-style": [
+        0
+      ],
+      "computed-property-spacing": [
+        0
+      ],
+      "dot-location": [
+        0
+      ],
+      "eol-last": [
+        0
+      ],
+      "func-call-spacing": [
+        0
+      ],
+      "function-call-argument-newline": [
+        0
+      ],
+      "function-paren-newline": [
+        0
+      ],
+      "generator-star-spacing": [
+        0
+      ],
+      "implicit-arrow-linebreak": [
+        0
+      ],
+      "indent": [
+        0
+      ],
+      "jsx-quotes": [
+        0
+      ],
+      "key-spacing": [
+        0
+      ],
+      "keyword-spacing": [
+        0
+      ],
+      "linebreak-style": [
+        0
+      ],
+      "lines-around-comment": [
+        0
+      ],
+      "max-len": [
+        0
+      ],
+      "max-statements-per-line": [
+        0
+      ],
+      "multiline-ternary": [
+        0
+      ],
+      "new-parens": [
+        0
+      ],
+      "newline-per-chained-call": [
+        0
+      ],
+      "no-confusing-arrow": [
+        0
+      ],
+      "no-extra-parens": [
+        0
+      ],
+      "no-extra-semi": [
+        0
+      ],
+      "no-floating-decimal": [
+        0
+      ],
+      "no-mixed-operators": [
+        0
+      ],
+      "no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "no-multi-spaces": [
+        0
+      ],
+      "no-multiple-empty-lines": [
+        0
+      ],
+      "no-tabs": [
+        0
+      ],
+      "no-trailing-spaces": [
+        0
+      ],
+      "no-whitespace-before-property": [
+        0
+      ],
+      "nonblock-statement-body-position": [
+        0
+      ],
+      "object-curly-newline": [
+        0
+      ],
+      "object-curly-spacing": [
+        0
+      ],
+      "object-property-newline": [
+        0
+      ],
+      "one-var-declaration-per-line": [
+        0
+      ],
+      "operator-linebreak": [
+        0
+      ],
+      "padded-blocks": [
+        0
+      ],
+      "quote-props": [
+        0
+      ],
+      "quotes": [
+        0
+      ],
+      "rest-spread-spacing": [
+        0
+      ],
+      "semi": [
+        0
+      ],
+      "semi-spacing": [
+        0
+      ],
+      "semi-style": [
+        0
+      ],
+      "space-before-blocks": [
+        0
+      ],
+      "space-before-function-paren": [
+        0
+      ],
+      "space-in-parens": [
+        0
+      ],
+      "space-infix-ops": [
+        0
+      ],
+      "space-unary-ops": [
+        0
+      ],
+      "switch-colon-spacing": [
+        0
+      ],
+      "template-curly-spacing": [
+        0
+      ],
+      "template-tag-spacing": [
+        0
+      ],
+      "wrap-iife": [
+        0
+      ],
+      "wrap-regex": [
+        0
+      ],
+      "yield-star-spacing": [
+        0
+      ],
+      "react/jsx-space-before-closing": [
+        0
+      ]
+    },
+    "linterOptions": {
+      "reportUnusedDisableDirectives": 0,
+      "noInlineConfig": true
+    },
+    "defaults": {
+      "constructor-super": [],
+      "for-direction": [],
+      "getter-return": [
+        {
+          "allowImplicit": false
+        }
+      ],
+      "no-async-promise-executor": [],
+      "no-case-declarations": [],
+      "no-class-assign": [],
+      "no-compare-neg-zero": [],
+      "no-cond-assign": [
+        "except-parens"
+      ],
+      "no-const-assign": [],
+      "no-constant-binary-expression": [
+        {
+          "checkRelationalComparisons": false
+        }
+      ],
+      "no-constant-condition": [
+        {
+          "checkLoops": "allExceptWhileTrue"
+        }
+      ],
+      "no-control-regex": [],
+      "no-debugger": [],
+      "no-delete-var": [],
+      "no-dupe-args": [],
+      "no-dupe-class-members": [],
+      "no-dupe-else-if": [],
+      "no-dupe-keys": [],
+      "no-duplicate-case": [],
+      "no-empty": [
+        {
+          "allowEmptyCatch": false
+        }
+      ],
+      "no-empty-character-class": [],
+      "no-empty-pattern": [
+        {
+          "allowObjectPatternsAsParameters": false
+        }
+      ],
+      "no-empty-static-block": [],
+      "no-ex-assign": [],
+      "no-extra-boolean-cast": [
+        {}
+      ],
+      "no-fallthrough": [
+        {
+          "allowEmptyCase": false,
+          "reportUnusedFallthroughComment": false
+        }
+      ],
+      "no-func-assign": [],
+      "no-global-assign": [
+        {
+          "exceptions": []
+        }
+      ],
+      "no-import-assign": [],
+      "no-invalid-regexp": [
+        {}
+      ],
+      "no-irregular-whitespace": [
+        {
+          "skipComments": false,
+          "skipJSXText": false,
+          "skipRegExps": false,
+          "skipStrings": true,
+          "skipTemplates": false
+        }
+      ],
+      "no-loss-of-precision": [],
+      "no-misleading-character-class": [
+        {
+          "allowEscape": false
+        }
+      ],
+      "no-new-native-nonconstructor": [],
+      "no-nonoctal-decimal-escape": [],
+      "no-obj-calls": [],
+      "no-octal": [],
+      "no-prototype-builtins": [],
+      "no-redeclare": [
+        {
+          "builtinGlobals": true
+        }
+      ],
+      "no-regex-spaces": [],
+      "no-self-assign": [
+        {
+          "props": true
+        }
+      ],
+      "no-setter-return": [],
+      "no-shadow-restricted-names": [
+        {
+          "reportGlobalThis": true
+        }
+      ],
+      "no-sparse-arrays": [],
+      "no-this-before-super": [],
+      "no-unassigned-vars": [],
+      "no-undef": [
+        {
+          "typeof": false
+        }
+      ],
+      "no-unreachable": [],
+      "no-unsafe-finally": [],
+      "no-unsafe-negation": [
+        {
+          "enforceForOrderingRelations": false
+        }
+      ],
+      "no-unsafe-optional-chaining": [
+        {
+          "disallowArithmeticOperators": false
+        }
+      ],
+      "no-unused-labels": [],
+      "no-unused-private-class-members": [],
+      "no-unused-vars": [
+        {
+          "vars": "all",
+          "args": "after-used",
+          "ignoreRestSiblings": false,
+          "caughtErrors": "all",
+          "ignoreClassWithStaticInitBlock": false,
+          "ignoreUsingDeclarations": false,
+          "reportUsedIgnorePattern": false
+        }
+      ],
+      "no-useless-assignment": [],
+      "no-useless-backreference": [],
+      "no-useless-catch": [],
+      "no-useless-escape": [
+        {
+          "allowRegexCharacters": []
+        }
+      ],
+      "no-with": [],
+      "preserve-caught-error": [
+        {
+          "requireCatchParameter": false,
+          "errorClassNames": []
+        }
+      ],
+      "require-yield": [],
+      "use-isnan": [
+        {
+          "enforceForIndexOf": false,
+          "enforceForSwitchCase": true
+        }
+      ],
+      "valid-typeof": [
+        {
+          "requireStringLiterals": false
+        }
+      ]
+    }
+  },
+  ".ts": {
+    "rules": {
+      "constructor-super": [
+        0
+      ],
+      "for-direction": [
+        2
+      ],
+      "getter-return": [
+        0,
+        {
+          "allowImplicit": false
+        }
+      ],
+      "no-async-promise-executor": [
+        2
+      ],
+      "no-case-declarations": [
+        2
+      ],
+      "no-class-assign": [
+        0
+      ],
+      "no-compare-neg-zero": [
+        2
+      ],
+      "no-cond-assign": [
+        2,
+        "except-parens"
+      ],
+      "no-const-assign": [
+        0
+      ],
+      "no-constant-binary-expression": [
+        2,
+        {
+          "checkRelationalComparisons": false
+        }
+      ],
+      "no-constant-condition": [
+        2,
+        {
+          "checkLoops": "allExceptWhileTrue"
+        }
+      ],
+      "no-control-regex": [
+        2
+      ],
+      "no-debugger": [
+        2
+      ],
+      "no-delete-var": [
+        2
+      ],
+      "no-dupe-args": [
+        0
+      ],
+      "no-dupe-class-members": [
+        0
+      ],
+      "no-dupe-else-if": [
+        2
+      ],
+      "no-dupe-keys": [
+        0
+      ],
+      "no-duplicate-case": [
+        2
+      ],
+      "no-empty": [
+        2,
+        {
+          "allowEmptyCatch": false
+        }
+      ],
+      "no-empty-character-class": [
+        2
+      ],
+      "no-empty-pattern": [
+        2,
+        {
+          "allowObjectPatternsAsParameters": false
+        }
+      ],
+      "no-empty-static-block": [
+        2
+      ],
+      "no-ex-assign": [
+        2
+      ],
+      "no-extra-boolean-cast": [
+        2,
+        {}
+      ],
+      "no-fallthrough": [
+        2,
+        {
+          "allowEmptyCase": false,
+          "reportUnusedFallthroughComment": false
+        }
+      ],
+      "no-func-assign": [
+        0
+      ],
+      "no-global-assign": [
+        2,
+        {
+          "exceptions": []
+        }
+      ],
+      "no-import-assign": [
+        0
+      ],
+      "no-invalid-regexp": [
+        2,
+        {}
+      ],
+      "no-irregular-whitespace": [
+        2,
+        {
+          "skipComments": false,
+          "skipJSXText": false,
+          "skipRegExps": false,
+          "skipStrings": true,
+          "skipTemplates": false
+        }
+      ],
+      "no-loss-of-precision": [
+        2
+      ],
+      "no-misleading-character-class": [
+        2,
+        {
+          "allowEscape": false
+        }
+      ],
+      "no-new-native-nonconstructor": [
+        0
+      ],
+      "no-nonoctal-decimal-escape": [
+        2
+      ],
+      "no-obj-calls": [
+        0
+      ],
+      "no-octal": [
+        2
+      ],
+      "no-prototype-builtins": [
+        2
+      ],
+      "no-redeclare": [
+        0,
+        {
+          "builtinGlobals": true
+        }
+      ],
+      "no-regex-spaces": [
+        2
+      ],
+      "no-self-assign": [
+        2,
+        {
+          "props": true
+        }
+      ],
+      "no-setter-return": [
+        0
+      ],
+      "no-shadow-restricted-names": [
+        2,
+        {
+          "reportGlobalThis": true
+        }
+      ],
+      "no-sparse-arrays": [
+        2
+      ],
+      "no-this-before-super": [
+        0
+      ],
+      "no-unassigned-vars": [
+        2
+      ],
+      "no-undef": [
+        0,
+        {
+          "typeof": false
+        }
+      ],
+      "no-unexpected-multiline": [
+        0
+      ],
+      "no-unreachable": [
+        0
+      ],
+      "no-unsafe-finally": [
+        2
+      ],
+      "no-unsafe-negation": [
+        0,
+        {
+          "enforceForOrderingRelations": false
+        }
+      ],
+      "no-unsafe-optional-chaining": [
+        2,
+        {
+          "disallowArithmeticOperators": false
+        }
+      ],
+      "no-unused-labels": [
+        2
+      ],
+      "no-unused-private-class-members": [
+        2
+      ],
+      "no-unused-vars": [
+        0,
+        {
+          "vars": "all",
+          "args": "after-used",
+          "ignoreRestSiblings": false,
+          "caughtErrors": "all",
+          "ignoreClassWithStaticInitBlock": false,
+          "ignoreUsingDeclarations": false,
+          "reportUsedIgnorePattern": false
+        }
+      ],
+      "no-useless-assignment": [
+        2
+      ],
+      "no-useless-backreference": [
+        2
+      ],
+      "no-useless-catch": [
+        2
+      ],
+      "no-useless-escape": [
+        2,
+        {
+          "allowRegexCharacters": []
+        }
+      ],
+      "no-with": [
+        0
+      ],
+      "preserve-caught-error": [
+        2,
+        {
+          "requireCatchParameter": false,
+          "errorClassNames": []
+        }
+      ],
+      "require-yield": [
+        2
+      ],
+      "use-isnan": [
+        2,
+        {
+          "enforceForIndexOf": false,
+          "enforceForSwitchCase": true
+        }
+      ],
+      "valid-typeof": [
+        2,
+        {
+          "requireStringLiterals": false
+        }
+      ],
+      "no-new-symbol": [
+        0
+      ],
+      "no-var": [
+        2
+      ],
+      "prefer-const": [
+        2,
+        {
+          "destructuring": "any",
+          "ignoreReadBeforeAssign": false
+        }
+      ],
+      "prefer-rest-params": [
+        2
+      ],
+      "prefer-spread": [
+        2
+      ],
+      "@typescript-eslint/await-thenable": [
+        2
+      ],
+      "@typescript-eslint/ban-ts-comment": [
+        2
+      ],
+      "no-array-constructor": [
+        0
+      ],
+      "@typescript-eslint/no-array-constructor": [
+        2
+      ],
+      "@typescript-eslint/no-array-delete": [
+        2
+      ],
+      "@typescript-eslint/no-base-to-string": [
+        2
+      ],
+      "@typescript-eslint/no-duplicate-enum-values": [
+        2
+      ],
+      "@typescript-eslint/no-duplicate-type-constituents": [
+        2
+      ],
+      "@typescript-eslint/no-empty-object-type": [
+        2
+      ],
+      "@typescript-eslint/no-explicit-any": [
+        2
+      ],
+      "@typescript-eslint/no-extra-non-null-assertion": [
+        2
+      ],
+      "@typescript-eslint/no-floating-promises": [
+        2
+      ],
+      "@typescript-eslint/no-for-in-array": [
+        2
+      ],
+      "no-implied-eval": [
+        0
+      ],
+      "@typescript-eslint/no-implied-eval": [
+        2
+      ],
+      "@typescript-eslint/no-misused-new": [
+        2
+      ],
+      "@typescript-eslint/no-misused-promises": [
+        2
+      ],
+      "@typescript-eslint/no-namespace": [
+        2
+      ],
+      "@typescript-eslint/no-non-null-asserted-optional-chain": [
+        2
+      ],
+      "@typescript-eslint/no-redundant-type-constituents": [
+        2
+      ],
+      "@typescript-eslint/no-require-imports": [
+        2
+      ],
+      "@typescript-eslint/no-this-alias": [
+        2
+      ],
+      "@typescript-eslint/no-unnecessary-type-assertion": [
+        2
+      ],
+      "@typescript-eslint/no-unnecessary-type-constraint": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-argument": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-assignment": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-call": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-declaration-merging": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-enum-comparison": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-function-type": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-member-access": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-return": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-unary-minus": [
+        2
+      ],
+      "no-unused-expressions": [
+        0,
+        {
+          "allowShortCircuit": false,
+          "allowTernary": false,
+          "allowTaggedTemplates": false,
+          "enforceForJSX": false,
+          "ignoreDirectives": false
+        }
+      ],
+      "@typescript-eslint/no-unused-expressions": [
+        2,
+        {
+          "allowShortCircuit": false,
+          "allowTaggedTemplates": false,
+          "allowTernary": false
+        }
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        2
+      ],
+      "@typescript-eslint/no-wrapper-object-types": [
+        2
+      ],
+      "no-throw-literal": [
+        0
+      ],
+      "@typescript-eslint/only-throw-error": [
+        2
+      ],
+      "@typescript-eslint/prefer-as-const": [
+        2
+      ],
+      "@typescript-eslint/prefer-namespace-keyword": [
+        2
+      ],
+      "prefer-promise-reject-errors": [
+        0,
+        {
+          "allowEmptyReject": false
+        }
+      ],
+      "@typescript-eslint/prefer-promise-reject-errors": [
+        2
+      ],
+      "require-await": [
+        0
+      ],
+      "@typescript-eslint/require-await": [
+        2
+      ],
+      "@typescript-eslint/restrict-plus-operands": [
+        2
+      ],
+      "@typescript-eslint/restrict-template-expressions": [
+        2
+      ],
+      "@typescript-eslint/triple-slash-reference": [
+        2
+      ],
+      "@typescript-eslint/unbound-method": [
+        2
+      ],
+      "curly": [
+        0,
+        "all"
+      ],
+      "@stylistic/lines-around-comment": [
+        0
+      ],
+      "@stylistic/max-len": [
+        0
+      ],
+      "@stylistic/no-confusing-arrow": [
+        0
+      ],
+      "@stylistic/no-mixed-operators": [
+        0
+      ],
+      "@stylistic/no-tabs": [
+        0
+      ],
+      "@stylistic/quotes": [
+        0
+      ],
+      "@stylistic/js/lines-around-comment": [
+        0
+      ],
+      "@stylistic/js/max-len": [
+        0
+      ],
+      "@stylistic/js/no-confusing-arrow": [
+        0
+      ],
+      "@stylistic/js/no-mixed-operators": [
+        0
+      ],
+      "@stylistic/js/no-tabs": [
+        0
+      ],
+      "@stylistic/js/quotes": [
+        0
+      ],
+      "@stylistic/ts/lines-around-comment": [
+        0
+      ],
+      "@stylistic/ts/quotes": [
+        0
+      ],
+      "@typescript-eslint/lines-around-comment": [
+        0
+      ],
+      "@typescript-eslint/quotes": [
+        0
+      ],
+      "babel/quotes": [
+        0
+      ],
+      "unicorn/template-indent": [
+        0
+      ],
+      "vue/html-self-closing": [
+        0
+      ],
+      "vue/max-len": [
+        0
+      ],
+      "@babel/object-curly-spacing": [
+        0
+      ],
+      "@babel/semi": [
+        0
+      ],
+      "@html-eslint/attrs-newline": [
+        0
+      ],
+      "@html-eslint/class-spacing": [
+        0
+      ],
+      "@html-eslint/element-newline": [
+        0
+      ],
+      "@html-eslint/indent": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-attrs": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-tags": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-text": [
+        0
+      ],
+      "@html-eslint/no-multiple-empty-lines": [
+        0
+      ],
+      "@html-eslint/no-trailing-spaces": [
+        0
+      ],
+      "@html-eslint/quotes": [
+        0
+      ],
+      "@stylistic/array-bracket-newline": [
+        0
+      ],
+      "@stylistic/array-bracket-spacing": [
+        0
+      ],
+      "@stylistic/array-element-newline": [
+        0
+      ],
+      "@stylistic/arrow-parens": [
+        0
+      ],
+      "@stylistic/arrow-spacing": [
+        0
+      ],
+      "@stylistic/block-spacing": [
+        0
+      ],
+      "@stylistic/brace-style": [
+        0
+      ],
+      "@stylistic/comma-dangle": [
+        0
+      ],
+      "@stylistic/comma-spacing": [
+        0
+      ],
+      "@stylistic/comma-style": [
+        0
+      ],
+      "@stylistic/computed-property-spacing": [
+        0
+      ],
+      "@stylistic/curly-newline": [
+        0
+      ],
+      "@stylistic/dot-location": [
+        0
+      ],
+      "@stylistic/eol-last": [
+        0
+      ],
+      "@stylistic/func-call-spacing": [
+        0
+      ],
+      "@stylistic/function-call-argument-newline": [
+        0
+      ],
+      "@stylistic/function-call-spacing": [
+        0
+      ],
+      "@stylistic/function-paren-newline": [
+        0
+      ],
+      "@stylistic/generator-star-spacing": [
+        0
+      ],
+      "@stylistic/implicit-arrow-linebreak": [
+        0
+      ],
+      "@stylistic/indent": [
+        0
+      ],
+      "@stylistic/jsx-quotes": [
+        0
+      ],
+      "@stylistic/key-spacing": [
+        0
+      ],
+      "@stylistic/keyword-spacing": [
+        0
+      ],
+      "@stylistic/linebreak-style": [
+        0
+      ],
+      "@stylistic/list-style": [
+        0
+      ],
+      "@stylistic/max-statements-per-line": [
+        0
+      ],
+      "@stylistic/multiline-ternary": [
+        0
+      ],
+      "@stylistic/new-parens": [
+        0
+      ],
+      "@stylistic/newline-per-chained-call": [
+        0
+      ],
+      "@stylistic/no-extra-parens": [
+        0
+      ],
+      "@stylistic/no-extra-semi": [
+        0
+      ],
+      "@stylistic/no-floating-decimal": [
+        0
+      ],
+      "@stylistic/no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "@stylistic/no-multi-spaces": [
+        0
+      ],
+      "@stylistic/no-multiple-empty-lines": [
+        0
+      ],
+      "@stylistic/no-trailing-spaces": [
+        0
+      ],
+      "@stylistic/no-whitespace-before-property": [
+        0
+      ],
+      "@stylistic/nonblock-statement-body-position": [
+        0
+      ],
+      "@stylistic/object-curly-newline": [
+        0
+      ],
+      "@stylistic/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/object-property-newline": [
+        0
+      ],
+      "@stylistic/one-var-declaration-per-line": [
+        0
+      ],
+      "@stylistic/operator-linebreak": [
+        0
+      ],
+      "@stylistic/padded-blocks": [
+        0
+      ],
+      "@stylistic/quote-props": [
+        0
+      ],
+      "@stylistic/rest-spread-spacing": [
+        0
+      ],
+      "@stylistic/semi": [
+        0
+      ],
+      "@stylistic/semi-spacing": [
+        0
+      ],
+      "@stylistic/semi-style": [
+        0
+      ],
+      "@stylistic/space-before-blocks": [
+        0
+      ],
+      "@stylistic/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/space-in-parens": [
+        0
+      ],
+      "@stylistic/space-infix-ops": [
+        0
+      ],
+      "@stylistic/space-unary-ops": [
+        0
+      ],
+      "@stylistic/switch-colon-spacing": [
+        0
+      ],
+      "@stylistic/template-curly-spacing": [
+        0
+      ],
+      "@stylistic/template-tag-spacing": [
+        0
+      ],
+      "@stylistic/wrap-iife": [
+        0
+      ],
+      "@stylistic/wrap-regex": [
+        0
+      ],
+      "@stylistic/yield-star-spacing": [
+        0
+      ],
+      "@stylistic/member-delimiter-style": [
+        0
+      ],
+      "@stylistic/type-annotation-spacing": [
+        0
+      ],
+      "@stylistic/jsx-child-element-spacing": [
+        0
+      ],
+      "@stylistic/jsx-closing-bracket-location": [
+        0
+      ],
+      "@stylistic/jsx-closing-tag-location": [
+        0
+      ],
+      "@stylistic/jsx-curly-newline": [
+        0
+      ],
+      "@stylistic/jsx-curly-spacing": [
+        0
+      ],
+      "@stylistic/jsx-equals-spacing": [
+        0
+      ],
+      "@stylistic/jsx-first-prop-new-line": [
+        0
+      ],
+      "@stylistic/jsx-indent": [
+        0
+      ],
+      "@stylistic/jsx-indent-props": [
+        0
+      ],
+      "@stylistic/jsx-max-props-per-line": [
+        0
+      ],
+      "@stylistic/jsx-newline": [
+        0
+      ],
+      "@stylistic/jsx-one-expression-per-line": [
+        0
+      ],
+      "@stylistic/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "@stylistic/jsx-tag-spacing": [
+        0
+      ],
+      "@stylistic/jsx-wrap-multilines": [
+        0
+      ],
+      "@stylistic/indent-binary-ops": [
+        0
+      ],
+      "@stylistic/type-generic-spacing": [
+        0
+      ],
+      "@stylistic/type-named-tuple-spacing": [
+        0
+      ],
+      "@stylistic/js/array-bracket-newline": [
+        0
+      ],
+      "@stylistic/js/array-bracket-spacing": [
+        0
+      ],
+      "@stylistic/js/array-element-newline": [
+        0
+      ],
+      "@stylistic/js/arrow-parens": [
+        0
+      ],
+      "@stylistic/js/arrow-spacing": [
+        0
+      ],
+      "@stylistic/js/block-spacing": [
+        0
+      ],
+      "@stylistic/js/brace-style": [
+        0
+      ],
+      "@stylistic/js/comma-dangle": [
+        0
+      ],
+      "@stylistic/js/comma-spacing": [
+        0
+      ],
+      "@stylistic/js/comma-style": [
+        0
+      ],
+      "@stylistic/js/computed-property-spacing": [
+        0
+      ],
+      "@stylistic/js/dot-location": [
+        0
+      ],
+      "@stylistic/js/eol-last": [
+        0
+      ],
+      "@stylistic/js/func-call-spacing": [
+        0
+      ],
+      "@stylistic/js/function-call-argument-newline": [
+        0
+      ],
+      "@stylistic/js/function-call-spacing": [
+        0
+      ],
+      "@stylistic/js/function-paren-newline": [
+        0
+      ],
+      "@stylistic/js/generator-star-spacing": [
+        0
+      ],
+      "@stylistic/js/implicit-arrow-linebreak": [
+        0
+      ],
+      "@stylistic/js/indent": [
+        0
+      ],
+      "@stylistic/js/jsx-quotes": [
+        0
+      ],
+      "@stylistic/js/key-spacing": [
+        0
+      ],
+      "@stylistic/js/keyword-spacing": [
+        0
+      ],
+      "@stylistic/js/linebreak-style": [
+        0
+      ],
+      "@stylistic/js/max-statements-per-line": [
+        0
+      ],
+      "@stylistic/js/multiline-ternary": [
+        0
+      ],
+      "@stylistic/js/new-parens": [
+        0
+      ],
+      "@stylistic/js/newline-per-chained-call": [
+        0
+      ],
+      "@stylistic/js/no-extra-parens": [
+        0
+      ],
+      "@stylistic/js/no-extra-semi": [
+        0
+      ],
+      "@stylistic/js/no-floating-decimal": [
+        0
+      ],
+      "@stylistic/js/no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "@stylistic/js/no-multi-spaces": [
+        0
+      ],
+      "@stylistic/js/no-multiple-empty-lines": [
+        0
+      ],
+      "@stylistic/js/no-trailing-spaces": [
+        0
+      ],
+      "@stylistic/js/no-whitespace-before-property": [
+        0
+      ],
+      "@stylistic/js/nonblock-statement-body-position": [
+        0
+      ],
+      "@stylistic/js/object-curly-newline": [
+        0
+      ],
+      "@stylistic/js/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/js/object-property-newline": [
+        0
+      ],
+      "@stylistic/js/one-var-declaration-per-line": [
+        0
+      ],
+      "@stylistic/js/operator-linebreak": [
+        0
+      ],
+      "@stylistic/js/padded-blocks": [
+        0
+      ],
+      "@stylistic/js/quote-props": [
+        0
+      ],
+      "@stylistic/js/rest-spread-spacing": [
+        0
+      ],
+      "@stylistic/js/semi": [
+        0
+      ],
+      "@stylistic/js/semi-spacing": [
+        0
+      ],
+      "@stylistic/js/semi-style": [
+        0
+      ],
+      "@stylistic/js/space-before-blocks": [
+        0
+      ],
+      "@stylistic/js/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/js/space-in-parens": [
+        0
+      ],
+      "@stylistic/js/space-infix-ops": [
+        0
+      ],
+      "@stylistic/js/space-unary-ops": [
+        0
+      ],
+      "@stylistic/js/switch-colon-spacing": [
+        0
+      ],
+      "@stylistic/js/template-curly-spacing": [
+        0
+      ],
+      "@stylistic/js/template-tag-spacing": [
+        0
+      ],
+      "@stylistic/js/wrap-iife": [
+        0
+      ],
+      "@stylistic/js/wrap-regex": [
+        0
+      ],
+      "@stylistic/js/yield-star-spacing": [
+        0
+      ],
+      "@stylistic/ts/block-spacing": [
+        0
+      ],
+      "@stylistic/ts/brace-style": [
+        0
+      ],
+      "@stylistic/ts/comma-dangle": [
+        0
+      ],
+      "@stylistic/ts/comma-spacing": [
+        0
+      ],
+      "@stylistic/ts/func-call-spacing": [
+        0
+      ],
+      "@stylistic/ts/function-call-spacing": [
+        0
+      ],
+      "@stylistic/ts/indent": [
+        0
+      ],
+      "@stylistic/ts/key-spacing": [
+        0
+      ],
+      "@stylistic/ts/keyword-spacing": [
+        0
+      ],
+      "@stylistic/ts/member-delimiter-style": [
+        0
+      ],
+      "@stylistic/ts/no-extra-parens": [
+        0
+      ],
+      "@stylistic/ts/no-extra-semi": [
+        0
+      ],
+      "@stylistic/ts/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/ts/semi": [
+        0
+      ],
+      "@stylistic/ts/space-before-blocks": [
+        0
+      ],
+      "@stylistic/ts/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/ts/space-infix-ops": [
+        0
+      ],
+      "@stylistic/ts/type-annotation-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-child-element-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-closing-bracket-location": [
+        0
+      ],
+      "@stylistic/jsx/jsx-closing-tag-location": [
+        0
+      ],
+      "@stylistic/jsx/jsx-curly-newline": [
+        0
+      ],
+      "@stylistic/jsx/jsx-curly-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-equals-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-first-prop-new-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-indent": [
+        0
+      ],
+      "@stylistic/jsx/jsx-indent-props": [
+        0
+      ],
+      "@stylistic/jsx/jsx-max-props-per-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-newline": [
+        0
+      ],
+      "@stylistic/jsx/jsx-one-expression-per-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "@stylistic/jsx/jsx-tag-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-wrap-multilines": [
+        0
+      ],
+      "@stylistic/plus/curly-newline": [
+        0
+      ],
+      "@stylistic/plus/indent-binary-ops": [
+        0
+      ],
+      "@stylistic/plus/type-generic-spacing": [
+        0
+      ],
+      "@stylistic/plus/type-named-tuple-spacing": [
+        0
+      ],
+      "@typescript-eslint/block-spacing": [
+        0
+      ],
+      "@typescript-eslint/brace-style": [
+        0
+      ],
+      "@typescript-eslint/comma-dangle": [
+        0
+      ],
+      "@typescript-eslint/comma-spacing": [
+        0
+      ],
+      "@typescript-eslint/func-call-spacing": [
+        0
+      ],
+      "@typescript-eslint/indent": [
+        0
+      ],
+      "@typescript-eslint/key-spacing": [
+        0
+      ],
+      "@typescript-eslint/keyword-spacing": [
+        0
+      ],
+      "@typescript-eslint/member-delimiter-style": [
+        0
+      ],
+      "@typescript-eslint/no-extra-parens": [
+        0
+      ],
+      "@typescript-eslint/no-extra-semi": [
+        0
+      ],
+      "@typescript-eslint/object-curly-spacing": [
+        0
+      ],
+      "@typescript-eslint/semi": [
+        0
+      ],
+      "@typescript-eslint/space-before-blocks": [
+        0
+      ],
+      "@typescript-eslint/space-before-function-paren": [
+        0
+      ],
+      "@typescript-eslint/space-infix-ops": [
+        0
+      ],
+      "@typescript-eslint/type-annotation-spacing": [
+        0
+      ],
+      "@vitest/padding-around-after-all-blocks": [
+        0
+      ],
+      "@vitest/padding-around-after-each-blocks": [
+        0
+      ],
+      "@vitest/padding-around-all": [
+        0
+      ],
+      "@vitest/padding-around-before-all-blocks": [
+        0
+      ],
+      "@vitest/padding-around-before-each-blocks": [
+        0
+      ],
+      "@vitest/padding-around-describe-blocks": [
+        0
+      ],
+      "@vitest/padding-around-expect-groups": [
+        0
+      ],
+      "@vitest/padding-around-test-blocks": [
+        0
+      ],
+      "babel/object-curly-spacing": [
+        0
+      ],
+      "babel/semi": [
+        0
+      ],
+      "flowtype/boolean-style": [
+        0
+      ],
+      "flowtype/delimiter-dangle": [
+        0
+      ],
+      "flowtype/generic-spacing": [
+        0
+      ],
+      "flowtype/object-type-curly-spacing": [
+        0
+      ],
+      "flowtype/object-type-delimiter": [
+        0
+      ],
+      "flowtype/quotes": [
+        0
+      ],
+      "flowtype/semi": [
+        0
+      ],
+      "flowtype/space-after-type-colon": [
+        0
+      ],
+      "flowtype/space-before-generic-bracket": [
+        0
+      ],
+      "flowtype/space-before-type-colon": [
+        0
+      ],
+      "flowtype/union-intersection-spacing": [
+        0
+      ],
+      "ft-flow/boolean-style": [
+        0
+      ],
+      "ft-flow/delimiter-dangle": [
+        0
+      ],
+      "ft-flow/generic-spacing": [
+        0
+      ],
+      "ft-flow/object-type-curly-spacing": [
+        0
+      ],
+      "ft-flow/object-type-delimiter": [
+        0
+      ],
+      "ft-flow/quotes": [
+        0
+      ],
+      "ft-flow/semi": [
+        0
+      ],
+      "ft-flow/space-after-type-colon": [
+        0
+      ],
+      "ft-flow/space-before-generic-bracket": [
+        0
+      ],
+      "ft-flow/space-before-type-colon": [
+        0
+      ],
+      "ft-flow/union-intersection-spacing": [
+        0
+      ],
+      "html/attrs-newline": [
+        0
+      ],
+      "html/class-spacing": [
+        0
+      ],
+      "html/element-newline": [
+        0
+      ],
+      "html/indent": [
+        0
+      ],
+      "html/no-extra-spacing-attrs": [
+        0
+      ],
+      "html/no-extra-spacing-tags": [
+        0
+      ],
+      "html/no-extra-spacing-text": [
+        0
+      ],
+      "html/no-multiple-empty-lines": [
+        0
+      ],
+      "html/no-trailing-spaces": [
+        0
+      ],
+      "html/quotes": [
+        0
+      ],
+      "react/jsx-child-element-spacing": [
+        0
+      ],
+      "react/jsx-closing-bracket-location": [
+        0
+      ],
+      "react/jsx-closing-tag-location": [
+        0
+      ],
+      "react/jsx-curly-newline": [
+        0
+      ],
+      "react/jsx-curly-spacing": [
+        0
+      ],
+      "react/jsx-equals-spacing": [
+        0
+      ],
+      "react/jsx-first-prop-new-line": [
+        0
+      ],
+      "react/jsx-indent": [
+        0
+      ],
+      "react/jsx-indent-props": [
+        0
+      ],
+      "react/jsx-max-props-per-line": [
+        0
+      ],
+      "react/jsx-newline": [
+        0
+      ],
+      "react/jsx-one-expression-per-line": [
+        0
+      ],
+      "react/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "react/jsx-tag-spacing": [
+        0
+      ],
+      "react/jsx-wrap-multilines": [
+        0
+      ],
+      "standard/array-bracket-even-spacing": [
+        0
+      ],
+      "standard/computed-property-even-spacing": [
+        0
+      ],
+      "standard/object-curly-even-spacing": [
+        0
+      ],
+      "unicorn/empty-brace-spaces": [
+        0
+      ],
+      "unicorn/no-nested-ternary": [
+        0
+      ],
+      "unicorn/number-literal-case": [
+        0
+      ],
+      "vitest/padding-around-after-all-blocks": [
+        0
+      ],
+      "vitest/padding-around-after-each-blocks": [
+        0
+      ],
+      "vitest/padding-around-all": [
+        0
+      ],
+      "vitest/padding-around-before-all-blocks": [
+        0
+      ],
+      "vitest/padding-around-before-each-blocks": [
+        0
+      ],
+      "vitest/padding-around-describe-blocks": [
+        0
+      ],
+      "vitest/padding-around-expect-groups": [
+        0
+      ],
+      "vitest/padding-around-test-blocks": [
+        0
+      ],
+      "vue/array-bracket-newline": [
+        0
+      ],
+      "vue/array-bracket-spacing": [
+        0
+      ],
+      "vue/array-element-newline": [
+        0
+      ],
+      "vue/arrow-spacing": [
+        0
+      ],
+      "vue/block-spacing": [
+        0
+      ],
+      "vue/block-tag-newline": [
+        0
+      ],
+      "vue/brace-style": [
+        0
+      ],
+      "vue/comma-dangle": [
+        0
+      ],
+      "vue/comma-spacing": [
+        0
+      ],
+      "vue/comma-style": [
+        0
+      ],
+      "vue/dot-location": [
+        0
+      ],
+      "vue/func-call-spacing": [
+        0
+      ],
+      "vue/html-closing-bracket-newline": [
+        0
+      ],
+      "vue/html-closing-bracket-spacing": [
+        0
+      ],
+      "vue/html-end-tags": [
+        0
+      ],
+      "vue/html-indent": [
+        0
+      ],
+      "vue/html-quotes": [
+        0
+      ],
+      "vue/key-spacing": [
+        0
+      ],
+      "vue/keyword-spacing": [
+        0
+      ],
+      "vue/max-attributes-per-line": [
+        0
+      ],
+      "vue/multiline-html-element-content-newline": [
+        0
+      ],
+      "vue/multiline-ternary": [
+        0
+      ],
+      "vue/mustache-interpolation-spacing": [
+        0
+      ],
+      "vue/no-extra-parens": [
+        0
+      ],
+      "vue/no-multi-spaces": [
+        0
+      ],
+      "vue/no-spaces-around-equal-signs-in-attribute": [
+        0
+      ],
+      "vue/object-curly-newline": [
+        0
+      ],
+      "vue/object-curly-spacing": [
+        0
+      ],
+      "vue/object-property-newline": [
+        0
+      ],
+      "vue/operator-linebreak": [
+        0
+      ],
+      "vue/quote-props": [
+        0
+      ],
+      "vue/script-indent": [
+        0
+      ],
+      "vue/singleline-html-element-content-newline": [
+        0
+      ],
+      "vue/space-in-parens": [
+        0
+      ],
+      "vue/space-infix-ops": [
+        0
+      ],
+      "vue/space-unary-ops": [
+        0
+      ],
+      "vue/template-curly-spacing": [
+        0
+      ],
+      "space-unary-word-ops": [
+        0
+      ],
+      "generator-star": [
+        0
+      ],
+      "no-comma-dangle": [
+        0
+      ],
+      "no-reserved-keys": [
+        0
+      ],
+      "no-space-before-semi": [
+        0
+      ],
+      "no-wrap-func": [
+        0
+      ],
+      "space-after-function-name": [
+        0
+      ],
+      "space-before-function-parentheses": [
+        0
+      ],
+      "space-in-brackets": [
+        0
+      ],
+      "no-arrow-condition": [
+        0
+      ],
+      "space-after-keywords": [
+        0
+      ],
+      "space-before-keywords": [
+        0
+      ],
+      "space-return-throw-case": [
+        0
+      ],
+      "no-spaced-func": [
+        0
+      ],
+      "indent-legacy": [
+        0
+      ],
+      "array-bracket-newline": [
+        0
+      ],
+      "array-bracket-spacing": [
+        0
+      ],
+      "array-element-newline": [
+        0
+      ],
+      "arrow-parens": [
+        0
+      ],
+      "arrow-spacing": [
+        0
+      ],
+      "block-spacing": [
+        0
+      ],
+      "brace-style": [
+        0
+      ],
+      "comma-dangle": [
+        0
+      ],
+      "comma-spacing": [
+        0
+      ],
+      "comma-style": [
+        0
+      ],
+      "computed-property-spacing": [
+        0
+      ],
+      "dot-location": [
+        0
+      ],
+      "eol-last": [
+        0
+      ],
+      "func-call-spacing": [
+        0
+      ],
+      "function-call-argument-newline": [
+        0
+      ],
+      "function-paren-newline": [
+        0
+      ],
+      "generator-star-spacing": [
+        0
+      ],
+      "implicit-arrow-linebreak": [
+        0
+      ],
+      "indent": [
+        0
+      ],
+      "jsx-quotes": [
+        0
+      ],
+      "key-spacing": [
+        0
+      ],
+      "keyword-spacing": [
+        0
+      ],
+      "linebreak-style": [
+        0
+      ],
+      "lines-around-comment": [
+        0
+      ],
+      "max-len": [
+        0
+      ],
+      "max-statements-per-line": [
+        0
+      ],
+      "multiline-ternary": [
+        0
+      ],
+      "new-parens": [
+        0
+      ],
+      "newline-per-chained-call": [
+        0
+      ],
+      "no-confusing-arrow": [
+        0
+      ],
+      "no-extra-parens": [
+        0
+      ],
+      "no-extra-semi": [
+        0
+      ],
+      "no-floating-decimal": [
+        0
+      ],
+      "no-mixed-operators": [
+        0
+      ],
+      "no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "no-multi-spaces": [
+        0
+      ],
+      "no-multiple-empty-lines": [
+        0
+      ],
+      "no-tabs": [
+        0
+      ],
+      "no-trailing-spaces": [
+        0
+      ],
+      "no-whitespace-before-property": [
+        0
+      ],
+      "nonblock-statement-body-position": [
+        0
+      ],
+      "object-curly-newline": [
+        0
+      ],
+      "object-curly-spacing": [
+        0
+      ],
+      "object-property-newline": [
+        0
+      ],
+      "one-var-declaration-per-line": [
+        0
+      ],
+      "operator-linebreak": [
+        0
+      ],
+      "padded-blocks": [
+        0
+      ],
+      "quote-props": [
+        0
+      ],
+      "quotes": [
+        0
+      ],
+      "rest-spread-spacing": [
+        0
+      ],
+      "semi": [
+        0
+      ],
+      "semi-spacing": [
+        0
+      ],
+      "semi-style": [
+        0
+      ],
+      "space-before-blocks": [
+        0
+      ],
+      "space-before-function-paren": [
+        0
+      ],
+      "space-in-parens": [
+        0
+      ],
+      "space-infix-ops": [
+        0
+      ],
+      "space-unary-ops": [
+        0
+      ],
+      "switch-colon-spacing": [
+        0
+      ],
+      "template-curly-spacing": [
+        0
+      ],
+      "template-tag-spacing": [
+        0
+      ],
+      "wrap-iife": [
+        0
+      ],
+      "wrap-regex": [
+        0
+      ],
+      "yield-star-spacing": [
+        0
+      ],
+      "react/jsx-space-before-closing": [
+        0
+      ]
+    },
+    "linterOptions": {
+      "reportUnusedDisableDirectives": 0,
+      "noInlineConfig": true
+    },
+    "defaults": {
+      "for-direction": [],
+      "no-async-promise-executor": [],
+      "no-case-declarations": [],
+      "no-compare-neg-zero": [],
+      "no-cond-assign": [
+        "except-parens"
+      ],
+      "no-constant-binary-expression": [
+        {
+          "checkRelationalComparisons": false
+        }
+      ],
+      "no-constant-condition": [
+        {
+          "checkLoops": "allExceptWhileTrue"
+        }
+      ],
+      "no-control-regex": [],
+      "no-debugger": [],
+      "no-delete-var": [],
+      "no-dupe-else-if": [],
+      "no-duplicate-case": [],
+      "no-empty": [
+        {
+          "allowEmptyCatch": false
+        }
+      ],
+      "no-empty-character-class": [],
+      "no-empty-pattern": [
+        {
+          "allowObjectPatternsAsParameters": false
+        }
+      ],
+      "no-empty-static-block": [],
+      "no-ex-assign": [],
+      "no-extra-boolean-cast": [
+        {}
+      ],
+      "no-fallthrough": [
+        {
+          "allowEmptyCase": false,
+          "reportUnusedFallthroughComment": false
+        }
+      ],
+      "no-global-assign": [
+        {
+          "exceptions": []
+        }
+      ],
+      "no-invalid-regexp": [
+        {}
+      ],
+      "no-irregular-whitespace": [
+        {
+          "skipComments": false,
+          "skipJSXText": false,
+          "skipRegExps": false,
+          "skipStrings": true,
+          "skipTemplates": false
+        }
+      ],
+      "no-loss-of-precision": [],
+      "no-misleading-character-class": [
+        {
+          "allowEscape": false
+        }
+      ],
+      "no-nonoctal-decimal-escape": [],
+      "no-octal": [],
+      "no-prototype-builtins": [],
+      "no-regex-spaces": [],
+      "no-self-assign": [
+        {
+          "props": true
+        }
+      ],
+      "no-shadow-restricted-names": [
+        {
+          "reportGlobalThis": true
+        }
+      ],
+      "no-sparse-arrays": [],
+      "no-unassigned-vars": [],
+      "no-unsafe-finally": [],
+      "no-unsafe-optional-chaining": [
+        {
+          "disallowArithmeticOperators": false
+        }
+      ],
+      "no-unused-labels": [],
+      "no-unused-private-class-members": [],
+      "no-useless-assignment": [],
+      "no-useless-backreference": [],
+      "no-useless-catch": [],
+      "no-useless-escape": [
+        {
+          "allowRegexCharacters": []
+        }
+      ],
+      "preserve-caught-error": [
+        {
+          "requireCatchParameter": false,
+          "errorClassNames": []
+        }
+      ],
+      "require-yield": [],
+      "use-isnan": [
+        {
+          "enforceForIndexOf": false,
+          "enforceForSwitchCase": true
+        }
+      ],
+      "valid-typeof": [
+        {
+          "requireStringLiterals": false
+        }
+      ],
+      "no-var": [],
+      "prefer-const": [
+        {
+          "destructuring": "any",
+          "ignoreReadBeforeAssign": false
+        }
+      ],
+      "prefer-rest-params": [],
+      "prefer-spread": [],
+      "@typescript-eslint/await-thenable": [
+        {
+          "allowMixedPromiseArrays": false
+        }
+      ],
+      "@typescript-eslint/ban-ts-comment": [
+        {
+          "minimumDescriptionLength": 3,
+          "ts-check": false,
+          "ts-expect-error": "allow-with-description",
+          "ts-ignore": true,
+          "ts-nocheck": true
+        }
+      ],
+      "@typescript-eslint/no-array-constructor": [],
+      "@typescript-eslint/no-array-delete": [],
+      "@typescript-eslint/no-base-to-string": [
+        {
+          "checkUnknown": false,
+          "ignoredTypeNames": [
+            "Error",
+            "RegExp",
+            "URL",
+            "URLSearchParams"
+          ]
+        }
+      ],
+      "@typescript-eslint/no-duplicate-enum-values": [],
+      "@typescript-eslint/no-duplicate-type-constituents": [
+        {
+          "ignoreIntersections": false,
+          "ignoreUnions": false
+        }
+      ],
+      "@typescript-eslint/no-empty-object-type": [
+        {
+          "allowInterfaces": "never",
+          "allowObjectTypes": "never"
+        }
+      ],
+      "@typescript-eslint/no-explicit-any": [
+        {
+          "fixToUnknown": false,
+          "ignoreRestArgs": false
+        }
+      ],
+      "@typescript-eslint/no-extra-non-null-assertion": [],
+      "@typescript-eslint/no-floating-promises": [
+        {
+          "allowForKnownSafeCalls": [],
+          "allowForKnownSafePromises": [],
+          "checkThenables": false,
+          "ignoreIIFE": false,
+          "ignoreVoid": true
+        }
+      ],
+      "@typescript-eslint/no-for-in-array": [],
+      "@typescript-eslint/no-implied-eval": [],
+      "@typescript-eslint/no-misused-new": [],
+      "@typescript-eslint/no-misused-promises": [
+        {
+          "checksConditionals": true,
+          "checksSpreads": true,
+          "checksVoidReturn": true
+        }
+      ],
+      "@typescript-eslint/no-namespace": [
+        {
+          "allowDeclarations": false,
+          "allowDefinitionFiles": true
+        }
+      ],
+      "@typescript-eslint/no-non-null-asserted-optional-chain": [],
+      "@typescript-eslint/no-redundant-type-constituents": [],
+      "@typescript-eslint/no-require-imports": [
+        {
+          "allow": [],
+          "allowAsImport": false
+        }
+      ],
+      "@typescript-eslint/no-this-alias": [
+        {
+          "allowDestructuring": true,
+          "allowedNames": []
+        }
+      ],
+      "@typescript-eslint/no-unnecessary-type-assertion": [
+        {}
+      ],
+      "@typescript-eslint/no-unnecessary-type-constraint": [],
+      "@typescript-eslint/no-unsafe-argument": [],
+      "@typescript-eslint/no-unsafe-assignment": [],
+      "@typescript-eslint/no-unsafe-call": [],
+      "@typescript-eslint/no-unsafe-declaration-merging": [],
+      "@typescript-eslint/no-unsafe-enum-comparison": [],
+      "@typescript-eslint/no-unsafe-function-type": [],
+      "@typescript-eslint/no-unsafe-member-access": [
+        {
+          "allowOptionalChaining": false
+        }
+      ],
+      "@typescript-eslint/no-unsafe-return": [],
+      "@typescript-eslint/no-unsafe-unary-minus": [],
+      "@typescript-eslint/no-unused-expressions": [
+        {
+          "allowShortCircuit": false,
+          "allowTaggedTemplates": false,
+          "allowTernary": false
+        }
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        {}
+      ],
+      "@typescript-eslint/no-wrapper-object-types": [],
+      "@typescript-eslint/only-throw-error": [
+        {
+          "allow": [],
+          "allowRethrowing": true,
+          "allowThrowingAny": true,
+          "allowThrowingUnknown": true
+        }
+      ],
+      "@typescript-eslint/prefer-as-const": [],
+      "@typescript-eslint/prefer-namespace-keyword": [],
+      "@typescript-eslint/prefer-promise-reject-errors": [
+        {
+          "allow": [],
+          "allowEmptyReject": false,
+          "allowThrowingAny": false,
+          "allowThrowingUnknown": false
+        }
+      ],
+      "@typescript-eslint/require-await": [],
+      "@typescript-eslint/restrict-plus-operands": [
+        {
+          "allowAny": true,
+          "allowBoolean": true,
+          "allowNullish": true,
+          "allowNumberAndString": true,
+          "allowRegExp": true,
+          "skipCompoundAssignments": false
+        }
+      ],
+      "@typescript-eslint/restrict-template-expressions": [
+        {
+          "allow": [
+            {
+              "name": [
+                "Error",
+                "URL",
+                "URLSearchParams"
+              ],
+              "from": "lib"
+            }
+          ],
+          "allowAny": true,
+          "allowBoolean": true,
+          "allowNullish": true,
+          "allowNumber": true,
+          "allowRegExp": true
+        }
+      ],
+      "@typescript-eslint/triple-slash-reference": [
+        {
+          "lib": "always",
+          "path": "never",
+          "types": "prefer-import"
+        }
+      ],
+      "@typescript-eslint/unbound-method": [
+        {
+          "ignoreStatic": false
+        }
+      ]
+    }
+  },
+  ".vue": {
+    "rules": {
+      "constructor-super": [
+        0
+      ],
+      "for-direction": [
+        2
+      ],
+      "getter-return": [
+        0,
+        {
+          "allowImplicit": false
+        }
+      ],
+      "no-async-promise-executor": [
+        2
+      ],
+      "no-case-declarations": [
+        2
+      ],
+      "no-class-assign": [
+        0
+      ],
+      "no-compare-neg-zero": [
+        2
+      ],
+      "no-cond-assign": [
+        2,
+        "except-parens"
+      ],
+      "no-const-assign": [
+        0
+      ],
+      "no-constant-binary-expression": [
+        2,
+        {
+          "checkRelationalComparisons": false
+        }
+      ],
+      "no-constant-condition": [
+        2,
+        {
+          "checkLoops": "allExceptWhileTrue"
+        }
+      ],
+      "no-control-regex": [
+        2
+      ],
+      "no-debugger": [
+        2
+      ],
+      "no-delete-var": [
+        2
+      ],
+      "no-dupe-args": [
+        0
+      ],
+      "no-dupe-class-members": [
+        0
+      ],
+      "no-dupe-else-if": [
+        2
+      ],
+      "no-dupe-keys": [
+        0
+      ],
+      "no-duplicate-case": [
+        2
+      ],
+      "no-empty": [
+        2,
+        {
+          "allowEmptyCatch": false
+        }
+      ],
+      "no-empty-character-class": [
+        2
+      ],
+      "no-empty-pattern": [
+        2,
+        {
+          "allowObjectPatternsAsParameters": false
+        }
+      ],
+      "no-empty-static-block": [
+        2
+      ],
+      "no-ex-assign": [
+        2
+      ],
+      "no-extra-boolean-cast": [
+        2,
+        {}
+      ],
+      "no-fallthrough": [
+        2,
+        {
+          "allowEmptyCase": false,
+          "reportUnusedFallthroughComment": false
+        }
+      ],
+      "no-func-assign": [
+        0
+      ],
+      "no-global-assign": [
+        2,
+        {
+          "exceptions": []
+        }
+      ],
+      "no-import-assign": [
+        0
+      ],
+      "no-invalid-regexp": [
+        2,
+        {}
+      ],
+      "no-irregular-whitespace": [
+        2,
+        {
+          "skipComments": false,
+          "skipJSXText": false,
+          "skipRegExps": false,
+          "skipStrings": true,
+          "skipTemplates": false
+        }
+      ],
+      "no-loss-of-precision": [
+        2
+      ],
+      "no-misleading-character-class": [
+        2,
+        {
+          "allowEscape": false
+        }
+      ],
+      "no-new-native-nonconstructor": [
+        0
+      ],
+      "no-nonoctal-decimal-escape": [
+        2
+      ],
+      "no-obj-calls": [
+        0
+      ],
+      "no-octal": [
+        2
+      ],
+      "no-prototype-builtins": [
+        2
+      ],
+      "no-redeclare": [
+        0,
+        {
+          "builtinGlobals": true
+        }
+      ],
+      "no-regex-spaces": [
+        2
+      ],
+      "no-self-assign": [
+        2,
+        {
+          "props": true
+        }
+      ],
+      "no-setter-return": [
+        0
+      ],
+      "no-shadow-restricted-names": [
+        2,
+        {
+          "reportGlobalThis": true
+        }
+      ],
+      "no-sparse-arrays": [
+        2
+      ],
+      "no-this-before-super": [
+        0
+      ],
+      "no-unassigned-vars": [
+        2
+      ],
+      "no-undef": [
+        0,
+        {
+          "typeof": false
+        }
+      ],
+      "no-unexpected-multiline": [
+        0
+      ],
+      "no-unreachable": [
+        0
+      ],
+      "no-unsafe-finally": [
+        2
+      ],
+      "no-unsafe-negation": [
+        0,
+        {
+          "enforceForOrderingRelations": false
+        }
+      ],
+      "no-unsafe-optional-chaining": [
+        2,
+        {
+          "disallowArithmeticOperators": false
+        }
+      ],
+      "no-unused-labels": [
+        2
+      ],
+      "no-unused-private-class-members": [
+        2
+      ],
+      "no-unused-vars": [
+        0,
+        {
+          "vars": "all",
+          "args": "after-used",
+          "ignoreRestSiblings": false,
+          "caughtErrors": "all",
+          "ignoreClassWithStaticInitBlock": false,
+          "ignoreUsingDeclarations": false,
+          "reportUsedIgnorePattern": false
+        }
+      ],
+      "no-useless-assignment": [
+        2
+      ],
+      "no-useless-backreference": [
+        2
+      ],
+      "no-useless-catch": [
+        2
+      ],
+      "no-useless-escape": [
+        2,
+        {
+          "allowRegexCharacters": []
+        }
+      ],
+      "no-with": [
+        0
+      ],
+      "preserve-caught-error": [
+        2,
+        {
+          "requireCatchParameter": false,
+          "errorClassNames": []
+        }
+      ],
+      "require-yield": [
+        2
+      ],
+      "use-isnan": [
+        2,
+        {
+          "enforceForIndexOf": false,
+          "enforceForSwitchCase": true
+        }
+      ],
+      "valid-typeof": [
+        2,
+        {
+          "requireStringLiterals": false
+        }
+      ],
+      "no-new-symbol": [
+        0
+      ],
+      "no-var": [
+        2
+      ],
+      "prefer-const": [
+        2,
+        {
+          "destructuring": "any",
+          "ignoreReadBeforeAssign": false
+        }
+      ],
+      "prefer-rest-params": [
+        2
+      ],
+      "prefer-spread": [
+        2
+      ],
+      "@typescript-eslint/await-thenable": [
+        2
+      ],
+      "@typescript-eslint/ban-ts-comment": [
+        2
+      ],
+      "no-array-constructor": [
+        0
+      ],
+      "@typescript-eslint/no-array-constructor": [
+        2
+      ],
+      "@typescript-eslint/no-array-delete": [
+        2
+      ],
+      "@typescript-eslint/no-base-to-string": [
+        2
+      ],
+      "@typescript-eslint/no-duplicate-enum-values": [
+        2
+      ],
+      "@typescript-eslint/no-duplicate-type-constituents": [
+        2
+      ],
+      "@typescript-eslint/no-empty-object-type": [
+        2
+      ],
+      "@typescript-eslint/no-explicit-any": [
+        2
+      ],
+      "@typescript-eslint/no-extra-non-null-assertion": [
+        2
+      ],
+      "@typescript-eslint/no-floating-promises": [
+        2
+      ],
+      "@typescript-eslint/no-for-in-array": [
+        2
+      ],
+      "no-implied-eval": [
+        0
+      ],
+      "@typescript-eslint/no-implied-eval": [
+        2
+      ],
+      "@typescript-eslint/no-misused-new": [
+        2
+      ],
+      "@typescript-eslint/no-misused-promises": [
+        2
+      ],
+      "@typescript-eslint/no-namespace": [
+        2
+      ],
+      "@typescript-eslint/no-non-null-asserted-optional-chain": [
+        2
+      ],
+      "@typescript-eslint/no-redundant-type-constituents": [
+        2
+      ],
+      "@typescript-eslint/no-require-imports": [
+        2
+      ],
+      "@typescript-eslint/no-this-alias": [
+        2
+      ],
+      "@typescript-eslint/no-unnecessary-type-assertion": [
+        2
+      ],
+      "@typescript-eslint/no-unnecessary-type-constraint": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-argument": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-assignment": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-call": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-declaration-merging": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-enum-comparison": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-function-type": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-member-access": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-return": [
+        2
+      ],
+      "@typescript-eslint/no-unsafe-unary-minus": [
+        2
+      ],
+      "no-unused-expressions": [
+        0,
+        {
+          "allowShortCircuit": false,
+          "allowTernary": false,
+          "allowTaggedTemplates": false,
+          "enforceForJSX": false,
+          "ignoreDirectives": false
+        }
+      ],
+      "@typescript-eslint/no-unused-expressions": [
+        2,
+        {
+          "allowShortCircuit": false,
+          "allowTaggedTemplates": false,
+          "allowTernary": false
+        }
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        2
+      ],
+      "@typescript-eslint/no-wrapper-object-types": [
+        2
+      ],
+      "no-throw-literal": [
+        0
+      ],
+      "@typescript-eslint/only-throw-error": [
+        2
+      ],
+      "@typescript-eslint/prefer-as-const": [
+        2
+      ],
+      "@typescript-eslint/prefer-namespace-keyword": [
+        2
+      ],
+      "prefer-promise-reject-errors": [
+        0,
+        {
+          "allowEmptyReject": false
+        }
+      ],
+      "@typescript-eslint/prefer-promise-reject-errors": [
+        2
+      ],
+      "require-await": [
+        0
+      ],
+      "@typescript-eslint/require-await": [
+        2
+      ],
+      "@typescript-eslint/restrict-plus-operands": [
+        2
+      ],
+      "@typescript-eslint/restrict-template-expressions": [
+        2
+      ],
+      "@typescript-eslint/triple-slash-reference": [
+        2
+      ],
+      "@typescript-eslint/unbound-method": [
+        2
+      ],
+      "vue/comment-directive": [
+        0
+      ],
+      "vue/jsx-uses-vars": [
+        2
+      ],
+      "vue/multi-word-component-names": [
+        2
+      ],
+      "vue/no-arrow-functions-in-watch": [
+        2
+      ],
+      "vue/no-async-in-computed-properties": [
+        2
+      ],
+      "vue/no-child-content": [
+        2
+      ],
+      "vue/no-computed-properties-in-data": [
+        2
+      ],
+      "vue/no-deprecated-data-object-declaration": [
+        2
+      ],
+      "vue/no-deprecated-delete-set": [
+        2
+      ],
+      "vue/no-deprecated-destroyed-lifecycle": [
+        2
+      ],
+      "vue/no-deprecated-dollar-listeners-api": [
+        2
+      ],
+      "vue/no-deprecated-dollar-scopedslots-api": [
+        2
+      ],
+      "vue/no-deprecated-events-api": [
+        2
+      ],
+      "vue/no-deprecated-filter": [
+        2
+      ],
+      "vue/no-deprecated-functional-template": [
+        2
+      ],
+      "vue/no-deprecated-html-element-is": [
+        2
+      ],
+      "vue/no-deprecated-inline-template": [
+        2
+      ],
+      "vue/no-deprecated-model-definition": [
+        2
+      ],
+      "vue/no-deprecated-props-default-this": [
+        2
+      ],
+      "vue/no-deprecated-router-link-tag-prop": [
+        2
+      ],
+      "vue/no-deprecated-scope-attribute": [
+        2
+      ],
+      "vue/no-deprecated-slot-attribute": [
+        2
+      ],
+      "vue/no-deprecated-slot-scope-attribute": [
+        2
+      ],
+      "vue/no-deprecated-v-bind-sync": [
+        2
+      ],
+      "vue/no-deprecated-v-is": [
+        2
+      ],
+      "vue/no-deprecated-v-on-native-modifier": [
+        2
+      ],
+      "vue/no-deprecated-v-on-number-modifiers": [
+        2
+      ],
+      "vue/no-deprecated-vue-config-keycodes": [
+        2
+      ],
+      "vue/no-dupe-keys": [
+        2
+      ],
+      "vue/no-dupe-v-else-if": [
+        2
+      ],
+      "vue/no-duplicate-attributes": [
+        2
+      ],
+      "vue/no-export-in-script-setup": [
+        2
+      ],
+      "vue/no-expose-after-await": [
+        2
+      ],
+      "vue/no-lifecycle-after-await": [
+        2
+      ],
+      "vue/no-mutating-props": [
+        2
+      ],
+      "vue/no-parsing-error": [
+        2
+      ],
+      "vue/no-ref-as-operand": [
+        2
+      ],
+      "vue/no-reserved-component-names": [
+        2
+      ],
+      "vue/no-reserved-keys": [
+        2
+      ],
+      "vue/no-reserved-props": [
+        2
+      ],
+      "vue/no-shared-component-data": [
+        2
+      ],
+      "vue/no-side-effects-in-computed-properties": [
+        2
+      ],
+      "vue/no-template-key": [
+        2
+      ],
+      "vue/no-textarea-mustache": [
+        2
+      ],
+      "vue/no-unused-components": [
+        2
+      ],
+      "vue/no-unused-vars": [
+        2
+      ],
+      "vue/no-use-computed-property-like-method": [
+        2
+      ],
+      "vue/no-use-v-if-with-v-for": [
+        2
+      ],
+      "vue/no-useless-template-attributes": [
+        2
+      ],
+      "vue/no-v-for-template-key-on-child": [
+        2
+      ],
+      "vue/no-v-text-v-html-on-component": [
+        2
+      ],
+      "vue/no-watch-after-await": [
+        2
+      ],
+      "vue/prefer-import-from-vue": [
+        2
+      ],
+      "vue/require-component-is": [
+        2
+      ],
+      "vue/require-prop-type-constructor": [
+        2
+      ],
+      "vue/require-render-return": [
+        2
+      ],
+      "vue/require-slots-as-functions": [
+        2
+      ],
+      "vue/require-toggle-inside-transition": [
+        2
+      ],
+      "vue/require-v-for-key": [
+        2
+      ],
+      "vue/require-valid-default-prop": [
+        2
+      ],
+      "vue/return-in-computed-property": [
+        2
+      ],
+      "vue/return-in-emits-validator": [
+        2
+      ],
+      "vue/use-v-on-exact": [
+        2
+      ],
+      "vue/valid-attribute-name": [
+        2
+      ],
+      "vue/valid-define-emits": [
+        2
+      ],
+      "vue/valid-define-options": [
+        2
+      ],
+      "vue/valid-define-props": [
+        2
+      ],
+      "vue/valid-next-tick": [
+        2
+      ],
+      "vue/valid-template-root": [
+        2
+      ],
+      "vue/valid-v-bind": [
+        2
+      ],
+      "vue/valid-v-cloak": [
+        2
+      ],
+      "vue/valid-v-else-if": [
+        2
+      ],
+      "vue/valid-v-else": [
+        2
+      ],
+      "vue/valid-v-for": [
+        2
+      ],
+      "vue/valid-v-html": [
+        2
+      ],
+      "vue/valid-v-if": [
+        2
+      ],
+      "vue/valid-v-is": [
+        2
+      ],
+      "vue/valid-v-memo": [
+        2
+      ],
+      "vue/valid-v-model": [
+        2
+      ],
+      "vue/valid-v-on": [
+        2
+      ],
+      "vue/valid-v-once": [
+        2
+      ],
+      "vue/valid-v-pre": [
+        2
+      ],
+      "vue/valid-v-show": [
+        2
+      ],
+      "vue/valid-v-slot": [
+        2
+      ],
+      "vue/valid-v-text": [
+        2
+      ],
+      "vue/attribute-hyphenation": [
+        2
+      ],
+      "vue/component-definition-name-casing": [
+        2
+      ],
+      "vue/first-attribute-linebreak": [
+        2
+      ],
+      "vue/html-closing-bracket-newline": [
+        0
+      ],
+      "vue/html-closing-bracket-spacing": [
+        0
+      ],
+      "vue/html-end-tags": [
+        0
+      ],
+      "vue/html-indent": [
+        0
+      ],
+      "vue/html-quotes": [
+        0
+      ],
+      "vue/html-self-closing": [
+        0
+      ],
+      "vue/max-attributes-per-line": [
+        0
+      ],
+      "vue/multiline-html-element-content-newline": [
+        0
+      ],
+      "vue/mustache-interpolation-spacing": [
+        0
+      ],
+      "vue/no-multi-spaces": [
+        0
+      ],
+      "vue/no-spaces-around-equal-signs-in-attribute": [
+        0
+      ],
+      "vue/no-template-shadow": [
+        2
+      ],
+      "vue/one-component-per-file": [
+        2
+      ],
+      "vue/prop-name-casing": [
+        2
+      ],
+      "vue/require-default-prop": [
+        2
+      ],
+      "vue/require-explicit-emits": [
+        2
+      ],
+      "vue/require-prop-types": [
+        2
+      ],
+      "vue/singleline-html-element-content-newline": [
+        0
+      ],
+      "vue/v-bind-style": [
+        2
+      ],
+      "vue/v-on-event-hyphenation": [
+        2,
+        "always",
+        {
+          "autofix": true
+        }
+      ],
+      "vue/v-on-style": [
+        2
+      ],
+      "vue/v-slot-style": [
+        2
+      ],
+      "vue/attributes-order": [
+        2
+      ],
+      "vue/block-order": [
+        2
+      ],
+      "vue/no-lone-template": [
+        2
+      ],
+      "vue/no-multiple-slot-args": [
+        2
+      ],
+      "vue/no-required-prop-with-default": [
+        2
+      ],
+      "vue/no-v-html": [
+        2
+      ],
+      "vue/order-in-components": [
+        2
+      ],
+      "vue/this-in-template": [
+        2
+      ],
+      "curly": [
+        0,
+        "all"
+      ],
+      "@stylistic/lines-around-comment": [
+        0
+      ],
+      "@stylistic/max-len": [
+        0
+      ],
+      "@stylistic/no-confusing-arrow": [
+        0
+      ],
+      "@stylistic/no-mixed-operators": [
+        0
+      ],
+      "@stylistic/no-tabs": [
+        0
+      ],
+      "@stylistic/quotes": [
+        0
+      ],
+      "@stylistic/js/lines-around-comment": [
+        0
+      ],
+      "@stylistic/js/max-len": [
+        0
+      ],
+      "@stylistic/js/no-confusing-arrow": [
+        0
+      ],
+      "@stylistic/js/no-mixed-operators": [
+        0
+      ],
+      "@stylistic/js/no-tabs": [
+        0
+      ],
+      "@stylistic/js/quotes": [
+        0
+      ],
+      "@stylistic/ts/lines-around-comment": [
+        0
+      ],
+      "@stylistic/ts/quotes": [
+        0
+      ],
+      "@typescript-eslint/lines-around-comment": [
+        0
+      ],
+      "@typescript-eslint/quotes": [
+        0
+      ],
+      "babel/quotes": [
+        0
+      ],
+      "unicorn/template-indent": [
+        0
+      ],
+      "vue/max-len": [
+        0
+      ],
+      "@babel/object-curly-spacing": [
+        0
+      ],
+      "@babel/semi": [
+        0
+      ],
+      "@html-eslint/attrs-newline": [
+        0
+      ],
+      "@html-eslint/class-spacing": [
+        0
+      ],
+      "@html-eslint/element-newline": [
+        0
+      ],
+      "@html-eslint/indent": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-attrs": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-tags": [
+        0
+      ],
+      "@html-eslint/no-extra-spacing-text": [
+        0
+      ],
+      "@html-eslint/no-multiple-empty-lines": [
+        0
+      ],
+      "@html-eslint/no-trailing-spaces": [
+        0
+      ],
+      "@html-eslint/quotes": [
+        0
+      ],
+      "@stylistic/array-bracket-newline": [
+        0
+      ],
+      "@stylistic/array-bracket-spacing": [
+        0
+      ],
+      "@stylistic/array-element-newline": [
+        0
+      ],
+      "@stylistic/arrow-parens": [
+        0
+      ],
+      "@stylistic/arrow-spacing": [
+        0
+      ],
+      "@stylistic/block-spacing": [
+        0
+      ],
+      "@stylistic/brace-style": [
+        0
+      ],
+      "@stylistic/comma-dangle": [
+        0
+      ],
+      "@stylistic/comma-spacing": [
+        0
+      ],
+      "@stylistic/comma-style": [
+        0
+      ],
+      "@stylistic/computed-property-spacing": [
+        0
+      ],
+      "@stylistic/curly-newline": [
+        0
+      ],
+      "@stylistic/dot-location": [
+        0
+      ],
+      "@stylistic/eol-last": [
+        0
+      ],
+      "@stylistic/func-call-spacing": [
+        0
+      ],
+      "@stylistic/function-call-argument-newline": [
+        0
+      ],
+      "@stylistic/function-call-spacing": [
+        0
+      ],
+      "@stylistic/function-paren-newline": [
+        0
+      ],
+      "@stylistic/generator-star-spacing": [
+        0
+      ],
+      "@stylistic/implicit-arrow-linebreak": [
+        0
+      ],
+      "@stylistic/indent": [
+        0
+      ],
+      "@stylistic/jsx-quotes": [
+        0
+      ],
+      "@stylistic/key-spacing": [
+        0
+      ],
+      "@stylistic/keyword-spacing": [
+        0
+      ],
+      "@stylistic/linebreak-style": [
+        0
+      ],
+      "@stylistic/list-style": [
+        0
+      ],
+      "@stylistic/max-statements-per-line": [
+        0
+      ],
+      "@stylistic/multiline-ternary": [
+        0
+      ],
+      "@stylistic/new-parens": [
+        0
+      ],
+      "@stylistic/newline-per-chained-call": [
+        0
+      ],
+      "@stylistic/no-extra-parens": [
+        0
+      ],
+      "@stylistic/no-extra-semi": [
+        0
+      ],
+      "@stylistic/no-floating-decimal": [
+        0
+      ],
+      "@stylistic/no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "@stylistic/no-multi-spaces": [
+        0
+      ],
+      "@stylistic/no-multiple-empty-lines": [
+        0
+      ],
+      "@stylistic/no-trailing-spaces": [
+        0
+      ],
+      "@stylistic/no-whitespace-before-property": [
+        0
+      ],
+      "@stylistic/nonblock-statement-body-position": [
+        0
+      ],
+      "@stylistic/object-curly-newline": [
+        0
+      ],
+      "@stylistic/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/object-property-newline": [
+        0
+      ],
+      "@stylistic/one-var-declaration-per-line": [
+        0
+      ],
+      "@stylistic/operator-linebreak": [
+        0
+      ],
+      "@stylistic/padded-blocks": [
+        0
+      ],
+      "@stylistic/quote-props": [
+        0
+      ],
+      "@stylistic/rest-spread-spacing": [
+        0
+      ],
+      "@stylistic/semi": [
+        0
+      ],
+      "@stylistic/semi-spacing": [
+        0
+      ],
+      "@stylistic/semi-style": [
+        0
+      ],
+      "@stylistic/space-before-blocks": [
+        0
+      ],
+      "@stylistic/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/space-in-parens": [
+        0
+      ],
+      "@stylistic/space-infix-ops": [
+        0
+      ],
+      "@stylistic/space-unary-ops": [
+        0
+      ],
+      "@stylistic/switch-colon-spacing": [
+        0
+      ],
+      "@stylistic/template-curly-spacing": [
+        0
+      ],
+      "@stylistic/template-tag-spacing": [
+        0
+      ],
+      "@stylistic/wrap-iife": [
+        0
+      ],
+      "@stylistic/wrap-regex": [
+        0
+      ],
+      "@stylistic/yield-star-spacing": [
+        0
+      ],
+      "@stylistic/member-delimiter-style": [
+        0
+      ],
+      "@stylistic/type-annotation-spacing": [
+        0
+      ],
+      "@stylistic/jsx-child-element-spacing": [
+        0
+      ],
+      "@stylistic/jsx-closing-bracket-location": [
+        0
+      ],
+      "@stylistic/jsx-closing-tag-location": [
+        0
+      ],
+      "@stylistic/jsx-curly-newline": [
+        0
+      ],
+      "@stylistic/jsx-curly-spacing": [
+        0
+      ],
+      "@stylistic/jsx-equals-spacing": [
+        0
+      ],
+      "@stylistic/jsx-first-prop-new-line": [
+        0
+      ],
+      "@stylistic/jsx-indent": [
+        0
+      ],
+      "@stylistic/jsx-indent-props": [
+        0
+      ],
+      "@stylistic/jsx-max-props-per-line": [
+        0
+      ],
+      "@stylistic/jsx-newline": [
+        0
+      ],
+      "@stylistic/jsx-one-expression-per-line": [
+        0
+      ],
+      "@stylistic/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "@stylistic/jsx-tag-spacing": [
+        0
+      ],
+      "@stylistic/jsx-wrap-multilines": [
+        0
+      ],
+      "@stylistic/indent-binary-ops": [
+        0
+      ],
+      "@stylistic/type-generic-spacing": [
+        0
+      ],
+      "@stylistic/type-named-tuple-spacing": [
+        0
+      ],
+      "@stylistic/js/array-bracket-newline": [
+        0
+      ],
+      "@stylistic/js/array-bracket-spacing": [
+        0
+      ],
+      "@stylistic/js/array-element-newline": [
+        0
+      ],
+      "@stylistic/js/arrow-parens": [
+        0
+      ],
+      "@stylistic/js/arrow-spacing": [
+        0
+      ],
+      "@stylistic/js/block-spacing": [
+        0
+      ],
+      "@stylistic/js/brace-style": [
+        0
+      ],
+      "@stylistic/js/comma-dangle": [
+        0
+      ],
+      "@stylistic/js/comma-spacing": [
+        0
+      ],
+      "@stylistic/js/comma-style": [
+        0
+      ],
+      "@stylistic/js/computed-property-spacing": [
+        0
+      ],
+      "@stylistic/js/dot-location": [
+        0
+      ],
+      "@stylistic/js/eol-last": [
+        0
+      ],
+      "@stylistic/js/func-call-spacing": [
+        0
+      ],
+      "@stylistic/js/function-call-argument-newline": [
+        0
+      ],
+      "@stylistic/js/function-call-spacing": [
+        0
+      ],
+      "@stylistic/js/function-paren-newline": [
+        0
+      ],
+      "@stylistic/js/generator-star-spacing": [
+        0
+      ],
+      "@stylistic/js/implicit-arrow-linebreak": [
+        0
+      ],
+      "@stylistic/js/indent": [
+        0
+      ],
+      "@stylistic/js/jsx-quotes": [
+        0
+      ],
+      "@stylistic/js/key-spacing": [
+        0
+      ],
+      "@stylistic/js/keyword-spacing": [
+        0
+      ],
+      "@stylistic/js/linebreak-style": [
+        0
+      ],
+      "@stylistic/js/max-statements-per-line": [
+        0
+      ],
+      "@stylistic/js/multiline-ternary": [
+        0
+      ],
+      "@stylistic/js/new-parens": [
+        0
+      ],
+      "@stylistic/js/newline-per-chained-call": [
+        0
+      ],
+      "@stylistic/js/no-extra-parens": [
+        0
+      ],
+      "@stylistic/js/no-extra-semi": [
+        0
+      ],
+      "@stylistic/js/no-floating-decimal": [
+        0
+      ],
+      "@stylistic/js/no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "@stylistic/js/no-multi-spaces": [
+        0
+      ],
+      "@stylistic/js/no-multiple-empty-lines": [
+        0
+      ],
+      "@stylistic/js/no-trailing-spaces": [
+        0
+      ],
+      "@stylistic/js/no-whitespace-before-property": [
+        0
+      ],
+      "@stylistic/js/nonblock-statement-body-position": [
+        0
+      ],
+      "@stylistic/js/object-curly-newline": [
+        0
+      ],
+      "@stylistic/js/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/js/object-property-newline": [
+        0
+      ],
+      "@stylistic/js/one-var-declaration-per-line": [
+        0
+      ],
+      "@stylistic/js/operator-linebreak": [
+        0
+      ],
+      "@stylistic/js/padded-blocks": [
+        0
+      ],
+      "@stylistic/js/quote-props": [
+        0
+      ],
+      "@stylistic/js/rest-spread-spacing": [
+        0
+      ],
+      "@stylistic/js/semi": [
+        0
+      ],
+      "@stylistic/js/semi-spacing": [
+        0
+      ],
+      "@stylistic/js/semi-style": [
+        0
+      ],
+      "@stylistic/js/space-before-blocks": [
+        0
+      ],
+      "@stylistic/js/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/js/space-in-parens": [
+        0
+      ],
+      "@stylistic/js/space-infix-ops": [
+        0
+      ],
+      "@stylistic/js/space-unary-ops": [
+        0
+      ],
+      "@stylistic/js/switch-colon-spacing": [
+        0
+      ],
+      "@stylistic/js/template-curly-spacing": [
+        0
+      ],
+      "@stylistic/js/template-tag-spacing": [
+        0
+      ],
+      "@stylistic/js/wrap-iife": [
+        0
+      ],
+      "@stylistic/js/wrap-regex": [
+        0
+      ],
+      "@stylistic/js/yield-star-spacing": [
+        0
+      ],
+      "@stylistic/ts/block-spacing": [
+        0
+      ],
+      "@stylistic/ts/brace-style": [
+        0
+      ],
+      "@stylistic/ts/comma-dangle": [
+        0
+      ],
+      "@stylistic/ts/comma-spacing": [
+        0
+      ],
+      "@stylistic/ts/func-call-spacing": [
+        0
+      ],
+      "@stylistic/ts/function-call-spacing": [
+        0
+      ],
+      "@stylistic/ts/indent": [
+        0
+      ],
+      "@stylistic/ts/key-spacing": [
+        0
+      ],
+      "@stylistic/ts/keyword-spacing": [
+        0
+      ],
+      "@stylistic/ts/member-delimiter-style": [
+        0
+      ],
+      "@stylistic/ts/no-extra-parens": [
+        0
+      ],
+      "@stylistic/ts/no-extra-semi": [
+        0
+      ],
+      "@stylistic/ts/object-curly-spacing": [
+        0
+      ],
+      "@stylistic/ts/semi": [
+        0
+      ],
+      "@stylistic/ts/space-before-blocks": [
+        0
+      ],
+      "@stylistic/ts/space-before-function-paren": [
+        0
+      ],
+      "@stylistic/ts/space-infix-ops": [
+        0
+      ],
+      "@stylistic/ts/type-annotation-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-child-element-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-closing-bracket-location": [
+        0
+      ],
+      "@stylistic/jsx/jsx-closing-tag-location": [
+        0
+      ],
+      "@stylistic/jsx/jsx-curly-newline": [
+        0
+      ],
+      "@stylistic/jsx/jsx-curly-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-equals-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-first-prop-new-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-indent": [
+        0
+      ],
+      "@stylistic/jsx/jsx-indent-props": [
+        0
+      ],
+      "@stylistic/jsx/jsx-max-props-per-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-newline": [
+        0
+      ],
+      "@stylistic/jsx/jsx-one-expression-per-line": [
+        0
+      ],
+      "@stylistic/jsx/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "@stylistic/jsx/jsx-tag-spacing": [
+        0
+      ],
+      "@stylistic/jsx/jsx-wrap-multilines": [
+        0
+      ],
+      "@stylistic/plus/curly-newline": [
+        0
+      ],
+      "@stylistic/plus/indent-binary-ops": [
+        0
+      ],
+      "@stylistic/plus/type-generic-spacing": [
+        0
+      ],
+      "@stylistic/plus/type-named-tuple-spacing": [
+        0
+      ],
+      "@typescript-eslint/block-spacing": [
+        0
+      ],
+      "@typescript-eslint/brace-style": [
+        0
+      ],
+      "@typescript-eslint/comma-dangle": [
+        0
+      ],
+      "@typescript-eslint/comma-spacing": [
+        0
+      ],
+      "@typescript-eslint/func-call-spacing": [
+        0
+      ],
+      "@typescript-eslint/indent": [
+        0
+      ],
+      "@typescript-eslint/key-spacing": [
+        0
+      ],
+      "@typescript-eslint/keyword-spacing": [
+        0
+      ],
+      "@typescript-eslint/member-delimiter-style": [
+        0
+      ],
+      "@typescript-eslint/no-extra-parens": [
+        0
+      ],
+      "@typescript-eslint/no-extra-semi": [
+        0
+      ],
+      "@typescript-eslint/object-curly-spacing": [
+        0
+      ],
+      "@typescript-eslint/semi": [
+        0
+      ],
+      "@typescript-eslint/space-before-blocks": [
+        0
+      ],
+      "@typescript-eslint/space-before-function-paren": [
+        0
+      ],
+      "@typescript-eslint/space-infix-ops": [
+        0
+      ],
+      "@typescript-eslint/type-annotation-spacing": [
+        0
+      ],
+      "@vitest/padding-around-after-all-blocks": [
+        0
+      ],
+      "@vitest/padding-around-after-each-blocks": [
+        0
+      ],
+      "@vitest/padding-around-all": [
+        0
+      ],
+      "@vitest/padding-around-before-all-blocks": [
+        0
+      ],
+      "@vitest/padding-around-before-each-blocks": [
+        0
+      ],
+      "@vitest/padding-around-describe-blocks": [
+        0
+      ],
+      "@vitest/padding-around-expect-groups": [
+        0
+      ],
+      "@vitest/padding-around-test-blocks": [
+        0
+      ],
+      "babel/object-curly-spacing": [
+        0
+      ],
+      "babel/semi": [
+        0
+      ],
+      "flowtype/boolean-style": [
+        0
+      ],
+      "flowtype/delimiter-dangle": [
+        0
+      ],
+      "flowtype/generic-spacing": [
+        0
+      ],
+      "flowtype/object-type-curly-spacing": [
+        0
+      ],
+      "flowtype/object-type-delimiter": [
+        0
+      ],
+      "flowtype/quotes": [
+        0
+      ],
+      "flowtype/semi": [
+        0
+      ],
+      "flowtype/space-after-type-colon": [
+        0
+      ],
+      "flowtype/space-before-generic-bracket": [
+        0
+      ],
+      "flowtype/space-before-type-colon": [
+        0
+      ],
+      "flowtype/union-intersection-spacing": [
+        0
+      ],
+      "ft-flow/boolean-style": [
+        0
+      ],
+      "ft-flow/delimiter-dangle": [
+        0
+      ],
+      "ft-flow/generic-spacing": [
+        0
+      ],
+      "ft-flow/object-type-curly-spacing": [
+        0
+      ],
+      "ft-flow/object-type-delimiter": [
+        0
+      ],
+      "ft-flow/quotes": [
+        0
+      ],
+      "ft-flow/semi": [
+        0
+      ],
+      "ft-flow/space-after-type-colon": [
+        0
+      ],
+      "ft-flow/space-before-generic-bracket": [
+        0
+      ],
+      "ft-flow/space-before-type-colon": [
+        0
+      ],
+      "ft-flow/union-intersection-spacing": [
+        0
+      ],
+      "html/attrs-newline": [
+        0
+      ],
+      "html/class-spacing": [
+        0
+      ],
+      "html/element-newline": [
+        0
+      ],
+      "html/indent": [
+        0
+      ],
+      "html/no-extra-spacing-attrs": [
+        0
+      ],
+      "html/no-extra-spacing-tags": [
+        0
+      ],
+      "html/no-extra-spacing-text": [
+        0
+      ],
+      "html/no-multiple-empty-lines": [
+        0
+      ],
+      "html/no-trailing-spaces": [
+        0
+      ],
+      "html/quotes": [
+        0
+      ],
+      "react/jsx-child-element-spacing": [
+        0
+      ],
+      "react/jsx-closing-bracket-location": [
+        0
+      ],
+      "react/jsx-closing-tag-location": [
+        0
+      ],
+      "react/jsx-curly-newline": [
+        0
+      ],
+      "react/jsx-curly-spacing": [
+        0
+      ],
+      "react/jsx-equals-spacing": [
+        0
+      ],
+      "react/jsx-first-prop-new-line": [
+        0
+      ],
+      "react/jsx-indent": [
+        0
+      ],
+      "react/jsx-indent-props": [
+        0
+      ],
+      "react/jsx-max-props-per-line": [
+        0
+      ],
+      "react/jsx-newline": [
+        0
+      ],
+      "react/jsx-one-expression-per-line": [
+        0
+      ],
+      "react/jsx-props-no-multi-spaces": [
+        0
+      ],
+      "react/jsx-tag-spacing": [
+        0
+      ],
+      "react/jsx-wrap-multilines": [
+        0
+      ],
+      "standard/array-bracket-even-spacing": [
+        0
+      ],
+      "standard/computed-property-even-spacing": [
+        0
+      ],
+      "standard/object-curly-even-spacing": [
+        0
+      ],
+      "unicorn/empty-brace-spaces": [
+        0
+      ],
+      "unicorn/no-nested-ternary": [
+        0
+      ],
+      "unicorn/number-literal-case": [
+        0
+      ],
+      "vitest/padding-around-after-all-blocks": [
+        0
+      ],
+      "vitest/padding-around-after-each-blocks": [
+        0
+      ],
+      "vitest/padding-around-all": [
+        0
+      ],
+      "vitest/padding-around-before-all-blocks": [
+        0
+      ],
+      "vitest/padding-around-before-each-blocks": [
+        0
+      ],
+      "vitest/padding-around-describe-blocks": [
+        0
+      ],
+      "vitest/padding-around-expect-groups": [
+        0
+      ],
+      "vitest/padding-around-test-blocks": [
+        0
+      ],
+      "vue/array-bracket-newline": [
+        0
+      ],
+      "vue/array-bracket-spacing": [
+        0
+      ],
+      "vue/array-element-newline": [
+        0
+      ],
+      "vue/arrow-spacing": [
+        0
+      ],
+      "vue/block-spacing": [
+        0
+      ],
+      "vue/block-tag-newline": [
+        0
+      ],
+      "vue/brace-style": [
+        0
+      ],
+      "vue/comma-dangle": [
+        0
+      ],
+      "vue/comma-spacing": [
+        0
+      ],
+      "vue/comma-style": [
+        0
+      ],
+      "vue/dot-location": [
+        0
+      ],
+      "vue/func-call-spacing": [
+        0
+      ],
+      "vue/key-spacing": [
+        0
+      ],
+      "vue/keyword-spacing": [
+        0
+      ],
+      "vue/multiline-ternary": [
+        0
+      ],
+      "vue/no-extra-parens": [
+        0
+      ],
+      "vue/object-curly-newline": [
+        0
+      ],
+      "vue/object-curly-spacing": [
+        0
+      ],
+      "vue/object-property-newline": [
+        0
+      ],
+      "vue/operator-linebreak": [
+        0
+      ],
+      "vue/quote-props": [
+        0
+      ],
+      "vue/script-indent": [
+        0
+      ],
+      "vue/space-in-parens": [
+        0
+      ],
+      "vue/space-infix-ops": [
+        0
+      ],
+      "vue/space-unary-ops": [
+        0
+      ],
+      "vue/template-curly-spacing": [
+        0
+      ],
+      "space-unary-word-ops": [
+        0
+      ],
+      "generator-star": [
+        0
+      ],
+      "no-comma-dangle": [
+        0
+      ],
+      "no-reserved-keys": [
+        0
+      ],
+      "no-space-before-semi": [
+        0
+      ],
+      "no-wrap-func": [
+        0
+      ],
+      "space-after-function-name": [
+        0
+      ],
+      "space-before-function-parentheses": [
+        0
+      ],
+      "space-in-brackets": [
+        0
+      ],
+      "no-arrow-condition": [
+        0
+      ],
+      "space-after-keywords": [
+        0
+      ],
+      "space-before-keywords": [
+        0
+      ],
+      "space-return-throw-case": [
+        0
+      ],
+      "no-spaced-func": [
+        0
+      ],
+      "indent-legacy": [
+        0
+      ],
+      "array-bracket-newline": [
+        0
+      ],
+      "array-bracket-spacing": [
+        0
+      ],
+      "array-element-newline": [
+        0
+      ],
+      "arrow-parens": [
+        0
+      ],
+      "arrow-spacing": [
+        0
+      ],
+      "block-spacing": [
+        0
+      ],
+      "brace-style": [
+        0
+      ],
+      "comma-dangle": [
+        0
+      ],
+      "comma-spacing": [
+        0
+      ],
+      "comma-style": [
+        0
+      ],
+      "computed-property-spacing": [
+        0
+      ],
+      "dot-location": [
+        0
+      ],
+      "eol-last": [
+        0
+      ],
+      "func-call-spacing": [
+        0
+      ],
+      "function-call-argument-newline": [
+        0
+      ],
+      "function-paren-newline": [
+        0
+      ],
+      "generator-star-spacing": [
+        0
+      ],
+      "implicit-arrow-linebreak": [
+        0
+      ],
+      "indent": [
+        0
+      ],
+      "jsx-quotes": [
+        0
+      ],
+      "key-spacing": [
+        0
+      ],
+      "keyword-spacing": [
+        0
+      ],
+      "linebreak-style": [
+        0
+      ],
+      "lines-around-comment": [
+        0
+      ],
+      "max-len": [
+        0
+      ],
+      "max-statements-per-line": [
+        0
+      ],
+      "multiline-ternary": [
+        0
+      ],
+      "new-parens": [
+        0
+      ],
+      "newline-per-chained-call": [
+        0
+      ],
+      "no-confusing-arrow": [
+        0
+      ],
+      "no-extra-parens": [
+        0
+      ],
+      "no-extra-semi": [
+        0
+      ],
+      "no-floating-decimal": [
+        0
+      ],
+      "no-mixed-operators": [
+        0
+      ],
+      "no-mixed-spaces-and-tabs": [
+        0
+      ],
+      "no-multi-spaces": [
+        0
+      ],
+      "no-multiple-empty-lines": [
+        0
+      ],
+      "no-tabs": [
+        0
+      ],
+      "no-trailing-spaces": [
+        0
+      ],
+      "no-whitespace-before-property": [
+        0
+      ],
+      "nonblock-statement-body-position": [
+        0
+      ],
+      "object-curly-newline": [
+        0
+      ],
+      "object-curly-spacing": [
+        0
+      ],
+      "object-property-newline": [
+        0
+      ],
+      "one-var-declaration-per-line": [
+        0
+      ],
+      "operator-linebreak": [
+        0
+      ],
+      "padded-blocks": [
+        0
+      ],
+      "quote-props": [
+        0
+      ],
+      "quotes": [
+        0
+      ],
+      "rest-spread-spacing": [
+        0
+      ],
+      "semi": [
+        0
+      ],
+      "semi-spacing": [
+        0
+      ],
+      "semi-style": [
+        0
+      ],
+      "space-before-blocks": [
+        0
+      ],
+      "space-before-function-paren": [
+        0
+      ],
+      "space-in-parens": [
+        0
+      ],
+      "space-infix-ops": [
+        0
+      ],
+      "space-unary-ops": [
+        0
+      ],
+      "switch-colon-spacing": [
+        0
+      ],
+      "template-curly-spacing": [
+        0
+      ],
+      "template-tag-spacing": [
+        0
+      ],
+      "wrap-iife": [
+        0
+      ],
+      "wrap-regex": [
+        0
+      ],
+      "yield-star-spacing": [
+        0
+      ],
+      "react/jsx-space-before-closing": [
+        0
+      ]
+    },
+    "linterOptions": {
+      "noInlineConfig": true,
+      "reportUnusedDisableDirectives": 0
+    },
+    "defaults": {
+      "for-direction": [],
+      "no-async-promise-executor": [],
+      "no-case-declarations": [],
+      "no-compare-neg-zero": [],
+      "no-cond-assign": [
+        "except-parens"
+      ],
+      "no-constant-binary-expression": [
+        {
+          "checkRelationalComparisons": false
+        }
+      ],
+      "no-constant-condition": [
+        {
+          "checkLoops": "allExceptWhileTrue"
+        }
+      ],
+      "no-control-regex": [],
+      "no-debugger": [],
+      "no-delete-var": [],
+      "no-dupe-else-if": [],
+      "no-duplicate-case": [],
+      "no-empty": [
+        {
+          "allowEmptyCatch": false
+        }
+      ],
+      "no-empty-character-class": [],
+      "no-empty-pattern": [
+        {
+          "allowObjectPatternsAsParameters": false
+        }
+      ],
+      "no-empty-static-block": [],
+      "no-ex-assign": [],
+      "no-extra-boolean-cast": [
+        {}
+      ],
+      "no-fallthrough": [
+        {
+          "allowEmptyCase": false,
+          "reportUnusedFallthroughComment": false
+        }
+      ],
+      "no-global-assign": [
+        {
+          "exceptions": []
+        }
+      ],
+      "no-invalid-regexp": [
+        {}
+      ],
+      "no-irregular-whitespace": [
+        {
+          "skipComments": false,
+          "skipJSXText": false,
+          "skipRegExps": false,
+          "skipStrings": true,
+          "skipTemplates": false
+        }
+      ],
+      "no-loss-of-precision": [],
+      "no-misleading-character-class": [
+        {
+          "allowEscape": false
+        }
+      ],
+      "no-nonoctal-decimal-escape": [],
+      "no-octal": [],
+      "no-prototype-builtins": [],
+      "no-regex-spaces": [],
+      "no-self-assign": [
+        {
+          "props": true
+        }
+      ],
+      "no-shadow-restricted-names": [
+        {
+          "reportGlobalThis": true
+        }
+      ],
+      "no-sparse-arrays": [],
+      "no-unassigned-vars": [],
+      "no-unsafe-finally": [],
+      "no-unsafe-optional-chaining": [
+        {
+          "disallowArithmeticOperators": false
+        }
+      ],
+      "no-unused-labels": [],
+      "no-unused-private-class-members": [],
+      "no-useless-assignment": [],
+      "no-useless-backreference": [],
+      "no-useless-catch": [],
+      "no-useless-escape": [
+        {
+          "allowRegexCharacters": []
+        }
+      ],
+      "preserve-caught-error": [
+        {
+          "requireCatchParameter": false,
+          "errorClassNames": []
+        }
+      ],
+      "require-yield": [],
+      "use-isnan": [
+        {
+          "enforceForIndexOf": false,
+          "enforceForSwitchCase": true
+        }
+      ],
+      "valid-typeof": [
+        {
+          "requireStringLiterals": false
+        }
+      ],
+      "no-var": [],
+      "prefer-const": [
+        {
+          "destructuring": "any",
+          "ignoreReadBeforeAssign": false
+        }
+      ],
+      "prefer-rest-params": [],
+      "prefer-spread": [],
+      "@typescript-eslint/await-thenable": [
+        {
+          "allowMixedPromiseArrays": false
+        }
+      ],
+      "@typescript-eslint/ban-ts-comment": [
+        {
+          "minimumDescriptionLength": 3,
+          "ts-check": false,
+          "ts-expect-error": "allow-with-description",
+          "ts-ignore": true,
+          "ts-nocheck": true
+        }
+      ],
+      "@typescript-eslint/no-array-constructor": [],
+      "@typescript-eslint/no-array-delete": [],
+      "@typescript-eslint/no-base-to-string": [
+        {
+          "checkUnknown": false,
+          "ignoredTypeNames": [
+            "Error",
+            "RegExp",
+            "URL",
+            "URLSearchParams"
+          ]
+        }
+      ],
+      "@typescript-eslint/no-duplicate-enum-values": [],
+      "@typescript-eslint/no-duplicate-type-constituents": [
+        {
+          "ignoreIntersections": false,
+          "ignoreUnions": false
+        }
+      ],
+      "@typescript-eslint/no-empty-object-type": [
+        {
+          "allowInterfaces": "never",
+          "allowObjectTypes": "never"
+        }
+      ],
+      "@typescript-eslint/no-explicit-any": [
+        {
+          "fixToUnknown": false,
+          "ignoreRestArgs": false
+        }
+      ],
+      "@typescript-eslint/no-extra-non-null-assertion": [],
+      "@typescript-eslint/no-floating-promises": [
+        {
+          "allowForKnownSafeCalls": [],
+          "allowForKnownSafePromises": [],
+          "checkThenables": false,
+          "ignoreIIFE": false,
+          "ignoreVoid": true
+        }
+      ],
+      "@typescript-eslint/no-for-in-array": [],
+      "@typescript-eslint/no-implied-eval": [],
+      "@typescript-eslint/no-misused-new": [],
+      "@typescript-eslint/no-misused-promises": [
+        {
+          "checksConditionals": true,
+          "checksSpreads": true,
+          "checksVoidReturn": true
+        }
+      ],
+      "@typescript-eslint/no-namespace": [
+        {
+          "allowDeclarations": false,
+          "allowDefinitionFiles": true
+        }
+      ],
+      "@typescript-eslint/no-non-null-asserted-optional-chain": [],
+      "@typescript-eslint/no-redundant-type-constituents": [],
+      "@typescript-eslint/no-require-imports": [
+        {
+          "allow": [],
+          "allowAsImport": false
+        }
+      ],
+      "@typescript-eslint/no-this-alias": [
+        {
+          "allowDestructuring": true,
+          "allowedNames": []
+        }
+      ],
+      "@typescript-eslint/no-unnecessary-type-assertion": [
+        {}
+      ],
+      "@typescript-eslint/no-unnecessary-type-constraint": [],
+      "@typescript-eslint/no-unsafe-argument": [],
+      "@typescript-eslint/no-unsafe-assignment": [],
+      "@typescript-eslint/no-unsafe-call": [],
+      "@typescript-eslint/no-unsafe-declaration-merging": [],
+      "@typescript-eslint/no-unsafe-enum-comparison": [],
+      "@typescript-eslint/no-unsafe-function-type": [],
+      "@typescript-eslint/no-unsafe-member-access": [
+        {
+          "allowOptionalChaining": false
+        }
+      ],
+      "@typescript-eslint/no-unsafe-return": [],
+      "@typescript-eslint/no-unsafe-unary-minus": [],
+      "@typescript-eslint/no-unused-expressions": [
+        {
+          "allowShortCircuit": false,
+          "allowTaggedTemplates": false,
+          "allowTernary": false
+        }
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        {}
+      ],
+      "@typescript-eslint/no-wrapper-object-types": [],
+      "@typescript-eslint/only-throw-error": [
+        {
+          "allow": [],
+          "allowRethrowing": true,
+          "allowThrowingAny": true,
+          "allowThrowingUnknown": true
+        }
+      ],
+      "@typescript-eslint/prefer-as-const": [],
+      "@typescript-eslint/prefer-namespace-keyword": [],
+      "@typescript-eslint/prefer-promise-reject-errors": [
+        {
+          "allow": [],
+          "allowEmptyReject": false,
+          "allowThrowingAny": false,
+          "allowThrowingUnknown": false
+        }
+      ],
+      "@typescript-eslint/require-await": [],
+      "@typescript-eslint/restrict-plus-operands": [
+        {
+          "allowAny": true,
+          "allowBoolean": true,
+          "allowNullish": true,
+          "allowNumberAndString": true,
+          "allowRegExp": true,
+          "skipCompoundAssignments": false
+        }
+      ],
+      "@typescript-eslint/restrict-template-expressions": [
+        {
+          "allow": [
+            {
+              "name": [
+                "Error",
+                "URL",
+                "URLSearchParams"
+              ],
+              "from": "lib"
+            }
+          ],
+          "allowAny": true,
+          "allowBoolean": true,
+          "allowNullish": true,
+          "allowNumber": true,
+          "allowRegExp": true
+        }
+      ],
+      "@typescript-eslint/triple-slash-reference": [
+        {
+          "lib": "always",
+          "path": "never",
+          "types": "prefer-import"
+        }
+      ],
+      "@typescript-eslint/unbound-method": [
+        {
+          "ignoreStatic": false
+        }
+      ],
+      "vue/jsx-uses-vars": [],
+      "vue/multi-word-component-names": [],
+      "vue/no-arrow-functions-in-watch": [],
+      "vue/no-async-in-computed-properties": [],
+      "vue/no-child-content": [],
+      "vue/no-computed-properties-in-data": [],
+      "vue/no-deprecated-data-object-declaration": [],
+      "vue/no-deprecated-delete-set": [],
+      "vue/no-deprecated-destroyed-lifecycle": [],
+      "vue/no-deprecated-dollar-listeners-api": [],
+      "vue/no-deprecated-dollar-scopedslots-api": [],
+      "vue/no-deprecated-events-api": [],
+      "vue/no-deprecated-filter": [],
+      "vue/no-deprecated-functional-template": [],
+      "vue/no-deprecated-html-element-is": [],
+      "vue/no-deprecated-inline-template": [],
+      "vue/no-deprecated-model-definition": [],
+      "vue/no-deprecated-props-default-this": [],
+      "vue/no-deprecated-router-link-tag-prop": [],
+      "vue/no-deprecated-scope-attribute": [],
+      "vue/no-deprecated-slot-attribute": [],
+      "vue/no-deprecated-slot-scope-attribute": [],
+      "vue/no-deprecated-v-bind-sync": [],
+      "vue/no-deprecated-v-is": [],
+      "vue/no-deprecated-v-on-native-modifier": [],
+      "vue/no-deprecated-v-on-number-modifiers": [],
+      "vue/no-deprecated-vue-config-keycodes": [],
+      "vue/no-dupe-keys": [],
+      "vue/no-dupe-v-else-if": [],
+      "vue/no-duplicate-attributes": [],
+      "vue/no-export-in-script-setup": [],
+      "vue/no-expose-after-await": [],
+      "vue/no-lifecycle-after-await": [],
+      "vue/no-mutating-props": [],
+      "vue/no-parsing-error": [],
+      "vue/no-ref-as-operand": [],
+      "vue/no-reserved-component-names": [],
+      "vue/no-reserved-keys": [],
+      "vue/no-reserved-props": [],
+      "vue/no-shared-component-data": [],
+      "vue/no-side-effects-in-computed-properties": [],
+      "vue/no-template-key": [],
+      "vue/no-textarea-mustache": [],
+      "vue/no-unused-components": [],
+      "vue/no-unused-vars": [],
+      "vue/no-use-computed-property-like-method": [],
+      "vue/no-use-v-if-with-v-for": [],
+      "vue/no-useless-template-attributes": [],
+      "vue/no-v-for-template-key-on-child": [],
+      "vue/no-v-text-v-html-on-component": [],
+      "vue/no-watch-after-await": [],
+      "vue/prefer-import-from-vue": [],
+      "vue/require-component-is": [],
+      "vue/require-prop-type-constructor": [],
+      "vue/require-render-return": [],
+      "vue/require-slots-as-functions": [],
+      "vue/require-toggle-inside-transition": [],
+      "vue/require-v-for-key": [],
+      "vue/require-valid-default-prop": [],
+      "vue/return-in-computed-property": [],
+      "vue/return-in-emits-validator": [],
+      "vue/use-v-on-exact": [],
+      "vue/valid-attribute-name": [],
+      "vue/valid-define-emits": [],
+      "vue/valid-define-options": [],
+      "vue/valid-define-props": [],
+      "vue/valid-next-tick": [],
+      "vue/valid-template-root": [],
+      "vue/valid-v-bind": [],
+      "vue/valid-v-cloak": [],
+      "vue/valid-v-else-if": [],
+      "vue/valid-v-else": [],
+      "vue/valid-v-for": [],
+      "vue/valid-v-html": [],
+      "vue/valid-v-if": [],
+      "vue/valid-v-is": [],
+      "vue/valid-v-memo": [],
+      "vue/valid-v-model": [],
+      "vue/valid-v-on": [],
+      "vue/valid-v-once": [],
+      "vue/valid-v-pre": [],
+      "vue/valid-v-show": [],
+      "vue/valid-v-slot": [],
+      "vue/valid-v-text": [],
+      "vue/attribute-hyphenation": [],
+      "vue/component-definition-name-casing": [],
+      "vue/first-attribute-linebreak": [],
+      "vue/no-template-shadow": [],
+      "vue/one-component-per-file": [],
+      "vue/prop-name-casing": [],
+      "vue/require-default-prop": [],
+      "vue/require-explicit-emits": [],
+      "vue/require-prop-types": [],
+      "vue/v-bind-style": [],
+      "vue/v-on-event-hyphenation": [],
+      "vue/v-on-style": [],
+      "vue/v-slot-style": [],
+      "vue/attributes-order": [],
+      "vue/block-order": [],
+      "vue/no-lone-template": [],
+      "vue/no-multiple-slot-args": [],
+      "vue/no-required-prop-with-default": [],
+      "vue/no-v-html": [],
+      "vue/order-in-components": [],
+      "vue/this-in-template": []
+    }
+  }
+}

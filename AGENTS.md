@@ -51,7 +51,7 @@ These instructions apply to the entire repository. Preserve them when extending 
 
 ## Compatibility and documentation
 
-- Preserve all four console script names and their CLI behavior, output formats, and exit codes.
+- Preserve all five console script names and their CLI behavior, output formats, and exit codes.
 - Preserve PreToolUse/PostToolUse response formats, snapshot JSON, user configuration, analyzer selection, and quality/regression semantics unless the requested task explicitly changes them.
 - Internal imports may change. Migrate all callers and remove superseded implementations instead of retaining a second architecture for compatibility.
 - Keep README.md and README.ru.md semantically aligned. Update inaccurate descriptions without filling user documentation with internal implementation details.
@@ -66,3 +66,12 @@ These instructions apply to the entire repository. Preserve them when extending 
 - For runtime changes, verify existing and new debt, occurrence counts, equal/decreasing/increasing metrics, hook failure responses, snapshot redelivery, and retry limits as relevant.
 - For packaging changes, build a wheel from a clean source tree, install it in an isolated environment, and verify imports and console entry points. Do not let stale build artifacts reintroduce removed modules.
 - Report the checks actually run and any failures or limitations. Do not claim a check passed unless its result was observed.
+
+
+## Frontend integration
+
+- Preserve the full pinned profiles in docs/quality and the fast/project split. Use upstream rules and numeric diagnostics only; AST traversal associates symbols, never computes metrics.
+- Keep Node optional for Python-only use. Never install Node or fetch packages from a hook. Yarn PnP and Stylelint are out of scope.
+- Keep mandatory ESLint noInlineConfig enabled. Normalize embedded Sonar line references only for verified rule message templates.
+- Request baselines are immutable within session/cwd/turn. Project checks share the canonical regression policy and run synchronously without services or additional caching.
+- GUI is deferred. Its future implementation must use the official Nuxt UI Dashboard Vue/Vite template and existing design tokens and components; no custom design system, decorative gradients or unnecessary animations.

@@ -1,0 +1,3 @@
+Test-Command: unshare --net runuser -u "$AUTOPKGTEST_NORMAL_USER" -- sh debian/tests/smoke
+Depends: @, @recommends@, util-linux
+Restrictions: needs-root

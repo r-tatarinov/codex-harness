@@ -1,8 +1,10 @@
 import subprocess
 from pathlib import Path
 
+from ..checks.analyzers.frontend.process import NodeProcess
 from .configuration import HookConfigurationInspector, QualityConfigurationInspector
 from .installation import InstallationInspector
+from .project import ProjectInspector
 from .schema import Check, Report
 from .smoke import RuntimeSmoke, StorageProbe
 
@@ -10,6 +12,7 @@ from .smoke import RuntimeSmoke, StorageProbe
 class HarnessDoctor:
     def run(self, cwd: Path) -> Report:
         installation, checks = InstallationInspector().inspect()
+        checks.extend(ProjectInspector(NodeProcess()).inspect(cwd))
         checks.extend(HookConfigurationInspector(cwd, installation).inspect())
         checks.append(
             QualityConfigurationInspector().inspect(

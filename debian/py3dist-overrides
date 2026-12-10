@@ -1,0 +1,8 @@
+black black; PEP440
+flake8 python3-flake8; PEP440
+flake8_functions python3-flake8-functions; PEP440
+mypy python3-mypy; PEP440
+pylint pylint; PEP440
+ruff ruff; PEP440
+questionary python3-questionary; PEP440
+rich python3-rich; PEP440

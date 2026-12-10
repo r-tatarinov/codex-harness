@@ -54,6 +54,14 @@ def failure_reason(state: AttemptState, maximum: int) -> str:
 
 def result_response(event_name: str, result: HookResult) -> dict:
     reason = f"{result.status}: {result.reason}"
+    if event_name in {"Stop", "UserPromptSubmit"}:
+        if result.blocked and (
+            event_name == "UserPromptSubmit" or result.continue_agent
+        ):
+            return {"decision": "block", "reason": reason}
+        if result.blocked:
+            return {"continue": False, "stopReason": reason, "systemMessage": reason}
+        return {"systemMessage": reason}
     if result.blocked:
         return (
             deny_response(reason)

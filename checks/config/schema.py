@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from ..projects.schema import ProjectSettings
+
 
 @dataclass(frozen=True)
 class ToolConfig:
@@ -17,6 +19,8 @@ class ToolConfig:
 class QualityConfig:
     max_attempts: int
     tools: dict[str, ToolConfig]
+    project: ProjectSettings | None = None
+    policy_identity: str = ""
 
     @property
     def enabled_tools(self) -> tuple[ToolConfig, ...]:

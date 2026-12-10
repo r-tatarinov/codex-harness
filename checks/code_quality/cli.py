@@ -4,7 +4,7 @@ from pathlib import Path
 from ..analyzers.orchestrator import AnalyzerOrchestrator
 from ..analyzers.registry import BUILTIN_ANALYZERS
 from ..analyzers.schema import ToolFinding
-from ..config import CONFIG_PATH
+from ..config import CONFIG_PATH, HARNESS_ROOT
 from ..config.loader import ConfigurationLoader
 
 
@@ -22,7 +22,7 @@ def main() -> int:
     paths = list(map(Path, sys.argv[1:]))
     try:
         orchestrator = AnalyzerOrchestrator(
-            ConfigurationLoader(CONFIG_PATH).load(),
+            ConfigurationLoader(CONFIG_PATH).load_for(Path.cwd(), HARNESS_ROOT),
             (cls() for cls in BUILTIN_ANALYZERS),
         )
         findings = orchestrator.analyze_files(paths)

@@ -1,0 +1,6252 @@
+{
+  "strict": {
+    ".js": {
+      "fastCount": 81,
+      "fullCount": 81,
+      "changedFullRules": [],
+      "typedRulesInFast": [],
+      "movedToProject": [],
+      "fastRules": {
+        "constructor-super": [
+          2
+        ],
+        "for-direction": [
+          2
+        ],
+        "getter-return": [
+          2,
+          {
+            "allowImplicit": false
+          }
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-class-assign": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-const-assign": [
+          2
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-args": [
+          2
+        ],
+        "no-dupe-class-members": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-dupe-keys": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-func-assign": [
+          2
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-import-assign": [
+          2
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-new-native-nonconstructor": [
+          2
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-obj-calls": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-redeclare": [
+          2,
+          {
+            "builtinGlobals": true
+          }
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-setter-return": [
+          2
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-this-before-super": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-undef": [
+          2,
+          {
+            "typeof": false
+          }
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-negation": [
+          2,
+          {
+            "enforceForOrderingRelations": false
+          }
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "all",
+            "ignoreRestSiblings": false,
+            "caughtErrors": "all",
+            "ignoreClassWithStaticInitBlock": false,
+            "ignoreUsingDeclarations": false,
+            "reportUsedIgnorePattern": false
+          }
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "no-with": [
+          2
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "max-lines-per-function": [
+          2,
+          {
+            "max": 80,
+            "skipBlankLines": false,
+            "skipComments": false,
+            "IIFEs": true
+          }
+        ],
+        "complexity": [
+          2,
+          {
+            "max": 10,
+            "variant": "classic"
+          }
+        ],
+        "max-statements": [
+          2,
+          50,
+          {
+            "ignoreTopLevelFunctions": false
+          }
+        ],
+        "max-depth": [
+          2,
+          {
+            "max": 4
+          }
+        ],
+        "max-params": [
+          2,
+          {
+            "max": 5,
+            "countThis": "except-void"
+          }
+        ],
+        "max-nested-callbacks": [
+          2,
+          3
+        ],
+        "no-nested-ternary": [
+          2
+        ],
+        "no-unneeded-ternary": [
+          2,
+          {
+            "defaultAssignment": false
+          }
+        ],
+        "no-else-return": [
+          2,
+          {
+            "allowElseIf": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "all",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "eqeqeq": [
+          2,
+          "always"
+        ],
+        "sonarjs/cognitive-complexity": [
+          2,
+          15
+        ],
+        "sonarjs/no-identical-functions": [
+          2,
+          3
+        ],
+        "sonarjs/no-duplicated-branches": [
+          2
+        ],
+        "sonarjs/no-identical-expressions": [
+          2
+        ],
+        "sonarjs/no-identical-conditions": [
+          2
+        ],
+        "sonarjs/no-collapsible-if": [
+          2
+        ]
+      },
+      "projectRules": {
+        "constructor-super": [
+          2
+        ],
+        "for-direction": [
+          2
+        ],
+        "getter-return": [
+          2,
+          {
+            "allowImplicit": false
+          }
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-class-assign": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-const-assign": [
+          2
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-args": [
+          2
+        ],
+        "no-dupe-class-members": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-dupe-keys": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-func-assign": [
+          2
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-import-assign": [
+          2
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-new-native-nonconstructor": [
+          2
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-obj-calls": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-redeclare": [
+          2,
+          {
+            "builtinGlobals": true
+          }
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-setter-return": [
+          2
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-this-before-super": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-undef": [
+          2,
+          {
+            "typeof": false
+          }
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-negation": [
+          2,
+          {
+            "enforceForOrderingRelations": false
+          }
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "all",
+            "ignoreRestSiblings": false,
+            "caughtErrors": "all",
+            "ignoreClassWithStaticInitBlock": false,
+            "ignoreUsingDeclarations": false,
+            "reportUsedIgnorePattern": false
+          }
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "no-with": [
+          2
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "max-lines-per-function": [
+          2,
+          {
+            "max": 80,
+            "skipBlankLines": false,
+            "skipComments": false,
+            "IIFEs": true
+          }
+        ],
+        "complexity": [
+          2,
+          {
+            "max": 10,
+            "variant": "classic"
+          }
+        ],
+        "max-statements": [
+          2,
+          50,
+          {
+            "ignoreTopLevelFunctions": false
+          }
+        ],
+        "max-depth": [
+          2,
+          {
+            "max": 4
+          }
+        ],
+        "max-params": [
+          2,
+          {
+            "max": 5,
+            "countThis": "except-void"
+          }
+        ],
+        "max-nested-callbacks": [
+          2,
+          3
+        ],
+        "no-nested-ternary": [
+          2
+        ],
+        "no-unneeded-ternary": [
+          2,
+          {
+            "defaultAssignment": false
+          }
+        ],
+        "no-else-return": [
+          2,
+          {
+            "allowElseIf": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "all",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "eqeqeq": [
+          2,
+          "always"
+        ],
+        "sonarjs/cognitive-complexity": [
+          2,
+          15
+        ],
+        "sonarjs/no-identical-functions": [
+          2,
+          3
+        ],
+        "sonarjs/no-duplicated-branches": [
+          2
+        ],
+        "sonarjs/no-identical-expressions": [
+          2
+        ],
+        "sonarjs/no-identical-conditions": [
+          2
+        ],
+        "sonarjs/no-collapsible-if": [
+          2
+        ]
+      },
+      "fastParserOptions": {
+        "sourceType": "module"
+      }
+    },
+    ".ts": {
+      "fastCount": 108,
+      "fullCount": 160,
+      "changedFullRules": [],
+      "typedRulesInFast": [],
+      "movedToProject": [
+        "@typescript-eslint/await-thenable",
+        "@typescript-eslint/no-array-delete",
+        "@typescript-eslint/no-base-to-string",
+        "@typescript-eslint/no-confusing-void-expression",
+        "@typescript-eslint/no-deprecated",
+        "@typescript-eslint/no-duplicate-type-constituents",
+        "@typescript-eslint/no-floating-promises",
+        "@typescript-eslint/no-for-in-array",
+        "@typescript-eslint/no-generated-empty-object-type",
+        "@typescript-eslint/no-implied-eval",
+        "@typescript-eslint/no-meaningless-void-operator",
+        "@typescript-eslint/no-misused-promises",
+        "@typescript-eslint/no-misused-spread",
+        "@typescript-eslint/no-mixed-enums",
+        "@typescript-eslint/no-redundant-type-constituents",
+        "@typescript-eslint/no-unnecessary-boolean-literal-compare",
+        "@typescript-eslint/no-unnecessary-condition",
+        "@typescript-eslint/no-unnecessary-template-expression",
+        "@typescript-eslint/no-unnecessary-type-arguments",
+        "@typescript-eslint/no-unnecessary-type-assertion",
+        "@typescript-eslint/no-unnecessary-type-conversion",
+        "@typescript-eslint/no-unnecessary-type-parameters",
+        "@typescript-eslint/no-unsafe-argument",
+        "@typescript-eslint/no-unsafe-assignment",
+        "@typescript-eslint/no-unsafe-call",
+        "@typescript-eslint/no-unsafe-class-instance-assignment",
+        "@typescript-eslint/no-unsafe-enum-assignment",
+        "@typescript-eslint/no-unsafe-enum-comparison",
+        "@typescript-eslint/no-unsafe-member-access",
+        "@typescript-eslint/no-unsafe-return",
+        "@typescript-eslint/no-unsafe-unary-minus",
+        "@typescript-eslint/no-useless-default-assignment",
+        "@typescript-eslint/only-throw-error",
+        "@typescript-eslint/prefer-promise-reject-errors",
+        "@typescript-eslint/prefer-reduce-type-parameter",
+        "@typescript-eslint/prefer-return-this-type",
+        "@typescript-eslint/related-getter-setter-pairs",
+        "@typescript-eslint/require-await",
+        "@typescript-eslint/restrict-plus-operands",
+        "@typescript-eslint/restrict-template-expressions",
+        "@typescript-eslint/return-await",
+        "@typescript-eslint/unbound-method",
+        "@typescript-eslint/use-unknown-in-catch-callback-variable",
+        "@typescript-eslint/dot-notation",
+        "@typescript-eslint/non-nullable-type-assertion-style",
+        "@typescript-eslint/prefer-find",
+        "@typescript-eslint/prefer-includes",
+        "@typescript-eslint/prefer-nullish-coalescing",
+        "@typescript-eslint/prefer-optional-chain",
+        "@typescript-eslint/prefer-regexp-exec",
+        "@typescript-eslint/prefer-string-starts-ends-with",
+        "@typescript-eslint/no-unsafe-type-assertion"
+      ],
+      "fastRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "all",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2,
+          {
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-expect-error": true,
+            "ts-check": false
+          }
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-dynamic-delete": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2,
+          {
+            "fixToUnknown": false,
+            "ignoreRestArgs": false
+          }
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-extraneous-class": [
+          2
+        ],
+        "@typescript-eslint/no-invalid-void-type": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-nullish-coalescing": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "all",
+            "caughtErrors": "all",
+            "ignoreRestSiblings": false
+          }
+        ],
+        "@typescript-eslint/no-useless-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-literal-enum-member": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "@typescript-eslint/unified-signatures": [
+          2
+        ],
+        "@typescript-eslint/adjacent-overload-signatures": [
+          2
+        ],
+        "@typescript-eslint/array-type": [
+          2
+        ],
+        "@typescript-eslint/ban-tslint-comment": [
+          2
+        ],
+        "@typescript-eslint/class-literal-property-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-generic-constructors": [
+          2
+        ],
+        "@typescript-eslint/consistent-indexed-object-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-assertions": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-definitions": [
+          2
+        ],
+        "@typescript-eslint/no-confusing-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-empty-function": [
+          2,
+          {
+            "allow": []
+          }
+        ],
+        "@typescript-eslint/no-inferrable-types": [
+          2
+        ],
+        "@typescript-eslint/prefer-for-of": [
+          2
+        ],
+        "@typescript-eslint/prefer-function-type": [
+          2
+        ],
+        "max-lines-per-function": [
+          2,
+          {
+            "max": 80,
+            "skipBlankLines": false,
+            "skipComments": false,
+            "IIFEs": true
+          }
+        ],
+        "complexity": [
+          2,
+          {
+            "max": 10,
+            "variant": "classic"
+          }
+        ],
+        "max-statements": [
+          2,
+          50,
+          {
+            "ignoreTopLevelFunctions": false
+          }
+        ],
+        "max-depth": [
+          2,
+          {
+            "max": 4
+          }
+        ],
+        "max-nested-callbacks": [
+          2,
+          3
+        ],
+        "no-nested-ternary": [
+          2
+        ],
+        "no-unneeded-ternary": [
+          2,
+          {
+            "defaultAssignment": false
+          }
+        ],
+        "no-else-return": [
+          2,
+          {
+            "allowElseIf": false
+          }
+        ],
+        "eqeqeq": [
+          2,
+          "always"
+        ],
+        "sonarjs/cognitive-complexity": [
+          2,
+          15
+        ],
+        "sonarjs/no-identical-functions": [
+          2,
+          3
+        ],
+        "sonarjs/no-duplicated-branches": [
+          2
+        ],
+        "sonarjs/no-identical-expressions": [
+          2
+        ],
+        "sonarjs/no-identical-conditions": [
+          2
+        ],
+        "sonarjs/no-collapsible-if": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-imports": [
+          2,
+          {
+            "prefer": "type-imports",
+            "fixStyle": "separate-type-imports",
+            "disallowTypeAnnotations": true
+          }
+        ],
+        "@typescript-eslint/explicit-module-boundary-types": [
+          2,
+          {
+            "allowArgumentsExplicitlyTypedAsAny": false,
+            "allowDirectConstAssertionInArrowFunctions": true,
+            "allowedNames": [],
+            "allowHigherOrderFunctions": true,
+            "allowOverloadFunctions": false,
+            "allowTypedFunctionExpressions": true
+          }
+        ],
+        "@typescript-eslint/max-params": [
+          2,
+          {
+            "max": 5,
+            "countVoidThis": false
+          }
+        ]
+      },
+      "projectRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "all",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/await-thenable": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2,
+          {
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-expect-error": true,
+            "ts-check": false
+          }
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-array-delete": [
+          2
+        ],
+        "@typescript-eslint/no-base-to-string": [
+          2
+        ],
+        "@typescript-eslint/no-confusing-void-expression": [
+          2
+        ],
+        "@typescript-eslint/no-deprecated": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-dynamic-delete": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2,
+          {
+            "fixToUnknown": false,
+            "ignoreRestArgs": false
+          }
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-extraneous-class": [
+          2
+        ],
+        "@typescript-eslint/no-floating-promises": [
+          2,
+          {
+            "checkThenables": true,
+            "ignoreVoid": false,
+            "ignoreIIFE": false
+          }
+        ],
+        "@typescript-eslint/no-for-in-array": [
+          2
+        ],
+        "@typescript-eslint/no-generated-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-implied-eval": [
+          2
+        ],
+        "@typescript-eslint/no-invalid-void-type": [
+          2
+        ],
+        "@typescript-eslint/no-meaningless-void-operator": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-misused-promises": [
+          2,
+          {
+            "checksConditionals": true,
+            "checksSpreads": true,
+            "checksVoidReturn": true
+          }
+        ],
+        "@typescript-eslint/no-misused-spread": [
+          2
+        ],
+        "@typescript-eslint/no-mixed-enums": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-nullish-coalescing": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-redundant-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-boolean-literal-compare": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-condition": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-template-expression": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-arguments": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-conversion": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-parameters": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-argument": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-call": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-class-instance-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-enum-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-enum-comparison": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-member-access": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-return": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-unary-minus": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "all",
+            "caughtErrors": "all",
+            "ignoreRestSiblings": false
+          }
+        ],
+        "@typescript-eslint/no-useless-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-useless-default-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/only-throw-error": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-literal-enum-member": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/prefer-promise-reject-errors": [
+          2
+        ],
+        "@typescript-eslint/prefer-reduce-type-parameter": [
+          2
+        ],
+        "@typescript-eslint/prefer-return-this-type": [
+          2
+        ],
+        "@typescript-eslint/related-getter-setter-pairs": [
+          2
+        ],
+        "@typescript-eslint/require-await": [
+          2
+        ],
+        "@typescript-eslint/restrict-plus-operands": [
+          2,
+          {
+            "allowAny": false,
+            "allowBoolean": false,
+            "allowNullish": false,
+            "allowNumberAndString": false,
+            "allowRegExp": false
+          }
+        ],
+        "@typescript-eslint/restrict-template-expressions": [
+          2,
+          {
+            "allowAny": false,
+            "allowBoolean": false,
+            "allowNever": false,
+            "allowNullish": false,
+            "allowNumber": false,
+            "allowRegExp": false
+          }
+        ],
+        "@typescript-eslint/return-await": [
+          2,
+          "error-handling-correctness-only"
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "@typescript-eslint/unbound-method": [
+          2
+        ],
+        "@typescript-eslint/unified-signatures": [
+          2
+        ],
+        "@typescript-eslint/use-unknown-in-catch-callback-variable": [
+          2
+        ],
+        "@typescript-eslint/adjacent-overload-signatures": [
+          2
+        ],
+        "@typescript-eslint/array-type": [
+          2
+        ],
+        "@typescript-eslint/ban-tslint-comment": [
+          2
+        ],
+        "@typescript-eslint/class-literal-property-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-generic-constructors": [
+          2
+        ],
+        "@typescript-eslint/consistent-indexed-object-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-assertions": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-definitions": [
+          2
+        ],
+        "@typescript-eslint/dot-notation": [
+          2,
+          {
+            "allowIndexSignaturePropertyAccess": false,
+            "allowKeywords": true,
+            "allowPattern": "",
+            "allowPrivateClassPropertyAccess": false,
+            "allowProtectedClassPropertyAccess": false
+          }
+        ],
+        "@typescript-eslint/no-confusing-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-empty-function": [
+          2,
+          {
+            "allow": []
+          }
+        ],
+        "@typescript-eslint/no-inferrable-types": [
+          2
+        ],
+        "@typescript-eslint/non-nullable-type-assertion-style": [
+          2
+        ],
+        "@typescript-eslint/prefer-find": [
+          2
+        ],
+        "@typescript-eslint/prefer-for-of": [
+          2
+        ],
+        "@typescript-eslint/prefer-function-type": [
+          2
+        ],
+        "@typescript-eslint/prefer-includes": [
+          2
+        ],
+        "@typescript-eslint/prefer-nullish-coalescing": [
+          2
+        ],
+        "@typescript-eslint/prefer-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/prefer-regexp-exec": [
+          2
+        ],
+        "@typescript-eslint/prefer-string-starts-ends-with": [
+          2
+        ],
+        "max-lines-per-function": [
+          2,
+          {
+            "max": 80,
+            "skipBlankLines": false,
+            "skipComments": false,
+            "IIFEs": true
+          }
+        ],
+        "complexity": [
+          2,
+          {
+            "max": 10,
+            "variant": "classic"
+          }
+        ],
+        "max-statements": [
+          2,
+          50,
+          {
+            "ignoreTopLevelFunctions": false
+          }
+        ],
+        "max-depth": [
+          2,
+          {
+            "max": 4
+          }
+        ],
+        "max-nested-callbacks": [
+          2,
+          3
+        ],
+        "no-nested-ternary": [
+          2
+        ],
+        "no-unneeded-ternary": [
+          2,
+          {
+            "defaultAssignment": false
+          }
+        ],
+        "no-else-return": [
+          2,
+          {
+            "allowElseIf": false
+          }
+        ],
+        "eqeqeq": [
+          2,
+          "always"
+        ],
+        "sonarjs/cognitive-complexity": [
+          2,
+          15
+        ],
+        "sonarjs/no-identical-functions": [
+          2,
+          3
+        ],
+        "sonarjs/no-duplicated-branches": [
+          2
+        ],
+        "sonarjs/no-identical-expressions": [
+          2
+        ],
+        "sonarjs/no-identical-conditions": [
+          2
+        ],
+        "sonarjs/no-collapsible-if": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-type-assertion": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-imports": [
+          2,
+          {
+            "prefer": "type-imports",
+            "fixStyle": "separate-type-imports",
+            "disallowTypeAnnotations": true
+          }
+        ],
+        "@typescript-eslint/explicit-module-boundary-types": [
+          2,
+          {
+            "allowArgumentsExplicitlyTypedAsAny": false,
+            "allowDirectConstAssertionInArrowFunctions": true,
+            "allowedNames": [],
+            "allowHigherOrderFunctions": true,
+            "allowOverloadFunctions": false,
+            "allowTypedFunctionExpressions": true
+          }
+        ],
+        "@typescript-eslint/max-params": [
+          2,
+          {
+            "max": 5,
+            "countVoidThis": false
+          }
+        ]
+      },
+      "fastParserOptions": {
+        "projectService": false,
+        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "extraFileExtensions": [
+          ".vue"
+        ],
+        "program": null,
+        "project": false
+      }
+    },
+    ".vue": {
+      "fastCount": 217,
+      "fullCount": 269,
+      "changedFullRules": [],
+      "typedRulesInFast": [],
+      "movedToProject": [
+        "@typescript-eslint/await-thenable",
+        "@typescript-eslint/no-array-delete",
+        "@typescript-eslint/no-base-to-string",
+        "@typescript-eslint/no-confusing-void-expression",
+        "@typescript-eslint/no-deprecated",
+        "@typescript-eslint/no-duplicate-type-constituents",
+        "@typescript-eslint/no-floating-promises",
+        "@typescript-eslint/no-for-in-array",
+        "@typescript-eslint/no-generated-empty-object-type",
+        "@typescript-eslint/no-implied-eval",
+        "@typescript-eslint/no-meaningless-void-operator",
+        "@typescript-eslint/no-misused-promises",
+        "@typescript-eslint/no-misused-spread",
+        "@typescript-eslint/no-mixed-enums",
+        "@typescript-eslint/no-redundant-type-constituents",
+        "@typescript-eslint/no-unnecessary-boolean-literal-compare",
+        "@typescript-eslint/no-unnecessary-condition",
+        "@typescript-eslint/no-unnecessary-template-expression",
+        "@typescript-eslint/no-unnecessary-type-arguments",
+        "@typescript-eslint/no-unnecessary-type-assertion",
+        "@typescript-eslint/no-unnecessary-type-conversion",
+        "@typescript-eslint/no-unnecessary-type-parameters",
+        "@typescript-eslint/no-unsafe-argument",
+        "@typescript-eslint/no-unsafe-assignment",
+        "@typescript-eslint/no-unsafe-call",
+        "@typescript-eslint/no-unsafe-class-instance-assignment",
+        "@typescript-eslint/no-unsafe-enum-assignment",
+        "@typescript-eslint/no-unsafe-enum-comparison",
+        "@typescript-eslint/no-unsafe-member-access",
+        "@typescript-eslint/no-unsafe-return",
+        "@typescript-eslint/no-unsafe-unary-minus",
+        "@typescript-eslint/no-useless-default-assignment",
+        "@typescript-eslint/only-throw-error",
+        "@typescript-eslint/prefer-promise-reject-errors",
+        "@typescript-eslint/prefer-reduce-type-parameter",
+        "@typescript-eslint/prefer-return-this-type",
+        "@typescript-eslint/related-getter-setter-pairs",
+        "@typescript-eslint/require-await",
+        "@typescript-eslint/restrict-plus-operands",
+        "@typescript-eslint/restrict-template-expressions",
+        "@typescript-eslint/return-await",
+        "@typescript-eslint/unbound-method",
+        "@typescript-eslint/use-unknown-in-catch-callback-variable",
+        "@typescript-eslint/dot-notation",
+        "@typescript-eslint/non-nullable-type-assertion-style",
+        "@typescript-eslint/prefer-find",
+        "@typescript-eslint/prefer-includes",
+        "@typescript-eslint/prefer-nullish-coalescing",
+        "@typescript-eslint/prefer-optional-chain",
+        "@typescript-eslint/prefer-regexp-exec",
+        "@typescript-eslint/prefer-string-starts-ends-with",
+        "@typescript-eslint/no-unsafe-type-assertion"
+      ],
+      "fastRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "all",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2,
+          {
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-expect-error": true,
+            "ts-check": false
+          }
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-dynamic-delete": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2,
+          {
+            "fixToUnknown": false,
+            "ignoreRestArgs": false
+          }
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-extraneous-class": [
+          2
+        ],
+        "@typescript-eslint/no-invalid-void-type": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-nullish-coalescing": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "all",
+            "caughtErrors": "all",
+            "ignoreRestSiblings": false
+          }
+        ],
+        "@typescript-eslint/no-useless-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-literal-enum-member": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "@typescript-eslint/unified-signatures": [
+          2
+        ],
+        "@typescript-eslint/adjacent-overload-signatures": [
+          2
+        ],
+        "@typescript-eslint/array-type": [
+          2
+        ],
+        "@typescript-eslint/ban-tslint-comment": [
+          2
+        ],
+        "@typescript-eslint/class-literal-property-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-generic-constructors": [
+          2
+        ],
+        "@typescript-eslint/consistent-indexed-object-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-assertions": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-definitions": [
+          2
+        ],
+        "@typescript-eslint/no-confusing-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-empty-function": [
+          2,
+          {
+            "allow": []
+          }
+        ],
+        "@typescript-eslint/no-inferrable-types": [
+          2
+        ],
+        "@typescript-eslint/prefer-for-of": [
+          2
+        ],
+        "@typescript-eslint/prefer-function-type": [
+          2
+        ],
+        "vue/jsx-uses-vars": [
+          2
+        ],
+        "vue/multi-word-component-names": [
+          2
+        ],
+        "vue/no-arrow-functions-in-watch": [
+          2
+        ],
+        "vue/no-async-in-computed-properties": [
+          2
+        ],
+        "vue/no-child-content": [
+          2
+        ],
+        "vue/no-computed-properties-in-data": [
+          2
+        ],
+        "vue/no-deprecated-data-object-declaration": [
+          2
+        ],
+        "vue/no-deprecated-delete-set": [
+          2
+        ],
+        "vue/no-deprecated-destroyed-lifecycle": [
+          2
+        ],
+        "vue/no-deprecated-dollar-listeners-api": [
+          2
+        ],
+        "vue/no-deprecated-dollar-scopedslots-api": [
+          2
+        ],
+        "vue/no-deprecated-events-api": [
+          2
+        ],
+        "vue/no-deprecated-filter": [
+          2
+        ],
+        "vue/no-deprecated-functional-template": [
+          2
+        ],
+        "vue/no-deprecated-html-element-is": [
+          2
+        ],
+        "vue/no-deprecated-inline-template": [
+          2
+        ],
+        "vue/no-deprecated-model-definition": [
+          2
+        ],
+        "vue/no-deprecated-props-default-this": [
+          2
+        ],
+        "vue/no-deprecated-router-link-tag-prop": [
+          2
+        ],
+        "vue/no-deprecated-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-v-bind-sync": [
+          2
+        ],
+        "vue/no-deprecated-v-is": [
+          2
+        ],
+        "vue/no-deprecated-v-on-native-modifier": [
+          2
+        ],
+        "vue/no-deprecated-v-on-number-modifiers": [
+          2
+        ],
+        "vue/no-deprecated-vue-config-keycodes": [
+          2
+        ],
+        "vue/no-dupe-keys": [
+          2
+        ],
+        "vue/no-dupe-v-else-if": [
+          2
+        ],
+        "vue/no-duplicate-attributes": [
+          2
+        ],
+        "vue/no-export-in-script-setup": [
+          2
+        ],
+        "vue/no-expose-after-await": [
+          2
+        ],
+        "vue/no-lifecycle-after-await": [
+          2
+        ],
+        "vue/no-mutating-props": [
+          2,
+          {
+            "shallowOnly": false
+          }
+        ],
+        "vue/no-parsing-error": [
+          2
+        ],
+        "vue/no-ref-as-operand": [
+          2
+        ],
+        "vue/no-reserved-component-names": [
+          2
+        ],
+        "vue/no-reserved-keys": [
+          2
+        ],
+        "vue/no-reserved-props": [
+          2
+        ],
+        "vue/no-shared-component-data": [
+          2
+        ],
+        "vue/no-side-effects-in-computed-properties": [
+          2
+        ],
+        "vue/no-template-key": [
+          2
+        ],
+        "vue/no-textarea-mustache": [
+          2
+        ],
+        "vue/no-unused-components": [
+          2,
+          {
+            "ignoreWhenBindingPresent": false
+          }
+        ],
+        "vue/no-unused-vars": [
+          2
+        ],
+        "vue/no-use-computed-property-like-method": [
+          2
+        ],
+        "vue/no-use-v-if-with-v-for": [
+          2,
+          {
+            "allowUsingIterationVar": false
+          }
+        ],
+        "vue/no-useless-template-attributes": [
+          2
+        ],
+        "vue/no-v-for-template-key-on-child": [
+          2
+        ],
+        "vue/no-v-text-v-html-on-component": [
+          2
+        ],
+        "vue/no-watch-after-await": [
+          2
+        ],
+        "vue/prefer-import-from-vue": [
+          2
+        ],
+        "vue/require-component-is": [
+          2
+        ],
+        "vue/require-prop-type-constructor": [
+          2
+        ],
+        "vue/require-render-return": [
+          2
+        ],
+        "vue/require-slots-as-functions": [
+          2
+        ],
+        "vue/require-toggle-inside-transition": [
+          2
+        ],
+        "vue/require-v-for-key": [
+          2
+        ],
+        "vue/require-valid-default-prop": [
+          2
+        ],
+        "vue/return-in-computed-property": [
+          2
+        ],
+        "vue/return-in-emits-validator": [
+          2
+        ],
+        "vue/use-v-on-exact": [
+          2
+        ],
+        "vue/valid-attribute-name": [
+          2
+        ],
+        "vue/valid-define-emits": [
+          2
+        ],
+        "vue/valid-define-options": [
+          2
+        ],
+        "vue/valid-define-props": [
+          2
+        ],
+        "vue/valid-next-tick": [
+          2
+        ],
+        "vue/valid-template-root": [
+          2
+        ],
+        "vue/valid-v-bind": [
+          2
+        ],
+        "vue/valid-v-cloak": [
+          2
+        ],
+        "vue/valid-v-else-if": [
+          2
+        ],
+        "vue/valid-v-else": [
+          2
+        ],
+        "vue/valid-v-for": [
+          2
+        ],
+        "vue/valid-v-html": [
+          2
+        ],
+        "vue/valid-v-if": [
+          2
+        ],
+        "vue/valid-v-is": [
+          2
+        ],
+        "vue/valid-v-memo": [
+          2
+        ],
+        "vue/valid-v-model": [
+          2
+        ],
+        "vue/valid-v-on": [
+          2
+        ],
+        "vue/valid-v-once": [
+          2
+        ],
+        "vue/valid-v-pre": [
+          2
+        ],
+        "vue/valid-v-show": [
+          2
+        ],
+        "vue/valid-v-slot": [
+          2
+        ],
+        "vue/valid-v-text": [
+          2
+        ],
+        "vue/attribute-hyphenation": [
+          2
+        ],
+        "vue/component-definition-name-casing": [
+          2
+        ],
+        "vue/first-attribute-linebreak": [
+          2
+        ],
+        "vue/no-template-shadow": [
+          2
+        ],
+        "vue/one-component-per-file": [
+          2
+        ],
+        "vue/prop-name-casing": [
+          2
+        ],
+        "vue/require-default-prop": [
+          2
+        ],
+        "vue/require-explicit-emits": [
+          2
+        ],
+        "vue/require-prop-types": [
+          2
+        ],
+        "vue/v-bind-style": [
+          2
+        ],
+        "vue/v-on-event-hyphenation": [
+          2,
+          "always",
+          {
+            "autofix": true
+          }
+        ],
+        "vue/v-on-style": [
+          2
+        ],
+        "vue/v-slot-style": [
+          2
+        ],
+        "vue/attributes-order": [
+          2
+        ],
+        "vue/block-order": [
+          2
+        ],
+        "vue/no-lone-template": [
+          2
+        ],
+        "vue/no-multiple-slot-args": [
+          2
+        ],
+        "vue/no-required-prop-with-default": [
+          2
+        ],
+        "vue/no-v-html": [
+          2
+        ],
+        "vue/order-in-components": [
+          2
+        ],
+        "vue/this-in-template": [
+          2
+        ],
+        "max-lines-per-function": [
+          2,
+          {
+            "max": 80,
+            "skipBlankLines": false,
+            "skipComments": false,
+            "IIFEs": true
+          }
+        ],
+        "complexity": [
+          2,
+          {
+            "max": 10,
+            "variant": "classic"
+          }
+        ],
+        "max-statements": [
+          2,
+          50,
+          {
+            "ignoreTopLevelFunctions": false
+          }
+        ],
+        "max-depth": [
+          2,
+          {
+            "max": 4
+          }
+        ],
+        "max-nested-callbacks": [
+          2,
+          3
+        ],
+        "no-nested-ternary": [
+          2
+        ],
+        "no-unneeded-ternary": [
+          2,
+          {
+            "defaultAssignment": false
+          }
+        ],
+        "no-else-return": [
+          2,
+          {
+            "allowElseIf": false
+          }
+        ],
+        "eqeqeq": [
+          2,
+          "always"
+        ],
+        "sonarjs/cognitive-complexity": [
+          2,
+          15
+        ],
+        "sonarjs/no-identical-functions": [
+          2,
+          3
+        ],
+        "sonarjs/no-duplicated-branches": [
+          2
+        ],
+        "sonarjs/no-identical-expressions": [
+          2
+        ],
+        "sonarjs/no-identical-conditions": [
+          2
+        ],
+        "sonarjs/no-collapsible-if": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-imports": [
+          2,
+          {
+            "prefer": "type-imports",
+            "fixStyle": "separate-type-imports",
+            "disallowTypeAnnotations": true
+          }
+        ],
+        "@typescript-eslint/explicit-module-boundary-types": [
+          2,
+          {
+            "allowArgumentsExplicitlyTypedAsAny": false,
+            "allowDirectConstAssertionInArrowFunctions": true,
+            "allowedNames": [],
+            "allowHigherOrderFunctions": true,
+            "allowOverloadFunctions": false,
+            "allowTypedFunctionExpressions": true
+          }
+        ],
+        "@typescript-eslint/max-params": [
+          2,
+          {
+            "max": 5,
+            "countVoidThis": false
+          }
+        ],
+        "vue/component-api-style": [
+          2,
+          [
+            "script-setup"
+          ]
+        ],
+        "vue/block-lang": [
+          2,
+          {
+            "script": {
+              "lang": "ts",
+              "allowNoLang": false,
+              "required": false
+            }
+          }
+        ],
+        "vue/define-props-declaration": [
+          2,
+          "type-based"
+        ],
+        "vue/define-emits-declaration": [
+          2,
+          "type-based"
+        ]
+      },
+      "projectRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "all",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/await-thenable": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2,
+          {
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-expect-error": true,
+            "ts-check": false
+          }
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-array-delete": [
+          2
+        ],
+        "@typescript-eslint/no-base-to-string": [
+          2
+        ],
+        "@typescript-eslint/no-confusing-void-expression": [
+          2
+        ],
+        "@typescript-eslint/no-deprecated": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-dynamic-delete": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2,
+          {
+            "fixToUnknown": false,
+            "ignoreRestArgs": false
+          }
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-extraneous-class": [
+          2
+        ],
+        "@typescript-eslint/no-floating-promises": [
+          2,
+          {
+            "checkThenables": true,
+            "ignoreVoid": false,
+            "ignoreIIFE": false
+          }
+        ],
+        "@typescript-eslint/no-for-in-array": [
+          2
+        ],
+        "@typescript-eslint/no-generated-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-implied-eval": [
+          2
+        ],
+        "@typescript-eslint/no-invalid-void-type": [
+          2
+        ],
+        "@typescript-eslint/no-meaningless-void-operator": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-misused-promises": [
+          2,
+          {
+            "checksConditionals": true,
+            "checksSpreads": true,
+            "checksVoidReturn": true
+          }
+        ],
+        "@typescript-eslint/no-misused-spread": [
+          2
+        ],
+        "@typescript-eslint/no-mixed-enums": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-nullish-coalescing": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-redundant-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-boolean-literal-compare": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-condition": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-template-expression": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-arguments": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-conversion": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-parameters": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-argument": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-call": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-class-instance-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-enum-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-enum-comparison": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-member-access": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-return": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-unary-minus": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "all",
+            "caughtErrors": "all",
+            "ignoreRestSiblings": false
+          }
+        ],
+        "@typescript-eslint/no-useless-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-useless-default-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/only-throw-error": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-literal-enum-member": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/prefer-promise-reject-errors": [
+          2
+        ],
+        "@typescript-eslint/prefer-reduce-type-parameter": [
+          2
+        ],
+        "@typescript-eslint/prefer-return-this-type": [
+          2
+        ],
+        "@typescript-eslint/related-getter-setter-pairs": [
+          2
+        ],
+        "@typescript-eslint/require-await": [
+          2
+        ],
+        "@typescript-eslint/restrict-plus-operands": [
+          2,
+          {
+            "allowAny": false,
+            "allowBoolean": false,
+            "allowNullish": false,
+            "allowNumberAndString": false,
+            "allowRegExp": false
+          }
+        ],
+        "@typescript-eslint/restrict-template-expressions": [
+          2,
+          {
+            "allowAny": false,
+            "allowBoolean": false,
+            "allowNever": false,
+            "allowNullish": false,
+            "allowNumber": false,
+            "allowRegExp": false
+          }
+        ],
+        "@typescript-eslint/return-await": [
+          2,
+          "error-handling-correctness-only"
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "@typescript-eslint/unbound-method": [
+          2
+        ],
+        "@typescript-eslint/unified-signatures": [
+          2
+        ],
+        "@typescript-eslint/use-unknown-in-catch-callback-variable": [
+          2
+        ],
+        "@typescript-eslint/adjacent-overload-signatures": [
+          2
+        ],
+        "@typescript-eslint/array-type": [
+          2
+        ],
+        "@typescript-eslint/ban-tslint-comment": [
+          2
+        ],
+        "@typescript-eslint/class-literal-property-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-generic-constructors": [
+          2
+        ],
+        "@typescript-eslint/consistent-indexed-object-style": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-assertions": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-definitions": [
+          2
+        ],
+        "@typescript-eslint/dot-notation": [
+          2,
+          {
+            "allowIndexSignaturePropertyAccess": false,
+            "allowKeywords": true,
+            "allowPattern": "",
+            "allowPrivateClassPropertyAccess": false,
+            "allowProtectedClassPropertyAccess": false
+          }
+        ],
+        "@typescript-eslint/no-confusing-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-empty-function": [
+          2,
+          {
+            "allow": []
+          }
+        ],
+        "@typescript-eslint/no-inferrable-types": [
+          2
+        ],
+        "@typescript-eslint/non-nullable-type-assertion-style": [
+          2
+        ],
+        "@typescript-eslint/prefer-find": [
+          2
+        ],
+        "@typescript-eslint/prefer-for-of": [
+          2
+        ],
+        "@typescript-eslint/prefer-function-type": [
+          2
+        ],
+        "@typescript-eslint/prefer-includes": [
+          2
+        ],
+        "@typescript-eslint/prefer-nullish-coalescing": [
+          2
+        ],
+        "@typescript-eslint/prefer-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/prefer-regexp-exec": [
+          2
+        ],
+        "@typescript-eslint/prefer-string-starts-ends-with": [
+          2
+        ],
+        "vue/jsx-uses-vars": [
+          2
+        ],
+        "vue/multi-word-component-names": [
+          2
+        ],
+        "vue/no-arrow-functions-in-watch": [
+          2
+        ],
+        "vue/no-async-in-computed-properties": [
+          2
+        ],
+        "vue/no-child-content": [
+          2
+        ],
+        "vue/no-computed-properties-in-data": [
+          2
+        ],
+        "vue/no-deprecated-data-object-declaration": [
+          2
+        ],
+        "vue/no-deprecated-delete-set": [
+          2
+        ],
+        "vue/no-deprecated-destroyed-lifecycle": [
+          2
+        ],
+        "vue/no-deprecated-dollar-listeners-api": [
+          2
+        ],
+        "vue/no-deprecated-dollar-scopedslots-api": [
+          2
+        ],
+        "vue/no-deprecated-events-api": [
+          2
+        ],
+        "vue/no-deprecated-filter": [
+          2
+        ],
+        "vue/no-deprecated-functional-template": [
+          2
+        ],
+        "vue/no-deprecated-html-element-is": [
+          2
+        ],
+        "vue/no-deprecated-inline-template": [
+          2
+        ],
+        "vue/no-deprecated-model-definition": [
+          2
+        ],
+        "vue/no-deprecated-props-default-this": [
+          2
+        ],
+        "vue/no-deprecated-router-link-tag-prop": [
+          2
+        ],
+        "vue/no-deprecated-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-v-bind-sync": [
+          2
+        ],
+        "vue/no-deprecated-v-is": [
+          2
+        ],
+        "vue/no-deprecated-v-on-native-modifier": [
+          2
+        ],
+        "vue/no-deprecated-v-on-number-modifiers": [
+          2
+        ],
+        "vue/no-deprecated-vue-config-keycodes": [
+          2
+        ],
+        "vue/no-dupe-keys": [
+          2
+        ],
+        "vue/no-dupe-v-else-if": [
+          2
+        ],
+        "vue/no-duplicate-attributes": [
+          2
+        ],
+        "vue/no-export-in-script-setup": [
+          2
+        ],
+        "vue/no-expose-after-await": [
+          2
+        ],
+        "vue/no-lifecycle-after-await": [
+          2
+        ],
+        "vue/no-mutating-props": [
+          2,
+          {
+            "shallowOnly": false
+          }
+        ],
+        "vue/no-parsing-error": [
+          2
+        ],
+        "vue/no-ref-as-operand": [
+          2
+        ],
+        "vue/no-reserved-component-names": [
+          2
+        ],
+        "vue/no-reserved-keys": [
+          2
+        ],
+        "vue/no-reserved-props": [
+          2
+        ],
+        "vue/no-shared-component-data": [
+          2
+        ],
+        "vue/no-side-effects-in-computed-properties": [
+          2
+        ],
+        "vue/no-template-key": [
+          2
+        ],
+        "vue/no-textarea-mustache": [
+          2
+        ],
+        "vue/no-unused-components": [
+          2,
+          {
+            "ignoreWhenBindingPresent": false
+          }
+        ],
+        "vue/no-unused-vars": [
+          2
+        ],
+        "vue/no-use-computed-property-like-method": [
+          2
+        ],
+        "vue/no-use-v-if-with-v-for": [
+          2,
+          {
+            "allowUsingIterationVar": false
+          }
+        ],
+        "vue/no-useless-template-attributes": [
+          2
+        ],
+        "vue/no-v-for-template-key-on-child": [
+          2
+        ],
+        "vue/no-v-text-v-html-on-component": [
+          2
+        ],
+        "vue/no-watch-after-await": [
+          2
+        ],
+        "vue/prefer-import-from-vue": [
+          2
+        ],
+        "vue/require-component-is": [
+          2
+        ],
+        "vue/require-prop-type-constructor": [
+          2
+        ],
+        "vue/require-render-return": [
+          2
+        ],
+        "vue/require-slots-as-functions": [
+          2
+        ],
+        "vue/require-toggle-inside-transition": [
+          2
+        ],
+        "vue/require-v-for-key": [
+          2
+        ],
+        "vue/require-valid-default-prop": [
+          2
+        ],
+        "vue/return-in-computed-property": [
+          2
+        ],
+        "vue/return-in-emits-validator": [
+          2
+        ],
+        "vue/use-v-on-exact": [
+          2
+        ],
+        "vue/valid-attribute-name": [
+          2
+        ],
+        "vue/valid-define-emits": [
+          2
+        ],
+        "vue/valid-define-options": [
+          2
+        ],
+        "vue/valid-define-props": [
+          2
+        ],
+        "vue/valid-next-tick": [
+          2
+        ],
+        "vue/valid-template-root": [
+          2
+        ],
+        "vue/valid-v-bind": [
+          2
+        ],
+        "vue/valid-v-cloak": [
+          2
+        ],
+        "vue/valid-v-else-if": [
+          2
+        ],
+        "vue/valid-v-else": [
+          2
+        ],
+        "vue/valid-v-for": [
+          2
+        ],
+        "vue/valid-v-html": [
+          2
+        ],
+        "vue/valid-v-if": [
+          2
+        ],
+        "vue/valid-v-is": [
+          2
+        ],
+        "vue/valid-v-memo": [
+          2
+        ],
+        "vue/valid-v-model": [
+          2
+        ],
+        "vue/valid-v-on": [
+          2
+        ],
+        "vue/valid-v-once": [
+          2
+        ],
+        "vue/valid-v-pre": [
+          2
+        ],
+        "vue/valid-v-show": [
+          2
+        ],
+        "vue/valid-v-slot": [
+          2
+        ],
+        "vue/valid-v-text": [
+          2
+        ],
+        "vue/attribute-hyphenation": [
+          2
+        ],
+        "vue/component-definition-name-casing": [
+          2
+        ],
+        "vue/first-attribute-linebreak": [
+          2
+        ],
+        "vue/no-template-shadow": [
+          2
+        ],
+        "vue/one-component-per-file": [
+          2
+        ],
+        "vue/prop-name-casing": [
+          2
+        ],
+        "vue/require-default-prop": [
+          2
+        ],
+        "vue/require-explicit-emits": [
+          2
+        ],
+        "vue/require-prop-types": [
+          2
+        ],
+        "vue/v-bind-style": [
+          2
+        ],
+        "vue/v-on-event-hyphenation": [
+          2,
+          "always",
+          {
+            "autofix": true
+          }
+        ],
+        "vue/v-on-style": [
+          2
+        ],
+        "vue/v-slot-style": [
+          2
+        ],
+        "vue/attributes-order": [
+          2
+        ],
+        "vue/block-order": [
+          2
+        ],
+        "vue/no-lone-template": [
+          2
+        ],
+        "vue/no-multiple-slot-args": [
+          2
+        ],
+        "vue/no-required-prop-with-default": [
+          2
+        ],
+        "vue/no-v-html": [
+          2
+        ],
+        "vue/order-in-components": [
+          2
+        ],
+        "vue/this-in-template": [
+          2
+        ],
+        "max-lines-per-function": [
+          2,
+          {
+            "max": 80,
+            "skipBlankLines": false,
+            "skipComments": false,
+            "IIFEs": true
+          }
+        ],
+        "complexity": [
+          2,
+          {
+            "max": 10,
+            "variant": "classic"
+          }
+        ],
+        "max-statements": [
+          2,
+          50,
+          {
+            "ignoreTopLevelFunctions": false
+          }
+        ],
+        "max-depth": [
+          2,
+          {
+            "max": 4
+          }
+        ],
+        "max-nested-callbacks": [
+          2,
+          3
+        ],
+        "no-nested-ternary": [
+          2
+        ],
+        "no-unneeded-ternary": [
+          2,
+          {
+            "defaultAssignment": false
+          }
+        ],
+        "no-else-return": [
+          2,
+          {
+            "allowElseIf": false
+          }
+        ],
+        "eqeqeq": [
+          2,
+          "always"
+        ],
+        "sonarjs/cognitive-complexity": [
+          2,
+          15
+        ],
+        "sonarjs/no-identical-functions": [
+          2,
+          3
+        ],
+        "sonarjs/no-duplicated-branches": [
+          2
+        ],
+        "sonarjs/no-identical-expressions": [
+          2
+        ],
+        "sonarjs/no-identical-conditions": [
+          2
+        ],
+        "sonarjs/no-collapsible-if": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-type-assertion": [
+          2
+        ],
+        "@typescript-eslint/consistent-type-imports": [
+          2,
+          {
+            "prefer": "type-imports",
+            "fixStyle": "separate-type-imports",
+            "disallowTypeAnnotations": true
+          }
+        ],
+        "@typescript-eslint/explicit-module-boundary-types": [
+          2,
+          {
+            "allowArgumentsExplicitlyTypedAsAny": false,
+            "allowDirectConstAssertionInArrowFunctions": true,
+            "allowedNames": [],
+            "allowHigherOrderFunctions": true,
+            "allowOverloadFunctions": false,
+            "allowTypedFunctionExpressions": true
+          }
+        ],
+        "@typescript-eslint/max-params": [
+          2,
+          {
+            "max": 5,
+            "countVoidThis": false
+          }
+        ],
+        "vue/component-api-style": [
+          2,
+          [
+            "script-setup"
+          ]
+        ],
+        "vue/block-lang": [
+          2,
+          {
+            "script": {
+              "lang": "ts",
+              "allowNoLang": false,
+              "required": false
+            }
+          }
+        ],
+        "vue/define-props-declaration": [
+          2,
+          "type-based"
+        ],
+        "vue/define-emits-declaration": [
+          2,
+          "type-based"
+        ]
+      },
+      "fastParserOptions": {
+        "projectService": false,
+        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "extraFileExtensions": [
+          ".vue"
+        ],
+        "parser": {
+          "meta": {
+            "name": "typescript-eslint/parser",
+            "version": "8.75.0"
+          }
+        },
+        "program": null,
+        "project": false
+      }
+    }
+  },
+  "recommended": {
+    ".js": {
+      "fastCount": 63,
+      "fullCount": 63,
+      "changedFullRules": [],
+      "typedRulesInFast": [],
+      "movedToProject": [],
+      "fastRules": {
+        "constructor-super": [
+          2
+        ],
+        "for-direction": [
+          2
+        ],
+        "getter-return": [
+          2,
+          {
+            "allowImplicit": false
+          }
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-class-assign": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-const-assign": [
+          2
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-args": [
+          2
+        ],
+        "no-dupe-class-members": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-dupe-keys": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-func-assign": [
+          2
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-import-assign": [
+          2
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-new-native-nonconstructor": [
+          2
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-obj-calls": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-redeclare": [
+          2,
+          {
+            "builtinGlobals": true
+          }
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-setter-return": [
+          2
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-this-before-super": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-undef": [
+          2,
+          {
+            "typeof": false
+          }
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-negation": [
+          2,
+          {
+            "enforceForOrderingRelations": false
+          }
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "after-used",
+            "ignoreRestSiblings": false,
+            "caughtErrors": "all",
+            "ignoreClassWithStaticInitBlock": false,
+            "ignoreUsingDeclarations": false,
+            "reportUsedIgnorePattern": false
+          }
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "no-with": [
+          2
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ]
+      },
+      "projectRules": {
+        "constructor-super": [
+          2
+        ],
+        "for-direction": [
+          2
+        ],
+        "getter-return": [
+          2,
+          {
+            "allowImplicit": false
+          }
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-class-assign": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-const-assign": [
+          2
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-args": [
+          2
+        ],
+        "no-dupe-class-members": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-dupe-keys": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-func-assign": [
+          2
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-import-assign": [
+          2
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-new-native-nonconstructor": [
+          2
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-obj-calls": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-redeclare": [
+          2,
+          {
+            "builtinGlobals": true
+          }
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-setter-return": [
+          2
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-this-before-super": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-undef": [
+          2,
+          {
+            "typeof": false
+          }
+        ],
+        "no-unreachable": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-negation": [
+          2,
+          {
+            "enforceForOrderingRelations": false
+          }
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-unused-vars": [
+          2,
+          {
+            "vars": "all",
+            "args": "after-used",
+            "ignoreRestSiblings": false,
+            "caughtErrors": "all",
+            "ignoreClassWithStaticInitBlock": false,
+            "ignoreUsingDeclarations": false,
+            "reportUsedIgnorePattern": false
+          }
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "no-with": [
+          2
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ]
+      },
+      "fastParserOptions": {
+        "sourceType": "module"
+      }
+    },
+    ".ts": {
+      "fastCount": 68,
+      "fullCount": 91,
+      "changedFullRules": [],
+      "typedRulesInFast": [],
+      "movedToProject": [
+        "@typescript-eslint/await-thenable",
+        "@typescript-eslint/no-array-delete",
+        "@typescript-eslint/no-base-to-string",
+        "@typescript-eslint/no-duplicate-type-constituents",
+        "@typescript-eslint/no-floating-promises",
+        "@typescript-eslint/no-for-in-array",
+        "@typescript-eslint/no-implied-eval",
+        "@typescript-eslint/no-misused-promises",
+        "@typescript-eslint/no-redundant-type-constituents",
+        "@typescript-eslint/no-unnecessary-type-assertion",
+        "@typescript-eslint/no-unsafe-argument",
+        "@typescript-eslint/no-unsafe-assignment",
+        "@typescript-eslint/no-unsafe-call",
+        "@typescript-eslint/no-unsafe-enum-comparison",
+        "@typescript-eslint/no-unsafe-member-access",
+        "@typescript-eslint/no-unsafe-return",
+        "@typescript-eslint/no-unsafe-unary-minus",
+        "@typescript-eslint/only-throw-error",
+        "@typescript-eslint/prefer-promise-reject-errors",
+        "@typescript-eslint/require-await",
+        "@typescript-eslint/restrict-plus-operands",
+        "@typescript-eslint/restrict-template-expressions",
+        "@typescript-eslint/unbound-method"
+      ],
+      "fastRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "any",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ]
+      },
+      "projectRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "any",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/await-thenable": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-array-delete": [
+          2
+        ],
+        "@typescript-eslint/no-base-to-string": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-floating-promises": [
+          2
+        ],
+        "@typescript-eslint/no-for-in-array": [
+          2
+        ],
+        "@typescript-eslint/no-implied-eval": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-misused-promises": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-redundant-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-argument": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-call": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-enum-comparison": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-member-access": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-return": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-unary-minus": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/only-throw-error": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/prefer-promise-reject-errors": [
+          2
+        ],
+        "@typescript-eslint/require-await": [
+          2
+        ],
+        "@typescript-eslint/restrict-plus-operands": [
+          2
+        ],
+        "@typescript-eslint/restrict-template-expressions": [
+          2
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "@typescript-eslint/unbound-method": [
+          2
+        ]
+      },
+      "fastParserOptions": {
+        "projectService": false,
+        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "extraFileExtensions": [
+          ".vue"
+        ],
+        "program": null,
+        "project": false
+      }
+    },
+    ".vue": {
+      "fastCount": 173,
+      "fullCount": 196,
+      "changedFullRules": [],
+      "typedRulesInFast": [],
+      "movedToProject": [
+        "@typescript-eslint/await-thenable",
+        "@typescript-eslint/no-array-delete",
+        "@typescript-eslint/no-base-to-string",
+        "@typescript-eslint/no-duplicate-type-constituents",
+        "@typescript-eslint/no-floating-promises",
+        "@typescript-eslint/no-for-in-array",
+        "@typescript-eslint/no-implied-eval",
+        "@typescript-eslint/no-misused-promises",
+        "@typescript-eslint/no-redundant-type-constituents",
+        "@typescript-eslint/no-unnecessary-type-assertion",
+        "@typescript-eslint/no-unsafe-argument",
+        "@typescript-eslint/no-unsafe-assignment",
+        "@typescript-eslint/no-unsafe-call",
+        "@typescript-eslint/no-unsafe-enum-comparison",
+        "@typescript-eslint/no-unsafe-member-access",
+        "@typescript-eslint/no-unsafe-return",
+        "@typescript-eslint/no-unsafe-unary-minus",
+        "@typescript-eslint/only-throw-error",
+        "@typescript-eslint/prefer-promise-reject-errors",
+        "@typescript-eslint/require-await",
+        "@typescript-eslint/restrict-plus-operands",
+        "@typescript-eslint/restrict-template-expressions",
+        "@typescript-eslint/unbound-method"
+      ],
+      "fastRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "any",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "vue/jsx-uses-vars": [
+          2
+        ],
+        "vue/multi-word-component-names": [
+          2
+        ],
+        "vue/no-arrow-functions-in-watch": [
+          2
+        ],
+        "vue/no-async-in-computed-properties": [
+          2
+        ],
+        "vue/no-child-content": [
+          2
+        ],
+        "vue/no-computed-properties-in-data": [
+          2
+        ],
+        "vue/no-deprecated-data-object-declaration": [
+          2
+        ],
+        "vue/no-deprecated-delete-set": [
+          2
+        ],
+        "vue/no-deprecated-destroyed-lifecycle": [
+          2
+        ],
+        "vue/no-deprecated-dollar-listeners-api": [
+          2
+        ],
+        "vue/no-deprecated-dollar-scopedslots-api": [
+          2
+        ],
+        "vue/no-deprecated-events-api": [
+          2
+        ],
+        "vue/no-deprecated-filter": [
+          2
+        ],
+        "vue/no-deprecated-functional-template": [
+          2
+        ],
+        "vue/no-deprecated-html-element-is": [
+          2
+        ],
+        "vue/no-deprecated-inline-template": [
+          2
+        ],
+        "vue/no-deprecated-model-definition": [
+          2
+        ],
+        "vue/no-deprecated-props-default-this": [
+          2
+        ],
+        "vue/no-deprecated-router-link-tag-prop": [
+          2
+        ],
+        "vue/no-deprecated-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-v-bind-sync": [
+          2
+        ],
+        "vue/no-deprecated-v-is": [
+          2
+        ],
+        "vue/no-deprecated-v-on-native-modifier": [
+          2
+        ],
+        "vue/no-deprecated-v-on-number-modifiers": [
+          2
+        ],
+        "vue/no-deprecated-vue-config-keycodes": [
+          2
+        ],
+        "vue/no-dupe-keys": [
+          2
+        ],
+        "vue/no-dupe-v-else-if": [
+          2
+        ],
+        "vue/no-duplicate-attributes": [
+          2
+        ],
+        "vue/no-export-in-script-setup": [
+          2
+        ],
+        "vue/no-expose-after-await": [
+          2
+        ],
+        "vue/no-lifecycle-after-await": [
+          2
+        ],
+        "vue/no-mutating-props": [
+          2
+        ],
+        "vue/no-parsing-error": [
+          2
+        ],
+        "vue/no-ref-as-operand": [
+          2
+        ],
+        "vue/no-reserved-component-names": [
+          2
+        ],
+        "vue/no-reserved-keys": [
+          2
+        ],
+        "vue/no-reserved-props": [
+          2
+        ],
+        "vue/no-shared-component-data": [
+          2
+        ],
+        "vue/no-side-effects-in-computed-properties": [
+          2
+        ],
+        "vue/no-template-key": [
+          2
+        ],
+        "vue/no-textarea-mustache": [
+          2
+        ],
+        "vue/no-unused-components": [
+          2
+        ],
+        "vue/no-unused-vars": [
+          2
+        ],
+        "vue/no-use-computed-property-like-method": [
+          2
+        ],
+        "vue/no-use-v-if-with-v-for": [
+          2
+        ],
+        "vue/no-useless-template-attributes": [
+          2
+        ],
+        "vue/no-v-for-template-key-on-child": [
+          2
+        ],
+        "vue/no-v-text-v-html-on-component": [
+          2
+        ],
+        "vue/no-watch-after-await": [
+          2
+        ],
+        "vue/prefer-import-from-vue": [
+          2
+        ],
+        "vue/require-component-is": [
+          2
+        ],
+        "vue/require-prop-type-constructor": [
+          2
+        ],
+        "vue/require-render-return": [
+          2
+        ],
+        "vue/require-slots-as-functions": [
+          2
+        ],
+        "vue/require-toggle-inside-transition": [
+          2
+        ],
+        "vue/require-v-for-key": [
+          2
+        ],
+        "vue/require-valid-default-prop": [
+          2
+        ],
+        "vue/return-in-computed-property": [
+          2
+        ],
+        "vue/return-in-emits-validator": [
+          2
+        ],
+        "vue/use-v-on-exact": [
+          2
+        ],
+        "vue/valid-attribute-name": [
+          2
+        ],
+        "vue/valid-define-emits": [
+          2
+        ],
+        "vue/valid-define-options": [
+          2
+        ],
+        "vue/valid-define-props": [
+          2
+        ],
+        "vue/valid-next-tick": [
+          2
+        ],
+        "vue/valid-template-root": [
+          2
+        ],
+        "vue/valid-v-bind": [
+          2
+        ],
+        "vue/valid-v-cloak": [
+          2
+        ],
+        "vue/valid-v-else-if": [
+          2
+        ],
+        "vue/valid-v-else": [
+          2
+        ],
+        "vue/valid-v-for": [
+          2
+        ],
+        "vue/valid-v-html": [
+          2
+        ],
+        "vue/valid-v-if": [
+          2
+        ],
+        "vue/valid-v-is": [
+          2
+        ],
+        "vue/valid-v-memo": [
+          2
+        ],
+        "vue/valid-v-model": [
+          2
+        ],
+        "vue/valid-v-on": [
+          2
+        ],
+        "vue/valid-v-once": [
+          2
+        ],
+        "vue/valid-v-pre": [
+          2
+        ],
+        "vue/valid-v-show": [
+          2
+        ],
+        "vue/valid-v-slot": [
+          2
+        ],
+        "vue/valid-v-text": [
+          2
+        ],
+        "vue/attribute-hyphenation": [
+          2
+        ],
+        "vue/component-definition-name-casing": [
+          2
+        ],
+        "vue/first-attribute-linebreak": [
+          2
+        ],
+        "vue/no-template-shadow": [
+          2
+        ],
+        "vue/one-component-per-file": [
+          2
+        ],
+        "vue/prop-name-casing": [
+          2
+        ],
+        "vue/require-default-prop": [
+          2
+        ],
+        "vue/require-explicit-emits": [
+          2
+        ],
+        "vue/require-prop-types": [
+          2
+        ],
+        "vue/v-bind-style": [
+          2
+        ],
+        "vue/v-on-event-hyphenation": [
+          2,
+          "always",
+          {
+            "autofix": true
+          }
+        ],
+        "vue/v-on-style": [
+          2
+        ],
+        "vue/v-slot-style": [
+          2
+        ],
+        "vue/attributes-order": [
+          2
+        ],
+        "vue/block-order": [
+          2
+        ],
+        "vue/no-lone-template": [
+          2
+        ],
+        "vue/no-multiple-slot-args": [
+          2
+        ],
+        "vue/no-required-prop-with-default": [
+          2
+        ],
+        "vue/no-v-html": [
+          2
+        ],
+        "vue/order-in-components": [
+          2
+        ],
+        "vue/this-in-template": [
+          2
+        ]
+      },
+      "projectRules": {
+        "for-direction": [
+          2
+        ],
+        "no-async-promise-executor": [
+          2
+        ],
+        "no-case-declarations": [
+          2
+        ],
+        "no-compare-neg-zero": [
+          2
+        ],
+        "no-cond-assign": [
+          2,
+          "except-parens"
+        ],
+        "no-constant-binary-expression": [
+          2,
+          {
+            "checkRelationalComparisons": false
+          }
+        ],
+        "no-constant-condition": [
+          2,
+          {
+            "checkLoops": "allExceptWhileTrue"
+          }
+        ],
+        "no-control-regex": [
+          2
+        ],
+        "no-debugger": [
+          2
+        ],
+        "no-delete-var": [
+          2
+        ],
+        "no-dupe-else-if": [
+          2
+        ],
+        "no-duplicate-case": [
+          2
+        ],
+        "no-empty": [
+          2,
+          {
+            "allowEmptyCatch": false
+          }
+        ],
+        "no-empty-character-class": [
+          2
+        ],
+        "no-empty-pattern": [
+          2,
+          {
+            "allowObjectPatternsAsParameters": false
+          }
+        ],
+        "no-empty-static-block": [
+          2
+        ],
+        "no-ex-assign": [
+          2
+        ],
+        "no-extra-boolean-cast": [
+          2,
+          {}
+        ],
+        "no-fallthrough": [
+          2,
+          {
+            "allowEmptyCase": false,
+            "reportUnusedFallthroughComment": false
+          }
+        ],
+        "no-global-assign": [
+          2,
+          {
+            "exceptions": []
+          }
+        ],
+        "no-invalid-regexp": [
+          2,
+          {}
+        ],
+        "no-irregular-whitespace": [
+          2,
+          {
+            "skipComments": false,
+            "skipJSXText": false,
+            "skipRegExps": false,
+            "skipStrings": true,
+            "skipTemplates": false
+          }
+        ],
+        "no-loss-of-precision": [
+          2
+        ],
+        "no-misleading-character-class": [
+          2,
+          {
+            "allowEscape": false
+          }
+        ],
+        "no-nonoctal-decimal-escape": [
+          2
+        ],
+        "no-octal": [
+          2
+        ],
+        "no-prototype-builtins": [
+          2
+        ],
+        "no-regex-spaces": [
+          2
+        ],
+        "no-self-assign": [
+          2,
+          {
+            "props": true
+          }
+        ],
+        "no-shadow-restricted-names": [
+          2,
+          {
+            "reportGlobalThis": true
+          }
+        ],
+        "no-sparse-arrays": [
+          2
+        ],
+        "no-unassigned-vars": [
+          2
+        ],
+        "no-unsafe-finally": [
+          2
+        ],
+        "no-unsafe-optional-chaining": [
+          2,
+          {
+            "disallowArithmeticOperators": false
+          }
+        ],
+        "no-unused-labels": [
+          2
+        ],
+        "no-unused-private-class-members": [
+          2
+        ],
+        "no-useless-assignment": [
+          2
+        ],
+        "no-useless-backreference": [
+          2
+        ],
+        "no-useless-catch": [
+          2
+        ],
+        "no-useless-escape": [
+          2,
+          {
+            "allowRegexCharacters": []
+          }
+        ],
+        "preserve-caught-error": [
+          2,
+          {
+            "requireCatchParameter": false,
+            "errorClassNames": []
+          }
+        ],
+        "require-yield": [
+          2
+        ],
+        "use-isnan": [
+          2,
+          {
+            "enforceForIndexOf": false,
+            "enforceForSwitchCase": true
+          }
+        ],
+        "valid-typeof": [
+          2,
+          {
+            "requireStringLiterals": false
+          }
+        ],
+        "no-var": [
+          2
+        ],
+        "prefer-const": [
+          2,
+          {
+            "destructuring": "any",
+            "ignoreReadBeforeAssign": false
+          }
+        ],
+        "prefer-rest-params": [
+          2
+        ],
+        "prefer-spread": [
+          2
+        ],
+        "@typescript-eslint/await-thenable": [
+          2
+        ],
+        "@typescript-eslint/ban-ts-comment": [
+          2
+        ],
+        "@typescript-eslint/no-array-constructor": [
+          2
+        ],
+        "@typescript-eslint/no-array-delete": [
+          2
+        ],
+        "@typescript-eslint/no-base-to-string": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-enum-values": [
+          2
+        ],
+        "@typescript-eslint/no-duplicate-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-empty-object-type": [
+          2
+        ],
+        "@typescript-eslint/no-explicit-any": [
+          2
+        ],
+        "@typescript-eslint/no-extra-non-null-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-floating-promises": [
+          2
+        ],
+        "@typescript-eslint/no-for-in-array": [
+          2
+        ],
+        "@typescript-eslint/no-implied-eval": [
+          2
+        ],
+        "@typescript-eslint/no-misused-new": [
+          2
+        ],
+        "@typescript-eslint/no-misused-promises": [
+          2
+        ],
+        "@typescript-eslint/no-namespace": [
+          2
+        ],
+        "@typescript-eslint/no-non-null-asserted-optional-chain": [
+          2
+        ],
+        "@typescript-eslint/no-redundant-type-constituents": [
+          2
+        ],
+        "@typescript-eslint/no-require-imports": [
+          2
+        ],
+        "@typescript-eslint/no-this-alias": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-assertion": [
+          2
+        ],
+        "@typescript-eslint/no-unnecessary-type-constraint": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-argument": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-assignment": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-call": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-declaration-merging": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-enum-comparison": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-function-type": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-member-access": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-return": [
+          2
+        ],
+        "@typescript-eslint/no-unsafe-unary-minus": [
+          2
+        ],
+        "@typescript-eslint/no-unused-expressions": [
+          2,
+          {
+            "allowShortCircuit": false,
+            "allowTaggedTemplates": false,
+            "allowTernary": false
+          }
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          2
+        ],
+        "@typescript-eslint/no-wrapper-object-types": [
+          2
+        ],
+        "@typescript-eslint/only-throw-error": [
+          2
+        ],
+        "@typescript-eslint/prefer-as-const": [
+          2
+        ],
+        "@typescript-eslint/prefer-namespace-keyword": [
+          2
+        ],
+        "@typescript-eslint/prefer-promise-reject-errors": [
+          2
+        ],
+        "@typescript-eslint/require-await": [
+          2
+        ],
+        "@typescript-eslint/restrict-plus-operands": [
+          2
+        ],
+        "@typescript-eslint/restrict-template-expressions": [
+          2
+        ],
+        "@typescript-eslint/triple-slash-reference": [
+          2
+        ],
+        "@typescript-eslint/unbound-method": [
+          2
+        ],
+        "vue/jsx-uses-vars": [
+          2
+        ],
+        "vue/multi-word-component-names": [
+          2
+        ],
+        "vue/no-arrow-functions-in-watch": [
+          2
+        ],
+        "vue/no-async-in-computed-properties": [
+          2
+        ],
+        "vue/no-child-content": [
+          2
+        ],
+        "vue/no-computed-properties-in-data": [
+          2
+        ],
+        "vue/no-deprecated-data-object-declaration": [
+          2
+        ],
+        "vue/no-deprecated-delete-set": [
+          2
+        ],
+        "vue/no-deprecated-destroyed-lifecycle": [
+          2
+        ],
+        "vue/no-deprecated-dollar-listeners-api": [
+          2
+        ],
+        "vue/no-deprecated-dollar-scopedslots-api": [
+          2
+        ],
+        "vue/no-deprecated-events-api": [
+          2
+        ],
+        "vue/no-deprecated-filter": [
+          2
+        ],
+        "vue/no-deprecated-functional-template": [
+          2
+        ],
+        "vue/no-deprecated-html-element-is": [
+          2
+        ],
+        "vue/no-deprecated-inline-template": [
+          2
+        ],
+        "vue/no-deprecated-model-definition": [
+          2
+        ],
+        "vue/no-deprecated-props-default-this": [
+          2
+        ],
+        "vue/no-deprecated-router-link-tag-prop": [
+          2
+        ],
+        "vue/no-deprecated-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-attribute": [
+          2
+        ],
+        "vue/no-deprecated-slot-scope-attribute": [
+          2
+        ],
+        "vue/no-deprecated-v-bind-sync": [
+          2
+        ],
+        "vue/no-deprecated-v-is": [
+          2
+        ],
+        "vue/no-deprecated-v-on-native-modifier": [
+          2
+        ],
+        "vue/no-deprecated-v-on-number-modifiers": [
+          2
+        ],
+        "vue/no-deprecated-vue-config-keycodes": [
+          2
+        ],
+        "vue/no-dupe-keys": [
+          2
+        ],
+        "vue/no-dupe-v-else-if": [
+          2
+        ],
+        "vue/no-duplicate-attributes": [
+          2
+        ],
+        "vue/no-export-in-script-setup": [
+          2
+        ],
+        "vue/no-expose-after-await": [
+          2
+        ],
+        "vue/no-lifecycle-after-await": [
+          2
+        ],
+        "vue/no-mutating-props": [
+          2
+        ],
+        "vue/no-parsing-error": [
+          2
+        ],
+        "vue/no-ref-as-operand": [
+          2
+        ],
+        "vue/no-reserved-component-names": [
+          2
+        ],
+        "vue/no-reserved-keys": [
+          2
+        ],
+        "vue/no-reserved-props": [
+          2
+        ],
+        "vue/no-shared-component-data": [
+          2
+        ],
+        "vue/no-side-effects-in-computed-properties": [
+          2
+        ],
+        "vue/no-template-key": [
+          2
+        ],
+        "vue/no-textarea-mustache": [
+          2
+        ],
+        "vue/no-unused-components": [
+          2
+        ],
+        "vue/no-unused-vars": [
+          2
+        ],
+        "vue/no-use-computed-property-like-method": [
+          2
+        ],
+        "vue/no-use-v-if-with-v-for": [
+          2
+        ],
+        "vue/no-useless-template-attributes": [
+          2
+        ],
+        "vue/no-v-for-template-key-on-child": [
+          2
+        ],
+        "vue/no-v-text-v-html-on-component": [
+          2
+        ],
+        "vue/no-watch-after-await": [
+          2
+        ],
+        "vue/prefer-import-from-vue": [
+          2
+        ],
+        "vue/require-component-is": [
+          2
+        ],
+        "vue/require-prop-type-constructor": [
+          2
+        ],
+        "vue/require-render-return": [
+          2
+        ],
+        "vue/require-slots-as-functions": [
+          2
+        ],
+        "vue/require-toggle-inside-transition": [
+          2
+        ],
+        "vue/require-v-for-key": [
+          2
+        ],
+        "vue/require-valid-default-prop": [
+          2
+        ],
+        "vue/return-in-computed-property": [
+          2
+        ],
+        "vue/return-in-emits-validator": [
+          2
+        ],
+        "vue/use-v-on-exact": [
+          2
+        ],
+        "vue/valid-attribute-name": [
+          2
+        ],
+        "vue/valid-define-emits": [
+          2
+        ],
+        "vue/valid-define-options": [
+          2
+        ],
+        "vue/valid-define-props": [
+          2
+        ],
+        "vue/valid-next-tick": [
+          2
+        ],
+        "vue/valid-template-root": [
+          2
+        ],
+        "vue/valid-v-bind": [
+          2
+        ],
+        "vue/valid-v-cloak": [
+          2
+        ],
+        "vue/valid-v-else-if": [
+          2
+        ],
+        "vue/valid-v-else": [
+          2
+        ],
+        "vue/valid-v-for": [
+          2
+        ],
+        "vue/valid-v-html": [
+          2
+        ],
+        "vue/valid-v-if": [
+          2
+        ],
+        "vue/valid-v-is": [
+          2
+        ],
+        "vue/valid-v-memo": [
+          2
+        ],
+        "vue/valid-v-model": [
+          2
+        ],
+        "vue/valid-v-on": [
+          2
+        ],
+        "vue/valid-v-once": [
+          2
+        ],
+        "vue/valid-v-pre": [
+          2
+        ],
+        "vue/valid-v-show": [
+          2
+        ],
+        "vue/valid-v-slot": [
+          2
+        ],
+        "vue/valid-v-text": [
+          2
+        ],
+        "vue/attribute-hyphenation": [
+          2
+        ],
+        "vue/component-definition-name-casing": [
+          2
+        ],
+        "vue/first-attribute-linebreak": [
+          2
+        ],
+        "vue/no-template-shadow": [
+          2
+        ],
+        "vue/one-component-per-file": [
+          2
+        ],
+        "vue/prop-name-casing": [
+          2
+        ],
+        "vue/require-default-prop": [
+          2
+        ],
+        "vue/require-explicit-emits": [
+          2
+        ],
+        "vue/require-prop-types": [
+          2
+        ],
+        "vue/v-bind-style": [
+          2
+        ],
+        "vue/v-on-event-hyphenation": [
+          2,
+          "always",
+          {
+            "autofix": true
+          }
+        ],
+        "vue/v-on-style": [
+          2
+        ],
+        "vue/v-slot-style": [
+          2
+        ],
+        "vue/attributes-order": [
+          2
+        ],
+        "vue/block-order": [
+          2
+        ],
+        "vue/no-lone-template": [
+          2
+        ],
+        "vue/no-multiple-slot-args": [
+          2
+        ],
+        "vue/no-required-prop-with-default": [
+          2
+        ],
+        "vue/no-v-html": [
+          2
+        ],
+        "vue/order-in-components": [
+          2
+        ],
+        "vue/this-in-template": [
+          2
+        ]
+      },
+      "fastParserOptions": {
+        "projectService": false,
+        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "extraFileExtensions": [
+          ".vue"
+        ],
+        "parser": {
+          "meta": {
+            "name": "typescript-eslint/parser",
+            "version": "8.75.0"
+          }
+        },
+        "program": null,
+        "project": false
+      }
+    }
+  }
+}

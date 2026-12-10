@@ -1,9 +1,10 @@
 from ...config.schema import ToolConfig
+from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
 from .runner import run_check
 
 
-class BlackAdapter:
+class BlackAdapter(PythonAnalyzer):
     name = "black"
 
     def analyze(

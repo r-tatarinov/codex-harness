@@ -10,13 +10,26 @@ from .schema import Check, Installation
 
 
 class InstallationInspector:
+    def scripts(self) -> Path:
+        paths = sysconfig.get_paths()
+        if "deb_system" in sysconfig.get_scheme_names():
+            system = sysconfig.get_paths(scheme="deb_system")
+            distribution = importlib.metadata.distribution("codex-harness")
+            if (
+                Path(str(distribution.locate_file(""))).resolve()
+                == Path(system["purelib"]).resolve()
+            ):
+                paths = system
+        return Path(paths["scripts"])
+
     def inspect(self) -> tuple[Installation, list[Check]]:
         distribution = importlib.metadata.distribution("codex-harness")
-        scripts = Path(sysconfig.get_path("scripts"))
+        scripts = self.scripts()
+        suffix = ".exe" if os.name == "nt" else ""
         installation = Installation(
             Path(sys.executable),
-            scripts / "codex-harness-pre-tool",
-            scripts / "codex-harness-post-tool",
+            scripts / f"codex-harness-pre-tool{suffix}",
+            scripts / f"codex-harness-post-tool{suffix}",
             distribution.version,
         )
         expected = {
@@ -30,13 +43,18 @@ class InstallationInspector:
         errors = [
             name
             for name, target in expected.items()
-            if actual.get(name) != target or not os.access(scripts / name, os.X_OK)
+            if actual.get(name) != target
+            or not os.access(scripts / (name + suffix), os.X_OK)
         ]
         for path in (installation.pre, installation.post):
-            if path.is_file():
+            if path.is_file() and os.name != "nt":
                 first_line = path.read_text(encoding="utf-8").splitlines()[0]
-                interpreter = Path(first_line.removeprefix("#!"))
-                if interpreter.parent != scripts or not interpreter.is_file():
+                interpreter = Path(first_line.removeprefix("#!").strip())
+                if (
+                    interpreter.parent != scripts
+                    or not interpreter.is_file()
+                    or interpreter.resolve() != Path(sys.executable).resolve()
+                ):
                     errors.append(
                         f"{path.name}: interpreter does not match this environment"
                     )
@@ -58,11 +76,12 @@ class InstallationInspector:
                     "-I",
                     "-c",
                     (
-                        "import black, flake8, mypy, pylint, ruff; "
+                        "import black, flake8, mypy, pylint; "
                         "import codex_harness.hooks.runtime; "
                         "import codex_harness.doctor.service; "
+                        "from codex_harness.checks.analyzers.ruff.runner import command; "
                         "from codex_harness.checks.config.defaults import DEFAULT_CONFIG; "
-                        "assert DEFAULT_CONFIG.is_file()"
+                        "assert DEFAULT_CONFIG.is_file(); assert command()"
                     ),
                 ],
                 cwd=directory,
@@ -78,7 +97,7 @@ class InstallationInspector:
                 (
                     f"{distribution.version}, interpreter {sys.executable}"
                     if result.returncode == 0
-                    else "Installed modules/defaults cannot be imported; reinstall this wheel and dependencies"
+                    else "Installed modules/defaults or Ruff are unavailable; repair this installation and dependencies"
                 ),
             )
         )

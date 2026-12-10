@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.1.2"
+version = "0.2.0"
 description = "Deterministic code-quality hooks for Codex"
 readme = "README.md"
 license = "Apache-2.0"
@@ -22,6 +22,9 @@ dependencies = [
     "ruff>=0.16,<0.17",
 ]
 
+[project.optional-dependencies]
+init = ["questionary>=2,<3", "rich>=14,<16"]
+
 [project.scripts]
 codex-harness = "codex_harness.cli:main"
 codex-harness-check = "codex_harness.checks.code_quality:main"
@@ -37,12 +40,14 @@ packages = [
     "codex_harness.checks.analyzers",
     "codex_harness.checks.analyzers.black",
     "codex_harness.checks.analyzers.flake8",
+    "codex_harness.checks.analyzers.frontend",
     "codex_harness.checks.analyzers.mypy",
     "codex_harness.checks.analyzers.pylint",
     "codex_harness.checks.analyzers.ruff",
     "codex_harness.checks.code_quality",
     "codex_harness.checks.config",
     "codex_harness.checks.snapshots",
+    "codex_harness.checks.projects",
     "codex_harness.hooks",
 ]
 
@@ -53,6 +58,7 @@ codex_harness = "src/codex_harness"
 
 [tool.setuptools.package-data]
 codex_harness = ["defaults/*.toml"]
+"codex_harness.checks.analyzers.frontend" = ["assets/*.mjs"]
 
 [tool.ruff.lint]
 extend-select = ["PLC0415"]

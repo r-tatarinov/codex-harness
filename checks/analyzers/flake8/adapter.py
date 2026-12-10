@@ -2,12 +2,13 @@ import ast
 
 from ...config.schema import ToolConfig
 from ...symbols import build_symbol_index
+from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
 from .normalization import find_symbol, to_finding
 from .runner import run_metric_check, run_regular_check
 
 
-class Flake8Adapter:
+class Flake8Adapter(PythonAnalyzer):
     name = "flake8"
 
     def analyze(

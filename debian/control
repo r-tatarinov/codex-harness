@@ -1,0 +1,28 @@
+Source: codex-harness
+Section: devel
+Priority: optional
+Maintainer: Roman Tatarinov <r.tatarinov@hotmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3 (>= 3.12),
+ python3-setuptools (>= 77),
+Standards-Version: 4.7.4
+Rules-Requires-Root: no
+Homepage: https://github.com/r-tatarinov/codex-harness
+
+Package: codex-harness
+Architecture: all
+Depends: ${misc:Depends}, ${python3:Depends}
+Recommends: ${python3:Recommends}
+Suggests: nodejs
+Description: code quality regression gates for Codex agents
+ Codex Harness compares analyzer findings before and after changes, allowing
+ existing technical debt while rejecting new violations and worsening metrics.
+ It supports Python, JavaScript, TypeScript, Vue and Nuxt through existing
+ analyzers, with explicit project setup and Codex lifecycle hook registration.
+ .
+ Python analyzers use system packages. Frontend analysis additionally requires
+ Node.js and compatible dependencies installed in the project by its user.
+ Installing this package does not register hooks or change user projects.

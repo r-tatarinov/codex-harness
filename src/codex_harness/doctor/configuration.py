@@ -8,7 +8,16 @@ from ..checks.analyzers.catalog import CONFIGURATIONS
 from ..checks.config.defaults import DEFAULT_CONFIG
 from ..checks.config.transformations import merge
 from ..checks.config.validation import ConfigurationValidator
-from .parsing import command_tokens, handler_errors, hook_tables, source_paths
+from ..checks.projects.files import ProjectLocator
+from .parsing import (
+    command_tokens,
+    effective_command,
+    event_key,
+    handler_errors,
+    harness_handler,
+    hook_tables,
+    source_paths,
+)
 from .schema import Check, Installation
 
 
@@ -17,6 +26,8 @@ class HookConfigurationInspector:
         self._cwd = cwd
         self._installation = installation
         self._found: dict[str, list[str]] = {"PreToolUse": [], "PostToolUse": []}
+        if ProjectLocator().find(cwd) is not None:
+            self._found.update({"UserPromptSubmit": [], "Stop": []})
         self._errors: list[str] = []
         self._sources: list[str] = []
         self._states: dict[str, dict] = {}
@@ -82,23 +93,11 @@ class HookConfigurationInspector:
                 for handler_index, handler in enumerate(group["hooks"]):
                     if not isinstance(handler, dict):
                         raise TypeError("Invalid hook handler")
-                    command = handler.get("command", "")
-                    if isinstance(command, str) and any(
-                        token in command
-                        for token in (
-                            "codex-harness",
-                            "codex_harness",
-                            "hooks/pre_tool.py",
-                            "hooks/post_tool.py",
-                        )
-                    ):
+                    if harness_handler(handler):
                         location = f"{path}:{event}:{index}:{handler_index}"
                         self._found[event].append(location)
-                        wire_event = (
-                            "pre_tool_use" if event == "PreToolUse" else "post_tool_use"
-                        )
                         self._handler_ids.add(
-                            f"{path}:{wire_event}:{index}:{handler_index}"
+                            f"{path}:{event_key(event)}:{index}:{handler_index}"
                         )
                         self._inspect_handler(group, handler, event, location)
         for key, state in hooks.get("state", {}).items():
@@ -109,11 +108,13 @@ class HookConfigurationInspector:
         self, group: dict, handler: dict, event: str, location: str
     ) -> None:
         self._errors.extend(
-            f"{location}: {error}" for error in handler_errors(group, handler)
+            f"{location}: {error}" for error in handler_errors(group, handler, event)
         )
-        tokens = command_tokens(handler.get("command"))
+        tokens = command_tokens(effective_command(handler))
         expected = (
-            self._installation.pre if event == "PreToolUse" else self._installation.post
+            self._installation.pre
+            if event in {"PreToolUse", "UserPromptSubmit"}
+            else self._installation.post
         )
         resolved = shutil.which(tokens[0]) if len(tokens) == 1 else None
         if resolved is None or Path(resolved).resolve() != expected.resolve():

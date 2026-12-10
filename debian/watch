@@ -1,0 +1,3 @@
+version=4
+opts=filenamemangle=s%.*/v?@ANY_VERSION@%@PACKAGE@-$1.tar.gz% \
+ https://github.com/r-tatarinov/codex-harness/tags .*/refs/tags/v?@ANY_VERSION@\.tar\.gz

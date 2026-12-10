@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
@@ -36,7 +37,7 @@ def policy_digest(settings: QualityConfig) -> str:
     return digest(json.dumps(asdict(settings), sort_keys=True))
 
 
-def python_paths(event: dict) -> list[Path]:
+def patch_paths(event: dict) -> list[Path]:
     command = event["tool_input"]["command"]
     lines = command.strip().splitlines()
     if not lines or lines[0] != "*** Begin Patch" or lines[-1] != "*** End Patch":
@@ -48,4 +49,13 @@ def python_paths(event: dict) -> list[Path]:
     )
     cwd = Path(event["cwd"]).resolve()
     resolved = [(cwd / name.strip()).resolve() for name in paths]
-    return list(dict.fromkeys(path for path in resolved if path.suffix == ".py"))
+    return list(dict.fromkeys(resolved))
+
+
+def checked_paths(
+    event: dict, applicable: Callable[[Path], bool], root: Path | None = None
+) -> list[Path]:
+    paths = patch_paths(event)
+    if root is not None and any(not path.is_relative_to(root) for path in paths):
+        raise ValueError("Patch escapes the selected project root")
+    return [path for path in paths if applicable(path)]

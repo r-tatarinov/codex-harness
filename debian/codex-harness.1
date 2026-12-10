@@ -1,0 +1,90 @@
+.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.2.0"
+.SH NAME
+codex-harness, codex-harness-check, codex-harness-ruff, codex-harness-pre-tool, codex-harness-post-tool \- code quality regression gates
+.SH SYNOPSIS
+.B codex-harness
+.BR init | doctor | policy
+.RI [ options ]
+.br
+.B codex-harness-check
+.RI [ file ...]
+.br
+.B codex-harness-ruff
+.RI [ file ...]
+.br
+.B codex-harness-pre-tool
+.br
+.B codex-harness-post-tool
+.SH DESCRIPTION
+Codex Harness runs existing analyzers and compares findings with operation and
+request baselines. Existing debt is allowed; new violations and increasing
+over-limit metrics are regressions. Installation never registers hooks.
+.SH COMMANDS
+.TP
+.B init
+Detect the project stack, preview settings and explicitly register Codex hooks.
+Use --cwd DIRECTORY to select a project. --non-interactive --dry-run previews
+without changes; --non-interactive --yes applies the displayed configuration.
+--languages and --analyzers accept comma-separated names. --profile selects
+strict, recommended or custom. Interactive setup requires Questionary and Rich.
+--install-deps explicitly authorizes installing missing frontend dependencies
+with the project's package manager; --package-manager selects npm, pnpm or yarn.
+--prepare-nuxt authorizes local type preparation; --no-prepare-nuxt revokes it.
+Node.js is never installed or updated by Harness.
+.TP
+.B doctor
+Inspect installation, dependencies, configuration and isolated hook operation.
+Accepts --cwd DIRECTORY and --json. It does not activate hooks in Codex or
+install dependencies.
+.TP
+.B policy
+Display the project policy digest. --approve DIGEST explicitly approves that
+digest. Start a new agent turn after changing policy. Accepts --cwd DIRECTORY.
+.TP
+.B codex-harness-check
+Check explicit file paths with selected file-stage analyzers. This reports
+current findings, not baseline regressions, and does not recurse into directories.
+.TP
+.B codex-harness-ruff
+Check explicit Python files with Ruff.
+.TP
+.B codex-harness-pre-tool
+Read Codex event JSON from standard input and handle PreToolUse or
+UserPromptSubmit. Write the hook response JSON to standard output.
+.TP
+.B codex-harness-post-tool
+Read Codex event JSON from standard input and handle PostToolUse or Stop.
+Write the hook response JSON to standard output.
+.SH EXIT STATUS
+Init and policy return 0 on success and 1 on failure. Doctor returns 0 for
+PASS, 1 for FAIL and 2 for UNKNOWN, including unconfirmed Codex trust.
+The file-check commands return 1 for findings and 0 when none are reported;
+execution errors also return a nonzero status.
+Hook decisions are encoded in JSON; a successful response delivery returns 0
+even when the check blocks an operation. Delivery failures return 2.
+.SH FILES
+.TP
+.I .codex/harness.toml
+Project policy and analyzer selection.
+.TP
+.I .codex/hooks.json
+Project hooks written only by explicit initialization.
+.TP
+.I ~/.codex/harness/
+User configuration, approvals and verification state. Package removal preserves
+these files and project settings.
+.SH ENVIRONMENT
+.B CODEX_HOME
+selects the Codex configuration location used for hook discovery.
+Harness state remains under the user's home directory.
+.SH NOTES
+Frontend checks use compatible project-local dependencies. Python-only use
+does not require Node.js. Quality gates never fetch dependencies or reformat
+source. Explicitly authorized Nuxt preparation may write generated types.
+Policy approval is a workflow guard, not a security sandbox.
+.SH SEE ALSO
+.BR python3 (1),
+.BR ruff (1)
+.br
+The CLI, analyzer and verification references are installed under
+/usr/share/doc/codex-harness/.

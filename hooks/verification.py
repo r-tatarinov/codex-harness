@@ -7,7 +7,7 @@ from .operations import OperationStore
 from .presentation import build_reason, failure_reason
 from .retry_state import RetryStore
 from .schema import AttemptState, HookResult, HookStatus
-from .validation import digest, python_paths
+from .validation import checked_paths, digest
 
 
 class PostToolHook:
@@ -31,7 +31,11 @@ class PostToolHook:
             previous = operations.get(state, event, self._settings)
             if previous is None:
                 raise ValueError("UNKNOWN: no confirmed PreToolUse for this operation")
-            files = python_paths(event)
+            files = checked_paths(
+                event,
+                self._checker.applicable,
+                self._settings.project.path if self._settings.project else None,
+            )
             if previous.result.status == HookStatus.HARNESS_ERROR:
                 return previous.result
             if set(previous.files) != {str(path) for path in files}:
@@ -68,7 +72,7 @@ class PostToolHook:
             if claimed is None:
                 raise ValueError("Required baseline is missing or was already consumed")
             snapshot = self._snapshots.read(claimed)
-            if set(snapshot.files) != {str(path) for path in python_paths(event)}:
+            if set(snapshot.files) != set(baseline):
                 raise ValueError("Snapshot does not cover the requested Python files")
             actual = {
                 name: digest(value["content"]) if value["content"] is not None else None

@@ -2,6 +2,8 @@ import tomllib
 from pathlib import Path
 
 from ..analyzers.catalog import CONFIGURATIONS
+from ..projects.files import ProjectLocator
+from ..projects.policy import ProjectPolicy
 from ..storage import AtomicFile
 from .defaults import DEFAULT_CONFIG
 from .errors import ConfigurationError
@@ -37,3 +39,14 @@ class ConfigurationLoader:
         except tomllib.TOMLDecodeError as exc:
             raise ConfigurationError(f"cannot parse {self._file.path}: {exc}") from exc
         return self._validator.validate(merge(tomllib.loads(self._defaults), overrides))
+
+    def load_for(
+        self, cwd: Path, state_root: Path, *, approved: bool = True
+    ) -> QualityConfig:
+        settings = self.load()
+        root = ProjectLocator(state_root).find(cwd)
+        return (
+            settings
+            if root is None
+            else ProjectPolicy(root, state_root).bind(settings, approved=approved)
+        )

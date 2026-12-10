@@ -1,0 +1,73 @@
+#!/bin/sh
+set -eu
+python3 - <<'PY'
+import importlib.metadata
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory(prefix="harness-autopkgtest-") as temporary:
+    root = Path(temporary)
+    home, project, binaries = root / "home", root / "project", root / "bin"
+    for directory in (home, project, binaries):
+        directory.mkdir()
+    (binaries / "ruff").symlink_to("/usr/bin/ruff")
+    environment = {
+        **os.environ,
+        "HOME": str(home),
+        "CODEX_HOME": str(home / ".codex"),
+        "PATH": str(binaries),
+    }
+    distribution = importlib.metadata.distribution("codex-harness")
+    for entry in distribution.entry_points:
+        assert Path("/usr/bin", entry.name).is_file(), entry.name
+        assert callable(entry.load()), entry.name
+    hooks = project / ".codex/hooks.json"
+    hooks.parent.mkdir()
+    original = {"SessionStart": [{"hooks": [{"type": "command", "command": "true"}]}]}
+    hooks.write_text(json.dumps({"hooks": original}))
+    source = project / "example.py"
+    source.write_text("value = 1\n")
+    command = ["/usr/bin/codex-harness", "init", "--cwd", str(project), "--non-interactive"]
+    preview = subprocess.run(command + ["--dry-run"], env=environment, capture_output=True, text=True)
+    assert preview.returncode == 0, preview.stdout + preview.stderr
+    assert not (project / ".codex/harness.toml").exists()
+    assert not tuple(home.iterdir())
+    for iteration in range(2):
+        result = subprocess.run(command + ["--yes"], env=environment, capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+        current = hooks.read_bytes(), (project / ".codex/harness.toml").read_bytes()
+        if iteration == 0:
+            initial = current
+        else:
+            assert current == initial
+    registered = json.loads(hooks.read_text())["hooks"]
+    assert registered["SessionStart"] == original["SessionStart"]
+    for event in ("PreToolUse", "PostToolUse", "UserPromptSubmit", "Stop"):
+        assert len(registered[event]) == 1
+        handler = registered[event][0]["hooks"][0]
+        assert handler["command"].startswith("/usr/bin/codex-harness-")
+    for name in ("codex-harness-check", "codex-harness-ruff"):
+        result = subprocess.run(["/usr/bin/" + name, str(source)], cwd=project, env=environment, capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+    result = subprocess.run(["/usr/bin/codex-harness", "doctor", "--cwd", str(project), "--json"], env=environment, capture_output=True, text=True)
+    report = json.loads(result.stdout)
+    assert result.returncode in (0, 2), report
+    assert all(check["status"] != "FAIL" for check in report["checks"]), report
+    assert all(check["status"] != "UNKNOWN" or check["name"] == "Trust" for check in report["checks"]), report
+    event = {"cwd": str(project), "session_id": "debian-smoke", "turn_id": "1"}
+    for lines, stage, expected in (
+        (82, "UserPromptSubmit", "PREPARED:"),
+        (83, "Stop", "CFQ001"),
+        (81, "Stop", "PASS:"),
+    ):
+        source.write_text("def existing_debt():\n" + "    value = 1\n" * lines + "    return value\n")
+        pre = stage == "UserPromptSubmit"
+        executable = "/usr/bin/codex-harness-" + ("pre" if pre else "post") + "-tool"
+        result = subprocess.run([executable], input=json.dumps({**event, "hook_event_name": stage}), env=environment, capture_output=True, text=True)
+        assert result.returncode == 0 and expected in result.stdout, result.stdout + result.stderr
+        json.loads(result.stdout)
+    print("Installed CLI, resources, explicit/idempotent hooks, doctor and debt regression: PASS")
+PY

@@ -1,5 +1,6 @@
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from ..analyzers.schema import SourceDocument
@@ -18,6 +19,14 @@ class SnapshotStore:
                 "tool_use_id": snapshot.tool_use_id,
                 "cwd": str(snapshot.cwd),
                 "files": snapshot.files,
+                **(
+                    {
+                        "schema_version": 2,
+                        "findings": [asdict(item) for item in snapshot.findings],
+                    }
+                    if snapshot.findings is not None
+                    else {}
+                ),
             }
         )
 
@@ -46,7 +55,12 @@ class SnapshotStore:
         }
         if not changed:
             return False
-        self.write(path, Snapshot(snapshot.cwd, changed, snapshot.tool_use_id))
+        findings = (
+            None
+            if snapshot.findings is None
+            else tuple(item for item in snapshot.findings if item.path in changed)
+        )
+        self.write(path, replace(snapshot, files=changed, findings=findings))
         return True
 
     def documents_after(self, snapshot: Snapshot) -> tuple[SourceDocument, ...]:

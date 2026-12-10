@@ -1,0 +1,557 @@
+{
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "node": "v26.13.1",
+  "python": "3.14.4",
+  "previous_summary": {
+    "small": {
+      "UserPromptSubmit": {
+        "median": 8.484,
+        "min": 8.458,
+        "max": 8.661
+      },
+      "PreToolUse": {
+        "median": 3.4,
+        "min": 3.194,
+        "max": 3.481
+      },
+      "PostToolUse": {
+        "median": 3.422,
+        "min": 3.343,
+        "max": 3.556
+      },
+      "Stop": {
+        "median": 8.846,
+        "min": 8.326,
+        "max": 9.268
+      }
+    },
+    "medium": {
+      "UserPromptSubmit": {
+        "median": 15.057,
+        "min": 14.904,
+        "max": 18.189
+      },
+      "PreToolUse": {
+        "median": 3.959,
+        "min": 3.786,
+        "max": 4.25
+      },
+      "PostToolUse": {
+        "median": 4.018,
+        "min": 3.901,
+        "max": 4.055
+      },
+      "Stop": {
+        "median": 17.806,
+        "min": 14.617,
+        "max": 18.278
+      }
+    },
+    "nuxt-project": {
+      "UserPromptSubmit": {
+        "median": 17.062,
+        "min": 16.637,
+        "max": 18.911
+      },
+      "PreToolUse": {
+        "median": 2.661,
+        "min": 2.626,
+        "max": 3.408
+      },
+      "PostToolUse": {
+        "median": 2.654,
+        "min": 2.647,
+        "max": 3.408
+      },
+      "Stop": {
+        "median": 15.648,
+        "min": 15.406,
+        "max": 20.424
+      }
+    }
+  },
+  "summary": {
+    "small": {
+      "UserPromptSubmit": {
+        "median": 7.916,
+        "min": 7.763,
+        "max": 8.551
+      },
+      "PreToolUse": {
+        "median": 3.191,
+        "min": 3.181,
+        "max": 3.476
+      },
+      "PostToolUse": {
+        "median": 3.394,
+        "min": 3.272,
+        "max": 3.478
+      },
+      "Stop": {
+        "median": 8.18,
+        "min": 7.756,
+        "max": 8.248
+      }
+    },
+    "medium": {
+      "UserPromptSubmit": {
+        "median": 14.397,
+        "min": 13.807,
+        "max": 15.04
+      },
+      "PreToolUse": {
+        "median": 3.264,
+        "min": 3.239,
+        "max": 3.52
+      },
+      "PostToolUse": {
+        "median": 3.454,
+        "min": 3.225,
+        "max": 3.529
+      },
+      "Stop": {
+        "median": 13.647,
+        "min": 13.625,
+        "max": 14.362
+      }
+    },
+    "nuxt-project": {
+      "UserPromptSubmit": {
+        "median": 16.66,
+        "min": 16.453,
+        "max": 18.128
+      },
+      "PreToolUse": {
+        "median": 2.879,
+        "min": 2.82,
+        "max": 3.112
+      },
+      "PostToolUse": {
+        "median": 2.924,
+        "min": 2.813,
+        "max": 3.003
+      },
+      "Stop": {
+        "median": 17.341,
+        "min": 16.991,
+        "max": 17.598
+      }
+    }
+  },
+  "rows": [
+    {
+      "fixture": "small",
+      "run": 1,
+      "event": "UserPromptSubmit",
+      "seconds": 8.551,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 1,
+      "event": "PreToolUse",
+      "seconds": 3.476,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 1,
+      "event": "PostToolUse",
+      "seconds": 3.394,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 1,
+      "event": "Stop",
+      "seconds": 8.18,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 2,
+      "event": "UserPromptSubmit",
+      "seconds": 7.916,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 2,
+      "event": "PreToolUse",
+      "seconds": 3.191,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 2,
+      "event": "PostToolUse",
+      "seconds": 3.272,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 2,
+      "event": "Stop",
+      "seconds": 7.756,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 3,
+      "event": "UserPromptSubmit",
+      "seconds": 7.763,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 3,
+      "event": "PreToolUse",
+      "seconds": 3.181,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 3,
+      "event": "PostToolUse",
+      "seconds": 3.478,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "small",
+      "run": 3,
+      "event": "Stop",
+      "seconds": 8.248,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 1,
+      "event": "UserPromptSubmit",
+      "seconds": 15.04,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 1,
+      "event": "PreToolUse",
+      "seconds": 3.264,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 1,
+      "event": "PostToolUse",
+      "seconds": 3.529,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 1,
+      "event": "Stop",
+      "seconds": 14.362,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 2,
+      "event": "UserPromptSubmit",
+      "seconds": 13.807,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 2,
+      "event": "PreToolUse",
+      "seconds": 3.239,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 2,
+      "event": "PostToolUse",
+      "seconds": 3.225,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 2,
+      "event": "Stop",
+      "seconds": 13.625,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 3,
+      "event": "UserPromptSubmit",
+      "seconds": 14.397,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 3,
+      "event": "PreToolUse",
+      "seconds": 3.52,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 3,
+      "event": "PostToolUse",
+      "seconds": 3.454,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "medium",
+      "run": 3,
+      "event": "Stop",
+      "seconds": 13.647,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 1,
+      "event": "UserPromptSubmit",
+      "seconds": 18.128,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 1,
+      "event": "PreToolUse",
+      "seconds": 2.82,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 1,
+      "event": "PostToolUse",
+      "seconds": 2.924,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 1,
+      "event": "Stop",
+      "seconds": 17.341,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 2,
+      "event": "UserPromptSubmit",
+      "seconds": 16.66,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 2,
+      "event": "PreToolUse",
+      "seconds": 2.879,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 2,
+      "event": "PostToolUse",
+      "seconds": 2.813,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 2,
+      "event": "Stop",
+      "seconds": 16.991,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 3,
+      "event": "UserPromptSubmit",
+      "seconds": 16.453,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PREPARED: Immutable request baseline captured"
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 3,
+      "event": "PreToolUse",
+      "seconds": 3.112,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "additionalContext": "PREPARED: Baseline captured; verification pending"
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 3,
+      "event": "PostToolUse",
+      "seconds": 3.003,
+      "exit": 0,
+      "response": {
+        "hookSpecificOutput": {
+          "hookEventName": "PostToolUse",
+          "additionalContext": "PASS: Before/after comparison completed without regressions"
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-project",
+      "run": 3,
+      "event": "Stop",
+      "seconds": 17.598,
+      "exit": 0,
+      "response": {
+        "systemMessage": "PASS: Project has no regressions against the request baseline"
+      }
+    }
+  ]
+}

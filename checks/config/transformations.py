@@ -1,7 +1,27 @@
 from copy import deepcopy
+from dataclasses import replace
 
 from .errors import ConfigurationError
 from .parsing import expect_table, positive_integer, reject_unknown
+from .schema import QualityConfig
+
+
+def project_settings(settings: QualityConfig) -> QualityConfig:
+    if settings.project is None:
+        return settings
+    tools = {
+        name: replace(
+            tool,
+            timeout_seconds=settings.project.project_timeout,
+            options=(
+                {**tool.options, "stage": "project"}
+                if "stage" in tool.options
+                else tool.options
+            ),
+        )
+        for name, tool in settings.tools.items()
+    }
+    return replace(settings, tools=tools)
 
 
 def merge(defaults: dict, overrides: dict) -> dict:

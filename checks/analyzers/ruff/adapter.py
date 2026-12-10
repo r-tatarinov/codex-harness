@@ -1,15 +1,20 @@
 import ast
+from pathlib import Path
 
 from ...config.schema import ToolConfig
 from ...symbols import build_symbol_index
+from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
 from .configuration import METRIC_CODES, build_metric_options, build_regular_options
 from .normalization import collapse_nesting, find_symbol, ordinary_finding, to_finding
-from .runner import run_check
+from .runner import command, run_check
 
 
-class RuffAdapter:
+class RuffAdapter(PythonAnalyzer):
     name = "ruff"
+
+    def available(self, root: Path) -> bool:
+        return bool(command())
 
     def analyze(
         self,

@@ -1,5 +1,27 @@
+from ..checks.analyzers.schema import ToolFinding
 from .schema import AttemptState, HookResult, HookStatus, OperationRecord
 from .validation import identifier
+
+
+def request_findings(state: dict, policy: str, maximum: int) -> list[ToolFinding]:
+    if type(state.get("schema_version")) is not int or state["schema_version"] != 1:
+        raise ValueError("Invalid request baseline version")
+    if state.get("policy") != policy or state.get("status") != "prepared":
+        raise ValueError("Request baseline policy mismatch or interrupted capture")
+    if (
+        not isinstance(state.get("findings"), list)
+        or type(state.get("continuations")) is not int
+        or not 0 <= state["continuations"] <= maximum
+    ):
+        raise ValueError("Invalid request baseline")
+    fingerprint = state.get("last_failed_input")
+    if fingerprint is not None and (
+        not isinstance(fingerprint, str)
+        or len(fingerprint) != 64
+        or any(character not in "0123456789abcdef" for character in fingerprint)
+    ):
+        raise ValueError("Invalid request input fingerprint")
+    return [ToolFinding(**item) for item in state["findings"]]
 
 
 def parse_operation(raw: object, scope: str) -> OperationRecord:

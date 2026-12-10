@@ -6,16 +6,19 @@ import sys
 def main() -> int:
     runner = None
     event = None
+    event_name = "PostToolUse"
     try:
         event = json.load(sys.stdin)
+        if isinstance(event, dict) and event.get("hook_event_name") == "Stop":
+            event_name = "Stop"
         runtime = importlib.import_module("codex_harness.hooks.runtime")
         presentation = importlib.import_module("codex_harness.hooks.presentation")
         runner = runtime.HookRuntime()
-        result = runner.execute(event, "PostToolUse")
-        output = json.dumps(presentation.result_response("PostToolUse", result))
+        result = runner.execute(event, event_name)
+        output = json.dumps(presentation.result_response(event_name, result))
     except (Exception, SystemExit) as exc:
         persistence = ""
-        if runner is not None:
+        if runner is not None and event_name == "PostToolUse":
             try:
                 runner.record_error(event, "PostToolUse")
             except (Exception, SystemExit):
@@ -31,6 +34,10 @@ def main() -> int:
                 },
             }
         )
+        if event_name == "Stop":
+            output = json.dumps(
+                {"continue": False, "stopReason": reason, "systemMessage": reason}
+            )
     try:
         print(output, flush=True)
     except (OSError, ValueError, UnicodeError):

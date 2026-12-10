@@ -1,10 +1,11 @@
 from ...config.schema import ToolConfig
+from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
 from .parsing import parse_output
 from .runner import run_check
 
 
-class PylintAdapter:
+class PylintAdapter(PythonAnalyzer):
     name = "pylint"
 
     def analyze(

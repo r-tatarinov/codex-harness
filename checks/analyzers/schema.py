@@ -38,9 +38,23 @@ class ToolFinding:
         return self.path, self.tool, self.code, self.symbol
 
     def __post_init__(self) -> None:
-        if self.line < 1 or self.column < 1:
+        if any(
+            not isinstance(value, str) or not value
+            for value in (self.tool, self.code, self.message, self.path)
+        ):
+            raise ValueError("finding identity fields must be non-empty strings")
+        if self.comparison not in {"occurrence", "metric"}:
+            raise ValueError("unknown finding comparison kind")
+        if any(
+            type(value) is not int or value < 1 for value in (self.line, self.column)
+        ):
             raise ValueError("finding locations must be positive")
         if self.comparison == "metric" and (
-            self.symbol is None or self.value is None or self.limit is None
+            not isinstance(self.symbol, str)
+            or not self.symbol
+            or any(
+                type(value) is not int or value < 0
+                for value in (self.value, self.limit)
+            )
         ):
             raise ValueError("metric findings require symbol, value, and limit")

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Protocol
 
 from ..config.schema import ToolConfig
@@ -6,6 +7,11 @@ from .schema import SourceDocument, ToolFinding
 
 class AnalyzerAdapter(Protocol):
     name: str
+    suffixes: frozenset[str]
+    project_only: bool
+    project_priority: int
+
+    def available(self, root: Path) -> bool: ...
 
     def analyze(
         self,

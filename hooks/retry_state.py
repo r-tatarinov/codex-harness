@@ -1,4 +1,3 @@
-import fcntl
 import hashlib
 import json
 from collections.abc import Iterator, Mapping
@@ -6,6 +5,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
+from ..checks.locking import FileLock
 from ..checks.storage import AtomicFile
 from .parsing import parse_attempts
 from .schema import AttemptState
@@ -25,12 +25,8 @@ class RetryScope:
     @contextmanager
     def locked(self) -> Iterator[None]:
         self.path.mkdir(parents=True, exist_ok=True)
-        with (self.path / "scope.lock").open("a", encoding="utf-8") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+        with FileLock(self.path / "scope.lock").held():
+            yield
 
     def load(self) -> AttemptState:
         try:

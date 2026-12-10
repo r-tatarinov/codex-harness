@@ -1,3 +1,5 @@
+import importlib.util
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -5,7 +7,12 @@ from pathlib import Path
 from .parsing import parse_output
 from .schema import RuffFinding
 
-RUFF_COMMAND = (sys.executable, "-m", "ruff")
+
+def command() -> tuple[str, ...]:
+    if importlib.util.find_spec("ruff") is not None:
+        return (sys.executable, "-m", "ruff")
+    executable = shutil.which("ruff")
+    return (executable,) if executable else ()
 
 
 def run_check(
@@ -16,9 +23,12 @@ def run_check(
     cwd: Path | None = None,
 ) -> list[RuffFinding]:
     path = path.resolve()
+    executable = command()
+    if not executable:
+        raise FileNotFoundError("Ruff Python module or executable is required")
     result = subprocess.run(
         [
-            *RUFF_COMMAND,
+            *executable,
             "check",
             *options,
             "--output-format",
