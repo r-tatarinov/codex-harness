@@ -31,7 +31,7 @@ The **`codex-harness init` installer** detects the project stack, preselects ana
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
-The source version is **0.2.0**. Published versions are listed on [PyPI](https://pypi.org/project/codex-harness/) and [GitHub Releases](https://github.com/r-tatarinov/codex-harness/releases).
+The source version is **0.2.1**. Published versions are listed on [PyPI](https://pypi.org/project/codex-harness/) and [GitHub Releases](https://github.com/r-tatarinov/codex-harness/releases).
 
 ## Quick start
 
@@ -40,14 +40,16 @@ Python 3.12+ is required to run Codex Harness itself, regardless of the project'
 Install Codex Harness:
 
 ```sh
-python -m pip install --upgrade "codex-harness[init]>=0.2.0"
+python -m pip install --upgrade "codex-harness[init]>=0.2.1"
 codex-harness init --cwd /path/to/project
 codex-harness doctor --cwd /path/to/project
 ```
 
-These commands require version 0.2.0 or later in your package index. To use this checkout before that version is available, install it with `python -m pip install ".[init]"` from the repository root, then run the same init and doctor commands.
+These commands require version 0.2.1 or later in your package index. To use this checkout before that version is available, install it with `python -m pip install ".[init]"` from the repository root, then run the same init and doctor commands.
 
 The `[init]` extra adds Questionary and Rich for the interactive wizard. The installer lets you review detected languages, selected analyzers and the profile; **Strict** is preselected for a new project. It shows the proposed configuration and hook changes before asking to apply and approve them. Re-running init preserves existing choices and unrelated hooks without duplicating Harness handlers.
+
+The main menu keeps your choices while you edit languages, analyzers and the profile. In selection lists, use Up/Down to move, Space to toggle and Enter to save the selection and return to the menu. Ctrl+C cancels edits in the current section. Only **Preview and apply changes** writes configuration after confirmation; `--yes` skips that confirmation. After applying, the menu remains open until you choose **Exit**.
 
 After setup, restart Codex, review the hooks and confirm their activation with `/hooks`. An initialized project needs all four events: `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. Doctor can report unconfirmed client trust as `UNKNOWN`; a successful local check does not establish that Codex is delivering events.
 
@@ -167,7 +169,7 @@ codex-harness doctor --cwd /path/to/project --json
 Install the updated package into the same Python environment:
 
 ```sh
-python -m pip install --upgrade "codex-harness[init]>=0.2.0"
+python -m pip install --upgrade "codex-harness[init]>=0.2.1"
 codex-harness doctor --cwd /path/to/project
 ```
 

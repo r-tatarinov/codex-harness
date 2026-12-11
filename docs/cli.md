@@ -1,6 +1,6 @@
 # CLI and installation
 
-Install with Python 3.12 or later. The installer and frontend integrations require Harness 0.2.0 or later: use `python -m pip install "codex-harness[init]>=0.2.0"` when available in your package index, or `python -m pip install ".[init]"` from this repository. The `[init]` extra adds Questionary and Rich for the optional interactive wizard. Omit the extra for non-interactive use; no Node runtime or frontend dependency is bundled.
+Install with Python 3.12 or later. The installer and frontend integrations require Harness 0.2.0 or later: use `python -m pip install "codex-harness[init]>=0.2.1"` for the menu-based installer, or `python -m pip install ".[init]"` from this repository. The `[init]` extra adds Questionary and Rich for the optional interactive wizard. Omit the extra for non-interactive use; no Node runtime or frontend dependency is bundled.
 
 ## Initialize
 
@@ -13,6 +13,10 @@ codex-harness init --cwd /path/to/project --non-interactive --yes \
 ```
 
 The wizard detects the stack, preselects languages/analyzers, selects the profile and displays the exact configuration/hook changes before applying them. Optional interactive dependencies are unnecessary for non-interactive use. Existing project choices are retained unless explicitly overridden. Re-running init does not duplicate handlers or replace unrelated hooks. Conflicting duplicate Harness handlers, another installation path, insufficient existing timeouts or asynchronous gates require an explicit configuration correction. Changed files receive `.bak` backups.
+
+Interactive setup uses a main menu. Up/Down moves through choices, Space toggles a checkbox, and Enter keeps the selection in the current draft and returns to the menu. Ctrl+C inside a section discards that section's edits; other draft choices remain. Exit from the main menu asks before discarding unapplied edits. Preview offers a return to the menu or explicit application; `--yes` skips the application confirmation. Successful application returns to the menu, and applying the same settings again in that session does not repeat installation or Nuxt preparation.
+
+For new projects, changing languages updates suggested analyzers until you edit the analyzer selection yourself. Existing configurations and explicit `--analyzers` values are preserved. **Select defaults for chosen languages** deliberately replaces the selection and re-enables automatic suggestions. Invalid selections can be corrected without restarting; custom rule overrides are never silently removed when changing profiles. Changes remain in memory until application. An application failure may leave configuration files or dependencies changed, as reported by the installer; correct the issue and retry or run doctor.
 
 Use `--install-deps` only when you intend to install missing project development dependencies. `--package-manager npm|pnpm|yarn` overrides packageManager/lockfile detection. Multiple conflicting lockfiles require an explicit choice. Node and the package manager must already be installed; Harness never installs either. Existing dependencies are retained. Dependencies/configuration are validated before policy approval; if validation fails, the previewed files remain available for correction but the policy is not approved.
 

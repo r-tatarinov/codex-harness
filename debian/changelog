@@ -1,6 +1,13 @@
+codex-harness (0.2.1-1) UNRELEASED; urgency=medium
+
+  * Fix interactive setup navigation and preserve choices between sections.
+  * Refresh suggested analyzers when project languages change.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Fri, 11 Dec 2026 16:10:04 +0300
+
 codex-harness (0.2.0-1) unstable; urgency=medium
 
-  * Initial Debian packaging with explicit hook registration.
+  * Initial Debian packaging with explicit hook registration. (Closes: #1157008)
   * Support system Ruff and Debian Python script locations.
 
  -- Roman Tatarinov <r.tatarinov@hotmail.com>  Thu, 10 Dec 2026 12:00:00 +0300
