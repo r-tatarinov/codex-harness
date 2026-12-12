@@ -1,62 +1,61 @@
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
 
 from ...config.schema import ToolConfig
 from ..schema import SourceDocument
+from .configuration import NEGATIVE_FLAGS
 
 
 def run_check(document: SourceDocument, config: ToolConfig) -> str:
-    path = document.path.resolve()
-    temporary: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", suffix=path.suffix, delete=False
-        ) as file:
-            temporary = Path(file.name)
-            file.write(document.source)
-        command = [
-            sys.executable,
-            "-m",
-            "mypy",
-            "--output=json",
-            "--show-error-codes",
-            "--no-error-summary",
-            "--no-pretty",
-            "--no-color-output",
-            "--no-incremental",
-        ]
-        if not config.use_project_config:
-            command.append("--config-file=")
-        for key in ("enable_error_code", "disable_error_code"):
-            values = config.rules.get(key, ())
-            if values:
-                command.extend((f"--{key.replace('_', '-')}", ",".join(values)))
-        for name, value in config.options.items():
-            flag = f"--{name.replace('_', '-')}"
-            if isinstance(value, bool):
-                command.append(flag if value else f"--no-{name.replace('_', '-')}")
-            else:
-                command.extend((flag, str(value)))
-        command.extend(("--shadow-file", str(path), str(temporary), str(path)))
+    path = str(document.path)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", suffix=document.path.suffix, delete_on_close=False
+    ) as shadow:
+        shadow.write(document.source)
+        shadow.close()
         result = subprocess.run(
-            command,
+            [*_command(config), "--shadow-file", path, shadow.name, path],
             text=True,
             capture_output=True,
             cwd=document.working_directory,
             check=False,
             timeout=config.timeout_seconds,
         )
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    error = result.stderr.strip()
     if result.returncode not in (0, 1):
         raise RuntimeError(
-            result.stderr.strip()
+            error
             or result.stdout.strip()
             or f"MyPy failed with exit code {result.returncode}"
         )
-    if result.stderr.strip():
-        raise RuntimeError(f"MyPy returned unexpected stderr: {result.stderr.strip()}")
+    if error:
+        raise RuntimeError(f"MyPy returned unexpected stderr: {error}")
+    if result.returncode and not result.stdout.strip():
+        raise RuntimeError("MyPy failed without diagnostics")
     return result.stdout
+
+
+def _command(config: ToolConfig) -> list[str]:
+    command = [
+        sys.executable,
+        "-m",
+        "mypy",
+        "--output=json",
+        "--show-error-codes",
+        "--no-error-summary",
+        "--no-pretty",
+        "--no-color-output",
+        "--no-incremental",
+    ]
+    if not config.use_project_config:
+        command.append("--config-file=")
+    for key, codes in config.rules.items():
+        command.extend(f"--{key.replace('_', '-')}={code}" for code in codes)
+    for name, value in config.options.items():
+        flag = f"--{name.replace('_', '-')}"
+        if value is not False:
+            command.append(flag if value is True else f"{flag}={value}")
+        elif name in NEGATIVE_FLAGS:
+            command.append(NEGATIVE_FLAGS[name])
+    return command

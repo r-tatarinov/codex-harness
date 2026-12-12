@@ -30,6 +30,11 @@ class OperationRecord:
     completed: bool
     files: dict[str, str | None]
 
+    def confirmed_result(self, files: dict[str, str | None]) -> HookResult:
+        if self.files != files:
+            raise ValueError("Recorded operation does not match current files")
+        return self.result
+
 
 @dataclass(frozen=True)
 class AttemptState:

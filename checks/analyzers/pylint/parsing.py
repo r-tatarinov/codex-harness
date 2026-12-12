@@ -12,18 +12,17 @@ def parse_output(output: str, path: str) -> list[ToolFinding]:
         raise RuntimeError("Pylint returned invalid JSON2 output") from exc
     if not isinstance(diagnostics, list):
         raise TypeError("Pylint diagnostics must be an array")
-    findings: list[ToolFinding] = []
-    for diagnostic in diagnostics:
-        try:
-            code = diagnostic["messageId"]
-            message = diagnostic["message"]
-            line = diagnostic["line"]
-            column = diagnostic["column"] + 1
-        except (KeyError, TypeError) as exc:
-            raise RuntimeError("Pylint returned a malformed diagnostic") from exc
-        if not isinstance(code, str) or not isinstance(message, str):
-            raise TypeError("Pylint diagnostic text must be strings")
-        if code == "W0012" and diagnostic.get("module") == "Command line":
-            raise ConfigurationError(f"tools.pylint.rules: {message}")
-        findings.append(ToolFinding("pylint", code, message, path, line, column))
-    return findings
+    return [_diagnostic(item, path) for item in diagnostics]
+
+
+def _diagnostic(diagnostic: dict, path: str) -> ToolFinding:
+    try:
+        code = diagnostic["messageId"]
+        message = diagnostic["message"]
+        line = diagnostic["line"]
+        column = diagnostic["column"] + 1
+    except (KeyError, TypeError) as exc:
+        raise RuntimeError("Pylint returned a malformed diagnostic") from exc
+    if code == "W0012" and diagnostic.get("module") == "Command line":
+        raise ConfigurationError(f"tools.pylint.rules: {message}")
+    return ToolFinding("pylint", code, message, path, line, column)

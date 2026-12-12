@@ -1,6 +1,7 @@
 import sys
 from pathlib import Path
 
+from ..schema import SourceDocument
 from .runner import run_check
 from .schema import RuffFinding
 
@@ -17,7 +18,8 @@ def main() -> int:
     findings: list[RuffFinding] = []
     for path in map(Path, sys.argv[1:]):
         if path.suffix == ".py" and path.is_file():
-            findings.extend(run_check(path.read_text(encoding="utf-8"), path))
+            document = SourceDocument(path, path.read_text(encoding="utf-8"))
+            findings.extend(run_check(document))
     if not findings:
         return 0
     print(format_findings(findings))

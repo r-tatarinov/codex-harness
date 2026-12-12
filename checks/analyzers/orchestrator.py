@@ -20,21 +20,30 @@ class AnalyzerOrchestrator:
         self.input_suffixes = frozenset(
             suffix for adapter in registered.values() for suffix in adapter.suffixes
         )
-        self._analyzers = tuple(
+        enabled = [
             (registered[tool.name], tool)
             for tool in settings.enabled_tools
             if project or not registered[tool.name].project_only
-        )
+        ]
+        if project:
+            enabled.sort(key=lambda item: item[0].project_priority)
+        self._analyzers = tuple(enabled)
         self._project = project
         self._verify = verify
         self._selection = ProjectFiles(settings.project) if settings.project else None
-        if project:
-            self._analyzers = tuple(
-                sorted(self._analyzers, key=lambda item: item[0].project_priority)
-            )
+
+    def analyze_files(
+        self, paths: Iterable[Path], *, cwd: Path | None = None
+    ) -> list[ToolFinding]:
+        directory = cwd or Path.cwd()
+        documents = tuple(
+            SourceDocument(path, path.read_text(encoding="utf-8"), directory)
+            for path in map(Path.resolve, paths)
+            if self.applicable(path) and path.is_file()
+        )
+        return self.analyze_documents(documents)
 
     def applicable(self, path: Path) -> bool:
-        path = path.resolve()
         if self._selection is not None and self._selection.excluded(path):
             return False
         return any(path.suffix in adapter.suffixes for adapter, _ in self._analyzers)
@@ -46,28 +55,14 @@ class AnalyzerOrchestrator:
             return []
         if self._verify is not None:
             self._verify()
-        findings = [
-            finding
-            for adapter, config in self._analyzers
-            for finding in adapter.analyze(
-                tuple(
-                    document
-                    for document in documents
-                    if document.path.suffix in adapter.suffixes
-                ),
-                config,
-                baseline=baseline,
+        findings: list[ToolFinding] = []
+        for adapter, config in self._analyzers:
+            selected = tuple(
+                document
+                for document in documents
+                if document.path.suffix in adapter.suffixes
             )
-        ]
+            findings.extend(adapter.analyze(selected, config, baseline=baseline))
         if self._verify is not None:
             self._verify()
         return findings
-
-    def analyze_files(self, paths: Iterable[Path]) -> list[ToolFinding]:
-        cwd = Path.cwd()
-        documents = tuple(
-            SourceDocument(path.resolve(), path.read_text(encoding="utf-8"), cwd)
-            for path in paths
-            if self.applicable(path) and path.is_file()
-        )
-        return self.analyze_documents(documents)

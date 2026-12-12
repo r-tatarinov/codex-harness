@@ -1,18 +1,10 @@
-from ...config.schema import ToolConfig
+from ...config.parsing import positive_integer
 from ..config_schema import ToolConfigSpec
-from ..option_validation import validate_types
+from .plugin_policy import Flake8PluginPolicy
 
 SPEC = ToolConfigSpec(
     rule_keys=frozenset({"select", "ignore"}),
     limit_keys=frozenset({"CFQ001"}),
-    option_keys=frozenset({"max_line_length", "max_complexity"}),
-    plugin_support=True,
+    options={"max_line_length": positive_integer, "max_complexity": positive_integer},
+    plugin_policy=Flake8PluginPolicy(),
 )
-
-
-def validate_configuration(config: ToolConfig) -> None:
-    validate_types(
-        config.options,
-        path="tools.flake8.options",
-        positive={"max_line_length", "max_complexity"},
-    )

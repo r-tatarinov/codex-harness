@@ -16,11 +16,10 @@ class BlackAdapter(PythonAnalyzer):
     ) -> list[ToolFinding]:
         return [
             ToolFinding(
-                "black",
+                self.name,
                 "BLACK_FORMAT",
                 "File would be reformatted",
-                str(document.path.resolve()),
-                1,
+                str(document.path),
                 1,
             )
             for document in documents

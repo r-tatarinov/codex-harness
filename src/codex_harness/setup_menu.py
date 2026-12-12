@@ -1,8 +1,10 @@
 import importlib
+from collections.abc import Callable
 from dataclasses import replace
 
-from .checks.projects.parsing import selected_analyzers, validate_project
-from .checks.projects.schema import ProjectSettings
+from .checks.projects.parsing import validate_project
+from .checks.projects.schema import PYTHON_ANALYZERS, ProjectSettings
+from .installation_schema import InstallationOptions, InstallationPlan
 from .project_setup import ProjectSetup
 
 
@@ -11,9 +13,9 @@ class SetupMenu:
         self,
         setup: ProjectSetup,
         settings: ProjectSettings,
+        options: InstallationOptions,
         *,
         automatic_analyzers: bool,
-        install_dependencies: bool,
         confirmed: bool,
     ) -> None:
         self._setup = setup
@@ -21,36 +23,25 @@ class SetupMenu:
         self._saved = settings
         self._last_applied: ProjectSettings | None = None
         self._automatic_analyzers = automatic_analyzers
-        self._install_dependencies = install_dependencies
+        self._options = options
         self._confirmed = confirmed
         self._questionary = importlib.import_module("questionary")
         self._console = importlib.import_module("rich.console").Console()
 
-    def select(self) -> tuple[ProjectSettings, dict[str, str]] | None:
-        while True:
+    def select(self) -> InstallationPlan | None:
+        plan = None
+        while plan is None:
             action = self._action()
-            if action in (None, "exit"):
-                if (
-                    self._settings == self._saved
-                    or self._questionary.confirm(
-                        "Discard unapplied changes and exit?", default=False
-                    ).ask()
-                ):
-                    return None
-            elif action == "languages":
-                self._languages()
-            elif action == "analyzers":
-                self._analyzers()
-            elif action == "profile":
-                self._profile()
-            elif action == "apply":
-                changes = self._preview()
-                if changes is not None:
-                    return self._settings, changes
+            if callable(action):
+                plan = action()
+            elif self._can_exit():
+                return None
+        return plan
 
     def applied(self) -> None:
         self._saved = self._settings
         self._last_applied = self._settings
+        self._options = replace(self._options, instructions="keep")
         self._console.print("Changes applied and policy approved.")
 
     def failed(self, reason: str) -> None:
@@ -62,52 +53,47 @@ class SetupMenu:
             "Correct the problem and apply again, or run doctor."
         )
 
-    def _action(self) -> str | None:
-        self._console.print(f"Project: {self._settings.root}", markup=False)
+    def _action(self) -> Callable[[], InstallationPlan | None] | str | None:
+        shared = self._options.global_scope
+        if shared:
+            self._console.print(
+                "Global settings · stack detected in each trusted Codex project"
+            )
+        else:
+            self._console.print(f"Project: {self._settings.root}", markup=False)
+        choice = self._questionary.Choice
+        languages = ", ".join(self._settings.languages) or "none"
+        analyzers = ", ".join(self._settings.analyzers) or "none"
         choices = [
-            (
-                f"Languages and frameworks: {', '.join(self._settings.languages) or 'none'}",
-                "languages",
-            ),
-            (
-                f"Analyzers: {', '.join(self._settings.analyzers) or 'none'}",
-                "analyzers",
-            ),
-            (f"Quality profile: {self._settings.profile}", "profile"),
-            ("Preview and apply changes", "apply"),
-            ("Exit", "exit"),
+            choice(f"Analyzers: {analyzers}", self._analyzers),
+            choice(f"Quality profile: {self._settings.profile}", self._profile),
         ]
+        if not shared:
+            choices.insert(
+                0, choice(f"Languages and frameworks: {languages}", self._languages)
+            )
+            choices.append(
+                choice(
+                    f"Project instructions (AGENTS.md): {self._options.instructions}",
+                    self._choose_instructions,
+                )
+            )
         return self._questionary.select(
-            "Project setup",
+            "Global setup" if shared else "Project setup",
             choices=[
-                self._questionary.Choice(label, value) for label, value in choices
+                *choices,
+                choice("Preview and apply changes", self._preview),
+                "Exit",
             ],
             use_jk_keys=False,
         ).ask()
 
-    def _checkbox(
-        self, title: str, choices: dict[str, str], selected: tuple[str, ...]
-    ) -> tuple[str, ...] | None:
-        values = self._questionary.checkbox(
-            title,
-            choices=[
-                self._questionary.Choice(label, name, checked=name in selected)
-                for name, label in choices.items()
-            ],
-            use_jk_keys=False,
-            instruction="(Up/Down: move; Space: toggle; Enter: save selection and "
-            "return to menu; Ctrl+C: return without saving this section)",
+    def _can_exit(self) -> bool:
+        if self._settings == self._saved and self._options.instructions == "keep":
+            return True
+        return self._questionary.confirm(
+            "Discard unapplied changes and exit?", default=False
         ).ask()
-        return None if values is None else tuple(values)
-
-    def _update(self, candidate: ProjectSettings) -> bool:
-        try:
-            validate_project(candidate)
-        except (ValueError, TypeError) as exc:
-            self._console.print(str(exc), markup=False)
-            return False
-        self._settings = candidate
-        return True
 
     def _languages(self) -> None:
         values = self._checkbox(
@@ -118,11 +104,14 @@ class SetupMenu:
             },
             self._settings.languages,
         )
-        if values is not None:
-            analyzers = self._settings.analyzers
-            if self._automatic_analyzers:
-                analyzers = selected_analyzers(values)
-            self._update(replace(self._settings, languages=values, analyzers=analyzers))
+        if values is None:
+            return
+        analyzers = (
+            self._setup.recommended(values)
+            if self._automatic_analyzers
+            else self._settings.analyzers
+        )
+        self._update(replace(self._settings, languages=values, analyzers=analyzers))
 
     def _analyzers(self) -> None:
         action = self._questionary.select(
@@ -135,21 +124,16 @@ class SetupMenu:
             use_jk_keys=False,
         ).ask()
         if action == "Select defaults for chosen languages":
-            self._update(
-                replace(
-                    self._settings,
-                    analyzers=selected_analyzers(self._settings.languages),
-                )
+            defaults = self._setup.recommended(
+                self._settings.languages, global_scope=self._options.global_scope
             )
+            self._update(replace(self._settings, analyzers=defaults))
             self._automatic_analyzers = True
         elif action == "Choose analyzers":
             self._choose_analyzers()
 
     def _choose_analyzers(self) -> None:
-        choices = {
-            name: f"{name} (Python)"
-            for name in ("ruff", "flake8", "pylint", "black", "mypy")
-        }
+        choices = {name: f"{name} (Python)" for name in PYTHON_ANALYZERS}
         choices.update(
             {
                 "eslint": "eslint (JavaScript / TypeScript / Vue)",
@@ -178,31 +162,68 @@ class SetupMenu:
         if value is not None:
             self._update(replace(self._settings, profile=value))
 
-    def _preview(self) -> dict[str, str] | None:
-        if self._settings == self._last_applied:
+    def _choose_instructions(self) -> None:
+        choice = self._questionary.Choice
+        action = self._questionary.select(
+            "Project AGENTS.md (your own instructions take priority)",
+            choices=[
+                choice("Keep unchanged", "keep"),
+                choice("Install or update Harness recommendations", "install"),
+                choice("Remove only the Harness block", "remove"),
+            ],
+            default=self._options.instructions,
+            use_jk_keys=False,
+        ).ask()
+        if action is not None:
+            self._options = replace(self._options, instructions=action)
+
+    def _checkbox(
+        self, title: str, choices: dict[str, str], selected: tuple[str, ...]
+    ) -> tuple[str, ...] | None:
+        values = self._questionary.checkbox(
+            title,
+            choices=[
+                self._questionary.Choice(label, name, checked=name in selected)
+                for name, label in choices.items()
+            ],
+            use_jk_keys=False,
+            instruction="(Up/Down: move; Space: toggle; Enter: save selection and "
+            "return to menu; Ctrl+C: return without saving this section)",
+        ).ask()
+        return None if values is None else tuple(values)
+
+    def _update(self, candidate: ProjectSettings) -> bool:
+        try:
+            validate_project(candidate, global_scope=self._options.global_scope)
+        except (ValueError, TypeError) as exc:
+            self._console.print(str(exc), markup=False)
+            return False
+        self._settings = candidate
+        return True
+
+    def _preview(self) -> InstallationPlan | None:
+        if (
+            self._settings == self._last_applied
+            and self._options.instructions == "keep"
+        ):
             self._console.print(
                 "These settings were already applied; nothing to repeat."
             )
             return None
         try:
-            changes = self._setup.preview(self._settings)
+            plan = self._setup.plan(self._settings, self._options)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             self._console.print(str(exc), markup=False)
             return None
-        self._console.print_json(
-            data={
-                "changes": changes,
-                "install_dependencies": self._install_dependencies,
-            }
-        )
-        if (
-            self._confirmed
-            or self._questionary.select(
-                "Apply these changes and approve this policy?",
-                choices=["Return to menu", "Apply"],
-                use_jk_keys=False,
-            ).ask()
-            == "Apply"
-        ):
-            return changes
-        return None
+        self._console.print_json(data=plan.summary)
+        return plan if self._confirm_apply() else None
+
+    def _confirm_apply(self) -> bool:
+        if self._confirmed:
+            return True
+        action = self._questionary.select(
+            "Apply these changes and approve this policy?",
+            choices=["Return to menu", "Apply"],
+            use_jk_keys=False,
+        ).ask()
+        return action == "Apply"

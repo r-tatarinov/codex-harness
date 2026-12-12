@@ -38,7 +38,7 @@ function insideProject(filename, root) {
   );
 }
 
-function readProject(ts, original, root) {
+function readProject(ts, original, { root, tool }) {
   if (!insideProject(ts.sys.realpath(original), root))
     throw new Error("External TypeScript project reference is unsupported");
   const read = ts.readConfigFile(original, ts.sys.readFile);
@@ -60,7 +60,7 @@ function readProject(ts, original, root) {
     undefined,
     original,
     undefined,
-    extra,
+    tool === "tsc" ? undefined : extra,
   );
   if (parsed.errors.length)
     throw new Error(
@@ -116,7 +116,13 @@ function compilerOptions(ts, parsed, context) {
 
 async function overlays(ts, original, directory, request, seen = new Map()) {
   if (seen.has(original)) return seen.get(original);
-  const parsed = readProject(ts, original, request.root);
+  if (!seen.size)
+    await fs.symlink(
+      path.join(request.root, "node_modules"),
+      path.join(directory, "node_modules"),
+      "junction",
+    );
+  const parsed = readProject(ts, original, request);
   const target = path.join(directory, `project-${seen.size}.json`);
   seen.set(original, target);
   const references = [];
@@ -151,7 +157,6 @@ async function overlays(ts, original, directory, request, seen = new Map()) {
 }
 
 async function prepareNuxt(request, local) {
-  if (!request.options.languages.includes("nuxt")) return;
   if (!request.options.prepare_nuxt) return;
   const manifest = local.manifest("nuxt");
   const bin =
@@ -199,7 +204,7 @@ export async function compile(request, local) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "harness-ts-"));
   try {
     const referenceBuild = Boolean(
-      readProject(ts, original, request.root).projectReferences?.length,
+      readProject(ts, original, request).projectReferences?.length,
     );
     const target = await overlays(ts, original, directory, {
       ...request,

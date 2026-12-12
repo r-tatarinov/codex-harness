@@ -1,0 +1,98 @@
+import subprocess
+from pathlib import Path
+
+from litestar import Litestar, Request, Response
+from litestar.datastructures import State
+from litestar.exceptions import HTTPException, ValidationException
+from litestar.plugins.pydantic import PydanticPlugin
+from litestar.static_files import create_static_files_router
+from pydantic import ValidationError
+
+from ..checks.config import CONFIG_PATH, HARNESS_ROOT
+from ..checks.config.loader import ConfigurationLoader
+from ..checks.projects.detection import StackDetector
+from ..checks.projects.policy import ProjectPolicy
+from ..doctor.installation import InstallationInspector
+from ..doctor.service import HarnessDoctor
+from ..hook_registration import HookRegistration
+from .access import BrowserSession
+from .context import ProjectContext
+from .routers.routes import includes_routes
+from .routers.rules.catalog import RuleCatalog
+from .security import LocalRequests
+from .workspace import Workspace
+
+
+def create_app(root: Path, session: BrowserSession, static: Path) -> Litestar:
+    local = LocalRequests(session.host)
+    state = State(
+        {
+            "session": session,
+            "catalog": RuleCatalog(),
+            "workspace": Workspace(root, session.directory, open_project),
+        },
+        deep_copy=False,
+    )
+    return Litestar(
+        route_handlers=[
+            includes_routes(local),
+            create_static_files_router(path="/", directories=[static], html_mode=True),
+        ],
+        state=state,
+        openapi_config=None,
+        logging_config=None,
+        plugins=[PydanticPlugin(validate_strict=True)],
+        request_max_body_size=local.max_body_size,
+        guards=[local.check],
+        before_send=[local.secure_headers],
+        exception_handlers={
+            HTTPException: failure,
+            ValueError: failure,
+            KeyError: failure,
+            TypeError: failure,
+            OSError: failure,
+            RuntimeError: failure,
+            subprocess.SubprocessError: failure,
+        },
+    )
+
+
+def open_project(root: Path) -> ProjectContext:
+    return ProjectContext(
+        ProjectPolicy(root, HARNESS_ROOT),
+        HookRegistration(root, InstallationInspector().scripts()),
+        StackDetector(),
+        ConfigurationLoader(CONFIG_PATH),
+        HarnessDoctor(),
+    )
+
+
+def failure(request: Request, exc: Exception) -> Response[dict[str, str]]:
+    status = 422
+    match exc:
+        case ValidationException():
+            message = validation_message(exc)
+        case HTTPException():
+            message, status = exc.detail, exc.status_code
+        case ValidationError():
+            error = exc.errors()[0]
+            field = ".".join(map(str, error["loc"]))
+            message = f"{field}: {error['msg']}"
+        case KeyError():
+            message = f"Missing configuration field: {exc}"
+        case OSError() | RuntimeError() | subprocess.SubprocessError():
+            message, status = str(exc), 400
+        case _:
+            message = str(exc)
+    return Response(content={"detail": message}, status_code=status)
+
+
+def validation_message(exc: ValidationException) -> str:
+    if not isinstance(exc.extra, list) or not exc.extra:
+        return "Invalid request"
+    problem = exc.extra[0]
+    if not isinstance(problem, dict):
+        return "Invalid request"
+    field = problem.get("key", "request")
+    message = problem.get("message", "Invalid request")
+    return f"{field}: {message}"

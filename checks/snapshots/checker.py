@@ -1,8 +1,10 @@
 from pathlib import Path
 
 from ..analyzers.orchestrator import AnalyzerOrchestrator
-from ..analyzers.schema import SourceDocument, ToolFinding
+from ..analyzers.schema import ToolFinding
 from ..contracts import RegressionPolicy
+from .parsing import snapshot_documents
+from .schema import Snapshot
 from .store import SnapshotStore
 
 
@@ -20,20 +22,19 @@ class SnapshotChecker:
     def applicable(self, path: Path) -> bool:
         return self._orchestrator.applicable(path)
 
-    def check(self, snapshot_path: Path) -> list[ToolFinding]:
-        snapshot = self._snapshots.read(snapshot_path)
-        after_documents = self._snapshots.documents_after(snapshot)
-        surviving_paths = {str(document.path) for document in after_documents}
-
-        before_documents = tuple(
-            SourceDocument(Path(path), state["content"], snapshot.cwd.resolve())
-            for path, state in snapshot.files.items()
-            if path in surviving_paths and state["content"] is not None
+    def check(self, snapshot: Snapshot, current: Snapshot) -> list[ToolFinding] | None:
+        changed = self._snapshots.changed_paths(snapshot, current)
+        if not changed:
+            return None
+        documents = snapshot_documents(current, changed)
+        before = self._baseline(
+            snapshot, {str(document.path) for document in documents}
         )
-        before = (
-            self._orchestrator.analyze_documents(before_documents, baseline=True)
-            if snapshot.findings is None
-            else [item for item in snapshot.findings if item.path in surviving_paths]
-        )
-        after = self._orchestrator.analyze_documents(after_documents)
+        after = self._orchestrator.analyze_documents(documents)
         return self._regression_policy.compare(before, after)
+
+    def _baseline(self, snapshot: Snapshot, surviving: set[str]) -> list[ToolFinding]:
+        if snapshot.findings is not None:
+            return [item for item in snapshot.findings if item.path in surviving]
+        documents = snapshot_documents(snapshot, surviving)
+        return self._orchestrator.analyze_documents(documents, baseline=True)

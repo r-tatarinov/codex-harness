@@ -1,6 +1,6 @@
-# 0.2.0 verification
+# Verification
 
-Observed on Linux x86_64, Python 3.14.4 and user-installed Node 26.13.1. Node 24 was unavailable and was not downloaded. No claim is made for native Windows, WSL or macOS execution. The code includes Windows locking/launcher handling, but those branches still need native verification.
+Use isolated homes and temporary projects. Never point a verification run at a trusted Codex installation or a real project. Keep the operating system, Python, analyzer and Node versions with your results.
 
 ## Development commands
 
@@ -15,7 +15,39 @@ python -m black --check --target-version py312 checks hooks src
 python -m mypy --check-untyped-defs --follow-untyped-imports -p codex_harness
 ```
 
-MyPy checks the installed package, so reinstall with `python -m pip install ".[init]"` after source changes. These commands do not cover the JavaScript modules.
+MyPy checks the installed package. Install `.[init,pwa]` after building the dashboard or use the wheel below.
+
+### Dashboard and distribution
+
+Use a clean checkout and a local Node installation compatible with the lockfile. CI uses Node 24. Build first so Nuxt UI can generate its component types.
+
+```sh
+cd frontend
+npm ci
+npm run build
+npm run lint
+npm run typecheck
+npm run format:check
+cd ..
+python -m pip install build
+python -m build
+```
+
+Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict configuration with SonarJS. Type checking runs both `tsc` and `vue-tsc`. The source distribution contains the frontend sources, lockfile and built assets. The default Python build makes the wheel from that archive. Inspect both for stray `node_modules` or outdated files.
+
+In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
+
+```sh
+wheel=/absolute/path/to/dist/codex_harness-0.3.0-py3-none-any.whl
+python -m pip install "$wheel"
+codex-harness --help
+python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
+python -m pip install "${wheel}[pwa]"
+python -m pip check
+codex-harness init --pwa --no-browser --cwd /path/to/temporary/project
+```
+
+Use the private link in the terminal. Check the preview without applying, change a file externally and confirm that the old plan is rejected. Review again, apply and reload. Check the four hook events, policy digest and doctor results. Stop the process, reload the offline shell and restart `codex-harness ui` on the same port. Verify that only static resources appear in Cache Storage. A Python-only run should also work with Node absent from `PATH`.
 
 ### JavaScript checks
 
@@ -57,11 +89,19 @@ process.exitCode = failed ? 1 : 0;
 JS
 ```
 
-TypeScript and Vue checks apply to projects analyzed by Harness; its own shipped runners are JavaScript. Runtime adapter changes still need the relevant CLI and hook scenarios required by AGENTS.md.
+Runtime adapter changes also need the relevant CLI and hook scenarios in AGENTS.md.
 
 ## Checks performed
 
-After simplifying initialization, the agent repeated source checks, init/doctor scenarios, regression/retry scenarios, wheel checks and hook measurements using the existing environments and upstream tools. Earlier targeted checks of unchanged analyzer failure handling are also recorded below. No repository self-check script, Node development manifest, lockfile, dependency or hook configuration was added. The six Node assets were checked with the packaged Strict configuration directly; this is a separate agent-run check, not automatic coverage by the default Python-only CLI.
+### 0.3.0 installer and PWA
+
+Local Linux checks exercised Litestar session access, project detection and installation previews on Python 3.12 through 3.15. Schema and documentation URLs returned 404. Isolated projects covered Python, JavaScript, TypeScript, Vue, Nuxt and mixed stacks. Nuxt type preparation was checked with both `vue-tsc` and `tsc`. Only `vue-tsc` checks Vue templates.
+
+Installation checks included npm, pnpm and Yarn with `node_modules`, missing packages, conflicting lockfiles, changed policy inputs, failed validation, duplicate submissions and retention of unrelated hooks. Chromium exercised both interface languages, the installer, dashboard, rule changes, mobile layouts, standalone installation, offline reload and reconnection. Client trust must still be inspected in Codex.
+
+### 0.2.0 CLI and analyzers
+
+The following 0.2.0 results and hook timings are the historical reference for the CLI and analyzers. They were recorded on Linux x86_64 with Python 3.14.4 and Node 26.13.1.
 
 - Ruff checks pass for checks, hooks and src. Black `--check --target-version py312` passes for all 104 Python files, invoked one file at a time because sandbox multiprocessing prevented the multi-file invocation from completing.
 - MyPy with `--check-untyped-defs --follow-untyped-imports -p codex_harness` passes (106 analyzed files in the installed environment).
@@ -99,7 +139,7 @@ A sandbox-specific nested-pipe issue initially caused vue-tsc to return a failur
 
 ## Structural review
 
-ProjectSetup now handles settings, preview and atomic configuration writes with injected policy, hook registration and stack detection components. CLI orchestration owns confirmation, optional installation, verification and final approval. Frontend-specific setup functions live with the adapter and share the same probe with doctor; pure argument transformations remain separate. HookRuntime also shares event composition, PostToolUse reuses the already validated baseline file set, and installation reads package.json once. No new class, service layer or analyzer contract was added.
+The 0.2.0 ProjectSetup handles settings, preview and atomic configuration writes with injected policy, hook registration and stack detection components. CLI orchestration owns confirmation, optional installation, verification and final approval. Frontend-specific setup functions live with the adapter and share the same probe with doctor; pure argument transformations remain separate. HookRuntime also shares event composition, PostToolUse reuses the already validated baseline file set, and installation reads package.json once. No new class, service layer or analyzer contract was added.
 
 The agent reviewed these responsibilities separately from numeric lint thresholds. Preview and declined interactive confirmation left project/user-state files unchanged. Repeated init preserved custom settings and unrelated hooks. Python-only init and doctor passed without Node. Missing dependencies and an invalid native ESLint configuration did not create an approval; doctor did not generate missing Nuxt types, while explicitly authorized init did. These are observed scenarios, not a proof of every possible setup combination.
 
@@ -119,13 +159,13 @@ The agent reviewed these responsibilities separately from numeric lint threshold
 
 - Approval is a workflow guard, not a sandbox. Installed analyzer code, executable project configurations and generated dependency/type artifacts remain trusted. Additional imported policy files must be listed in policy_files. A process with access to the user's external approval/state directories can modify them.
 - Reference checking was verified with source imports and Nuxt's generated graph. Package entry points that require prebuilt workspace artifacts still require those artifacts; Harness does not build arbitrary package scripts or rewrite package exports.
-- One explicit root remains the supported scope. External project references and symlinked source trees are rejected. GUI, PWA, Yarn PnP, Stylelint and additional architecture analyzers remain deferred.
+- One explicit root remains the supported scope. External project references and symlinked source trees are rejected. Yarn PnP, Stylelint and additional architecture analyzers remain deferred.
 
 ## Debian packaging
 
 The packaging targets Debian unstable and follows Debian Policy 4.7.4 and the Debian Python Policy. The binary package is architecture-independent; its external analyzers may contain native code. All five commands install in `/usr/bin`, modules and runtime assets in `/usr/lib/python3/dist-packages`, and the existing rule manifests and references under `/usr/share/doc/codex-harness`. A single man page covers the commands through standard manual-page links.
 
-The maintainer is Roman Tatarinov <r.tatarinov@hotmail.com>. `unstable` in the Debian changelog identifies the intended distribution; it does not mean an upload has occurred. The current 0.2.0 source archive is a local snapshot, not an already published upstream release. No ITP number, Debian team affiliation or sponsorship is claimed.
+The Debian package targets CLI use. Build it from a clean source checkout without generated Vite output. The 0.3.0 changelog is marked `UNRELEASED`. The Python wheel is the distribution that supplies the graphical interface.
 
 ### Dependency audit
 
@@ -162,7 +202,7 @@ Autopkgtest installs the local binaries into a separate unstable testbed. Its co
 With dependencies prepared in the isolated environment, verify installation using:
 
 ```sh
-apt install ./python3-flake8-functions_0.1.0-1_all.deb ./codex-harness_0.2.0-1_all.deb
+apt install ./python3-flake8-functions_0.1.0-1_all.deb ./codex-harness_0.3.0-1_all.deb
 codex-harness init --cwd /path/to/test-project --non-interactive --yes
 codex-harness doctor --cwd /path/to/test-project --json
 ```
@@ -173,8 +213,4 @@ Rebuild unchanged sources in independent sbuild environments and compare the res
 
 ### Archive readiness
 
-The name `codex-harness` was not found in Debian or Ubuntu package searches, Debian NEW or the ITP list during this audit; this does not reserve the name. `flake8-functions` must enter Debian before Harness can be installed using official archive dependencies alone. A local successful build with its additional `.deb` does not remove that blocker.
-
-Lintian's initial-upload-without-ITP warning is intentional while filing an ITP is out of scope. Compatibility level 13 is retained for existing Debian/Ubuntu tooling; explicit Priority and Rules-Requires-Root fields document package intent despite pedantic redundancy hints. The man page remains in Debian packaging, and no optional upstream-metadata file or blanket Lintian override is added. Reassess these informational hints during sponsor review.
-
-Before submission, finalize an identifiable public upstream source release and the companion dependency, then arrange the normal ITP/sponsorship process. No package upload, PPA, CI workflow or repository publication is performed by this work. Ubuntu inclusion and compatibility with older Ubuntu releases are separate archive decisions, not consequences of a successful Sid build.
+The [initial ITP](https://bugs.debian.org/1157008) is recorded in `debian/changelog`. Check the current archive status of `python3-flake8-functions` before a clean build. A local build supplied with the plugin does not establish archive availability. Debian sponsorship, archive acceptance and subsequent Ubuntu inclusion are separate decisions.

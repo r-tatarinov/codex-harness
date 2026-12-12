@@ -1,0 +1,38 @@
+{
+  "name": "codex-harness-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "lint": "eslint src vite.config.ts eslint.config.mjs",
+    "format:check": "prettier --check src vite.config.ts eslint.config.mjs index.html package.json tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && vue-tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/public-sans": "5.3.1",
+    "@nuxt/ui": "4.13.2",
+    "@vueuse/core": "14.4.0",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@iconify-json/lucide": "1.2.165",
+    "@iconify-json/simple-icons": "1.2.106",
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.1",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "eslint-plugin-vue": "10.13.0",
+    "prettier": "3.10.2",
+    "semver": "7.8.6",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.1",
+    "vite-plugin-pwa": "2.0.0",
+    "vue-eslint-parser": "10.5.1",
+    "vue-tsc": "3.4.1"
+  }
+}

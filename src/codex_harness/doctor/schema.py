@@ -25,13 +25,13 @@ class Report:
     checks: tuple[Check, ...]
 
     @property
+    def exit_code(self) -> int:
+        return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[self.status]
+
+    @property
     def status(self) -> DoctorStatus:
         if any(check.status == "FAIL" for check in self.checks):
             return "FAIL"
         if any(check.status == "UNKNOWN" for check in self.checks):
             return "UNKNOWN"
         return "PASS"
-
-    @property
-    def exit_code(self) -> int:
-        return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[self.status]

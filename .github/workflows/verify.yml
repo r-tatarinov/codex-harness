@@ -2,18 +2,93 @@ name: Check code quality
 
 on:
   push:
+    branches: ["**"]
   pull_request:
+  workflow_call:
 
 jobs:
-  quality-checks:
+  distribution:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install Harness and analyzers
-        run: python -m pip install .
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build and verify the dashboard
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm run lint
+          npm run typecheck
+          npm run format:check
+      - name: Build the wheel from the source distribution
+        run: |
+          python -m pip install build
+          python -m build
+          python -m pip install dist/*.whl
+          codex-harness --help
+          python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: python-package-distributions
+          path: dist/
+
+  quality-checks:
+    needs: distribution
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-package-distributions
+          path: dist/
+      - name: Check installed extras, bundled assets and CBV routes
+        run: |
+          wheel=(dist/*.whl)
+          python -m pip install "${wheel[0]}[init,pwa]"
+          python -m pip check
+          export HOME="$(mktemp -d)"
+          export CODEX_HOME="$HOME/.codex"
+          python -I - <<'PY'
+          from pathlib import Path
+          from litestar.testing import TestClient
+          from codex_harness.api import application
+          from codex_harness.api.access import BrowserSession
+
+          root = Path.home() / "project"
+          root.mkdir()
+          (root / "main.py").touch()
+          session = BrowserSession(Path.home() / "ui", 8765, "ui")
+          static = Path(application.__file__).with_name("static")
+          app = application.create_app(root, session, static)
+          origin = f"http://{session.host}"
+          with TestClient(app, base_url=origin) as client:
+              for path in ("/", "/manifest.webmanifest", "/sw.js"):
+                  assert client.get(path).status_code == 200
+              for path in ("/schema", "/docs", "/openapi.json"):
+                  assert client.get(path).status_code == 404
+              client.headers.update({"Origin": origin, "X-Harness": "1"})
+              assert client.get("/session").status_code == 401
+              login = client.post("/session", json={"token": session.token})
+              client.headers["X-Project"] = login.json()["project_id"]
+              draft = client.get("/projects/current").json()["draft"]
+              assert len(client.get("/profiles").json()) == 3
+              assert client.post("/installation/preview", json=draft).status_code == 200
+              assert not (root / ".codex").exists()
+          PY
       - name: Check lint, formatting, and installed package types
         run: |
           python -m ruff check checks hooks src

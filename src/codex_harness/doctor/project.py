@@ -1,15 +1,13 @@
-import tomllib
 from pathlib import Path
 
-from ..checks.analyzers.catalog import CONFIGURATIONS
 from ..checks.analyzers.frontend.installation import probe
 from ..checks.analyzers.frontend.process import NodeProcess
 from ..checks.config import CONFIG_PATH, HARNESS_ROOT
-from ..checks.config.defaults import DEFAULT_CONFIG
-from ..checks.config.transformations import merge
-from ..checks.config.validation import ConfigurationValidator
+from ..checks.config.loader import ConfigurationLoader
+from ..checks.config.schema import QualityConfig, ToolConfig
 from ..checks.projects.files import ProjectLocator
 from ..checks.projects.policy import ProjectPolicy
+from ..checks.projects.schema import FRONTEND_ANALYZERS, ProjectSettings
 from .schema import Check
 
 
@@ -17,41 +15,61 @@ class ProjectInspector:
     def __init__(self, process: NodeProcess) -> None:
         self._process = process
 
-    def inspect(self, cwd: Path) -> list[Check]:
+    def inspect(self, cwd: Path, quality: QualityConfig) -> list[Check]:
         root = ProjectLocator(HARNESS_ROOT).find(cwd)
         if root is None:
             return []
         try:
-            defaults = tomllib.loads(DEFAULT_CONFIG.read_text())
-            overrides = (
-                tomllib.loads(CONFIG_PATH.read_text()) if CONFIG_PATH.exists() else {}
-            )
-            original = ConfigurationValidator(CONFIGURATIONS).validate(
-                merge(defaults, overrides)
-            )
             policy = ProjectPolicy(root, HARNESS_ROOT)
-            settings = policy.bind(original, approved=False)
-            checks = []
-            try:
-                policy.verify(policy.load())
-                checks.append(Check("Project policy", "PASS", str(root)))
-            except ValueError as exc:
-                checks.append(Check("Project policy", "FAIL", str(exc)))
-            for name in ("eslint", "prettier", "tsc", "vue-tsc"):
-                config = settings.tools[name]
-                if not config.enabled:
-                    continue
-                try:
-                    probe(self._process, config)
-                    checks.append(
-                        Check(
-                            name,
-                            "PASS",
-                            "Local packages and Node engine requirements checked",
-                        )
-                    )
-                except (OSError, RuntimeError, ValueError) as exc:
-                    checks.append(Check(name, "FAIL", str(exc)))
+            project = policy.load()
+            if policy.defaults.enabled:
+                quality = ConfigurationLoader(CONFIG_PATH).load(
+                    read_only=True, overrides=policy.python_overrides()
+                )
+            settings = policy.configure(quality, project)
+            checks = [self._check_policy(policy, project)]
+            if policy.defaults.enabled:
+                checks.append(self._global_checks(policy, project))
+                if any(check.status != "PASS" for check in checks):
+                    return checks
+            checks.extend(
+                self._check_tool(tool)
+                for tool in settings.enabled_tools
+                if tool.name in FRONTEND_ANALYZERS
+            )
             return checks
         except (OSError, ValueError, TypeError, KeyError) as exc:
             return [Check("Project", "FAIL", str(exc))]
+
+    def _check_policy(self, policy: ProjectPolicy, project: ProjectSettings) -> Check:
+        try:
+            policy.verify(project)
+        except ValueError as exc:
+            return Check("Project policy", "FAIL", str(exc))
+        return Check("Project policy", "PASS", str(policy.root))
+
+    def _global_checks(self, policy: ProjectPolicy, project: ProjectSettings) -> Check:
+        if policy.defaults.trusted_root(policy.root) is None:
+            return Check(
+                "Global checks",
+                "UNKNOWN",
+                "No trusted Codex project entry. Automatic checks will be skipped.",
+            )
+        if not project.analyzers:
+            return Check(
+                "Global checks", "UNKNOWN", "No selected analyzer matches this stack."
+            )
+        return Check(
+            "Global checks",
+            "PASS",
+            f"{', '.join(project.languages)} → {', '.join(project.analyzers)}",
+        )
+
+    def _check_tool(self, tool: ToolConfig) -> Check:
+        try:
+            probe(self._process, tool)
+        except (OSError, RuntimeError, ValueError) as exc:
+            return Check(tool.name, "FAIL", str(exc))
+        return Check(
+            tool.name, "PASS", "Local packages and Node engine requirements checked"
+        )

@@ -1,46 +1,15 @@
 import re
-from collections.abc import Iterable
 
 from ..config.errors import ConfigurationError
 
 
-def validate_types(
-    options: dict[str, object],
-    *,
-    path: str,
-    positive: Iterable[str] = (),
-    boolean: Iterable[str] = (),
-) -> None:
-    for key in positive:
-        value = options.get(key)
-        if value is not None and (type(value) is not int or value < 1):
-            raise ConfigurationError(f"{path}.{key}: expected an integer >= 1")
-    for key in boolean:
-        value = options.get(key)
-        if value is not None and type(value) is not bool:
-            raise ConfigurationError(f"{path}.{key}: expected boolean")
+def python_version(value: object, path: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"3\.\d+", value):
+        raise ConfigurationError(f"{path}: invalid Python version")
+    return value
 
 
-def validate_pattern(
-    options: dict[str, object],
-    key: str,
-    pattern: str,
-    description: str,
-    *,
-    path: str,
-) -> None:
-    value = options.get(key)
-    values = value if isinstance(value, tuple) else (value,)
-    if value is not None and any(
-        not isinstance(item, str) or re.fullmatch(pattern, item) is None
-        for item in values
-    ):
-        raise ConfigurationError(f"{path}.{key}: invalid {description}")
-
-
-def validate_choice(
-    options: dict[str, object], key: str, choices: frozenset[str], *, path: str
-) -> None:
-    value = options.get(key)
-    if value is not None and value not in choices:
-        raise ConfigurationError(f"{path}.{key}: invalid value")
+def target_version(value: object, path: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"py3\d+", value):
+        raise ConfigurationError(f"{path}: invalid Python target")
+    return value

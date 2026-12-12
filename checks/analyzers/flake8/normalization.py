@@ -1,6 +1,6 @@
-import ast
 import re
 
+from ...symbol_index import SymbolIndex
 from ..schema import ToolFinding
 from .schema import Flake8Finding
 
@@ -10,22 +10,14 @@ MEASUREMENT_RE = re.compile(
 )
 
 
-def find_symbol(
-    diagnostic: Flake8Finding,
-    functions: list[ast.FunctionDef | ast.AsyncFunctionDef],
-    symbols: dict[int, str],
-) -> str:
-    for node in functions:
-        if diagnostic.line == node.lineno:
-            return symbols[id(node)]
-    raise RuntimeError(f"Cannot locate function for CFQ001: {diagnostic}")
-
-
 def to_finding(
     diagnostic: Flake8Finding,
     max_lines: int,
-    symbol: str,
+    symbols: SymbolIndex,
 ) -> ToolFinding:
+    symbol = symbols.lookup(diagnostic.line)
+    if symbol is None:
+        raise RuntimeError(f"Cannot locate function for CFQ001: {diagnostic}")
     measurement = MEASUREMENT_RE.fullmatch(diagnostic.message)
     if measurement is None:
         raise RuntimeError(f"Unrecognized CFQ001 message: {diagnostic.message}")

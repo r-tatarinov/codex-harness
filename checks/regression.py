@@ -14,7 +14,7 @@ class DefaultRegressionPolicy:
             if finding.comparison == "occurrence"
         )
         metrics = {
-            finding.metric_key: finding.value
+            finding.metric_key: finding.metric_value
             for finding in before
             if finding.comparison == "metric"
         }
@@ -22,11 +22,10 @@ class DefaultRegressionPolicy:
         for finding in after:
             if finding.comparison == "metric":
                 previous = metrics.get(finding.metric_key)
-                assert finding.value is not None
-                if previous is None or finding.value > previous:
-                    regressions.append(finding)
+                if previous is not None and finding.metric_value <= previous:
+                    continue
             elif occurrences[finding.occurrence_key] > 0:
                 occurrences[finding.occurrence_key] -= 1
-            else:
-                regressions.append(finding)
+                continue
+            regressions.append(finding)
         return regressions

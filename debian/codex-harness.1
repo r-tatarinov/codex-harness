@@ -1,4 +1,4 @@
-.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.2.1"
+.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.3.0"
 .SH NAME
 codex-harness, codex-harness-check, codex-harness-ruff, codex-harness-pre-tool, codex-harness-post-tool \- code quality regression gates
 .SH SYNOPSIS
@@ -31,6 +31,17 @@ strict, recommended or custom. Interactive setup requires Questionary and Rich.
 with the project's package manager; --package-manager selects npm, pnpm or yarn.
 --prepare-nuxt authorizes local type preparation; --no-prepare-nuxt revokes it.
 Node.js is never installed or updated by Harness.
+.PP
+Use --global to set up user hooks and defaults for trusted Codex projects.
+Harness detects the stack in each project. Use init --cwd DIRECTORY to
+preview and apply local overrides. Global setup never installs dependencies.
+.PP
+Use --instructions install to add or update the Harness recommendations in
+the project's AGENTS.md. Use --instructions remove to remove only that block.
+The default is keep. Review either action with --dry-run before applying.
+.PP
+The Debian package provides the CLI. The optional graphical installer
+(init --pwa) and dashboard (ui) require the upstream wheel with the pwa extra.
 .TP
 .B doctor
 Inspect installation, dependencies, configuration and isolated hook operation.

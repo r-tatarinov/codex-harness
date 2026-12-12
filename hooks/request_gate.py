@@ -1,14 +1,14 @@
 from dataclasses import asdict
 
 from ..checks.analyzers.orchestrator import AnalyzerOrchestrator
-from ..checks.analyzers.schema import SourceDocument, ToolFinding
 from ..checks.config.schema import QualityConfig
 from ..checks.contracts import RegressionPolicy
 from ..checks.projects.files import ProjectFiles
+from ..checks.projects.schema import ProjectSettings
 from ..checks.storage import AtomicFile
 from .parsing import request_findings
 from .presentation import build_reason
-from .retry_state import RetryStore
+from .retry_state import RetryScope, RetryStore
 from .schema import HookResult, HookStatus
 
 
@@ -25,17 +25,6 @@ class RequestGate:
         self._orchestrator = orchestrator
         self._policy = policy
 
-    def analyze(self) -> list[ToolFinding]:
-        project = self._settings.project
-        if project is None:
-            return []
-        documents = tuple(
-            SourceDocument(path, path.read_text(encoding="utf-8"), project.path)
-            for path in ProjectFiles(project).sources()
-            if self._orchestrator.applicable(path)
-        )
-        return self._orchestrator.analyze_documents(documents)
-
     def execute(self, event: dict, event_name: str) -> HookResult:
         project = self._settings.project
         if project is None:
@@ -46,48 +35,10 @@ class RequestGate:
         with scope.locked():
             file = AtomicFile(scope.path / "request.json")
             if event_name == "UserPromptSubmit":
-                return self._prepare(file)
-            state = file.read_json()
-            before = request_findings(
-                state, self._settings.policy_identity, project.stop_attempts
-            )
-            files = ProjectFiles(project, self._orchestrator.input_suffixes)
-            fingerprint = files.fingerprint()
-            if state.get("last_failed_input") == fingerprint:
-                return HookResult(
-                    HookStatus.CHECK_FAILED,
-                    "Project is unchanged since the last failed Stop; automatic correction stopped",
-                )
-            regressions = self._policy.compare(before, self.analyze())
-            if files.fingerprint() != fingerprint:
-                raise ValueError("Project changed during final verification")
-            if not regressions:
-                return HookResult(
-                    HookStatus.PASS,
-                    "Project has no regressions against the request baseline",
-                )
-            if state["continuations"] >= project.stop_attempts:
-                return HookResult(
-                    HookStatus.CHECK_FAILED,
-                    "Stop correction limit reached\n" + build_reason(regressions),
-                )
-            retry_available = (
-                scope.load().consecutive_failed_attempts < self._settings.max_attempts
-            )
-            if retry_available:
-                state["continuations"] += 1
-            state["last_failed_input"] = fingerprint
-            file.write_json(state)
-            return HookResult(
-                HookStatus.CHECK_FAILED,
-                build_reason(regressions),
-                continue_agent=retry_available,
-            )
+                return self._prepare(project, file)
+            return self._verify(project, file, scope)
 
-    def _prepare(self, file: AtomicFile) -> HookResult:
-        project = self._settings.project
-        if project is None:
-            raise ValueError("Project settings missing")
+    def _prepare(self, project: ProjectSettings, file: AtomicFile) -> HookResult:
         if file.path.exists():
             request_findings(
                 file.read_json(), self._settings.policy_identity, project.stop_attempts
@@ -101,10 +52,9 @@ class RequestGate:
         }
         file.write_json(state)
         files = ProjectFiles(project, self._orchestrator.input_suffixes)
-        fingerprint = files.fingerprint()
-        findings = self.analyze()
-        if fingerprint != files.fingerprint():
-            raise ValueError("Project changed during request baseline capture")
+        paths, fingerprint = files.snapshot()
+        findings = self._orchestrator.analyze_files(paths, cwd=project.path)
+        files.verify_unchanged(fingerprint, "request baseline capture")
         file.write_json(
             {
                 **state,
@@ -113,3 +63,43 @@ class RequestGate:
             }
         )
         return HookResult(HookStatus.PREPARED, "Immutable request baseline captured")
+
+    def _verify(
+        self, project: ProjectSettings, file: AtomicFile, scope: RetryScope
+    ) -> HookResult:
+        state = file.read_json()
+        before = request_findings(
+            state, self._settings.policy_identity, project.stop_attempts
+        )
+        files = ProjectFiles(project, self._orchestrator.input_suffixes)
+        paths, fingerprint = files.snapshot()
+        if state.get("last_failed_input") == fingerprint:
+            return HookResult(
+                HookStatus.CHECK_FAILED,
+                "Project is unchanged since the last failed Stop; automatic correction stopped",
+            )
+        after = self._orchestrator.analyze_files(paths, cwd=project.path)
+        regressions = self._policy.compare(before, after)
+        files.verify_unchanged(fingerprint, "final verification")
+        if not regressions:
+            return HookResult(
+                HookStatus.PASS,
+                "Project has no regressions against the request baseline",
+            )
+        reason = build_reason(regressions)
+        if state["continuations"] >= project.stop_attempts:
+            return HookResult(
+                HookStatus.CHECK_FAILED, "Stop correction limit reached\n" + reason
+            )
+        retry = self._record_failure(scope, file, state, fingerprint)
+        return HookResult(HookStatus.CHECK_FAILED, reason, continue_agent=retry)
+
+    def _record_failure(
+        self, scope: RetryScope, file: AtomicFile, state: dict, fingerprint: str
+    ) -> bool:
+        retry = scope.load().consecutive_failed_attempts < self._settings.max_attempts
+        if retry:
+            state["continuations"] += 1
+        state["last_failed_input"] = fingerprint
+        file.write_json(state)
+        return retry

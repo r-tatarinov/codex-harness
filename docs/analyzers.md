@@ -30,9 +30,13 @@ Ordinary findings are counted by file/tool/rule/message. Exact SonarJS message t
 
 ## Python analyzers
 
-Ruff and Flake8 are enabled by default. Ruff runs ordinary configured rules separately from isolated C901, PLR0912, PLR0915 and PLR1702 metric checks, with `--ignore-noqa` for metrics. PLC0415 is an ordinary rule selected by default, not part of that isolated metric pass. Flake8 uses flake8-functions for CFQ001 in an isolated pass with `--disable-noqa`; additional explicitly selected Flake8 rules use its regular configured pass. Harness associates upstream metric diagnostics with qualified Python symbols and normalizes nested-block findings without replacing the analyzers' calculations.
+Ruff and Flake8 are enabled by default. Ruff runs ordinary configured rules separately from isolated C901, PLR0912, PLR0915 and PLR1702 metric checks, with `--ignore-noqa` for metrics. Flake8 runs flake8-functions for CFQ001 with `--disable-noqa` in isolation and any additional selected rules in its regular pass.
+
+The default Ruff `extend_select` includes PLC0415 for local imports, [C414](https://docs.astral.sh/ruff/rules/unnecessary-double-cast-or-process/) for redundant collection operations, [SIM114](https://docs.astral.sh/ruff/rules/if-with-identical-branches/) for identical branches and [RUF034](https://docs.astral.sh/ruff/rules/if-expr-with-identical-branches/) for identical conditional expressions. Explicit user lists remain unchanged. Review broader design decisions using the optional [project instructions](cli.md#project-instructions).
 
 Pylint, Black and MyPy are optional adapters using their native project configuration when enabled. Black checks formatting without modifying source. Python analyzer selection and options remain in the [versioned global configuration](cli.md#python-configuration); project initialization can override the selected tool set. All five adapters share the same finding model and regression policy as frontend tools.
+
+Black accepts a single `target_version` or a list such as `["py312", "py313"]`. Ruff accepts one target. Harness passes each MyPy error code separately. For Black's `skip_string_normalization`, `skip_magic_trailing_comma`, `preview` and `unstable`, and MyPy's `strict` and `ignore_missing_imports`, `false` omits the flag. The project configuration then applies when enabled, otherwise the tool uses its own default. MyPy options with a reverse flag use that flag for `false`.
 
 ## Dependency versions
 
@@ -49,7 +53,7 @@ Compatibility was exercised with these exact local versions:
 | semver | 7.8.6 |
 | Vue / Nuxt | 3.5.47 / 4.7.1 |
 
-The installer pins missing tooling to these versions but never replaces already-declared versions. Keep the project's package-manager lockfile under version control. semver is used for engine/peer requirement checks. Doctor validates selected packages, required peers and non-optional transitive dependency engine requirements, plus effective rule/configuration loading. Other compatible versions may work; rerun doctor and gates after changes. Harness has no fixed Node version. The measured runtime was Node 26.13.1; Node 24 was unavailable and was not downloaded.
+The installer pins missing tooling to these versions and retains existing declarations. Keep the project's package-manager lockfile under version control. Doctor checks selected packages, peer requirements and Node engine ranges of required transitive dependencies using semver. It also checks effective rule and configuration loading. Harness has no fixed Node version. Local checks used Node 24.22.1 and 26.13.1. Rerun doctor and gates after dependency changes.
 
 Upstream references: [ESLint configuration](https://eslint.org/docs/latest/use/configure/configuration-files), [typescript-eslint configurations](https://typescript-eslint.io/users/configs), [Vue flat configuration](https://eslint.vuejs.org/user-guide/), [SonarJS](https://github.com/SonarSource/SonarJS), [TypeScript options](https://www.typescriptlang.org/tsconfig/), [Vue language tools](https://github.com/vuejs/language-tools), [Nuxt type checking](https://nuxt.com/docs/4.x/guide/concepts/typescript), [Prettier configuration](https://prettier.io/docs/configuration).
 

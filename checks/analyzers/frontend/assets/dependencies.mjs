@@ -27,37 +27,6 @@ export function resolver(root) {
   };
 }
 
-function compilerPackages(request) {
-  const names =
-    request.tool === "vue-tsc" ? ["typescript", "vue-tsc"] : ["typescript"];
-  if (
-    request.options.languages.includes("nuxt") &&
-    request.options.prepare_nuxt
-  )
-    names.push("nuxt");
-  return names;
-}
-
-function requiredPackages(request) {
-  if (request.tool === "prettier") return ["prettier"];
-  if (request.tool !== "eslint") return compilerPackages(request);
-  const names = [
-    "eslint",
-    "@eslint/js",
-    "eslint-plugin-sonarjs",
-    "eslint-config-prettier",
-  ];
-  if (
-    request.options.languages.some((n) =>
-      ["typescript", "vue", "nuxt"].includes(n),
-    )
-  )
-    names.push("typescript-eslint", "typescript");
-  if (request.options.languages.some((n) => ["vue", "nuxt"].includes(n)))
-    names.push("eslint-plugin-vue", "vue-eslint-parser");
-  return names;
-}
-
 function checkPeers(name, manifest, context) {
   const { request, local, semver } = context;
   for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
@@ -106,16 +75,13 @@ function dependencyEngines(filename, semver, seen) {
 export async function dependencies(request) {
   const local = resolver(request.root);
   const semver = await local.load("semver");
-  for (const name of requiredPackages(request)) {
+  const seen = new Set();
+  for (const name of request.options.packages) {
     const manifest = local.manifest(name);
     engine(manifest, semver);
     checkPeers(name, manifest, { request, local, semver });
     if (request.options.probe)
-      dependencyEngines(
-        dependencyManifest(local.require, name),
-        semver,
-        new Set(),
-      );
+      dependencyEngines(dependencyManifest(local.require, name), semver, seen);
   }
   return local;
 }

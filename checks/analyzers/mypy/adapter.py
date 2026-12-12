@@ -18,6 +18,6 @@ class MypyAdapter(PythonAnalyzer):
         findings: list[ToolFinding] = []
         for document in documents:
             findings.extend(
-                parse_output(run_check(document, config), str(document.path.resolve()))
+                parse_output(run_check(document, config), str(document.path))
             )
         return findings

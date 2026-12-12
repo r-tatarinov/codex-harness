@@ -2,6 +2,8 @@ import json
 import os
 import re
 import shlex
+import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 
 from .schema import Report
@@ -93,7 +95,12 @@ def handler_errors(group: dict, handler: dict, event: str = "PreToolUse") -> lis
     timeout = handler.get("timeout", 600)
     if type(timeout) not in (int, float) or timeout <= 0:
         errors.append("Hook timeout must be positive")
-    matcher = group.get("matcher", "*")
+    errors.extend(_matcher_errors(group.get("matcher", "*"), event))
+    return errors
+
+
+def _matcher_errors(matcher: object, event: str) -> list[str]:
+    errors = []
     if event in {"UserPromptSubmit", "Stop"} and matcher not in ("", "*"):
         errors.append("Request gates must not restrict events with a matcher")
     if not isinstance(matcher, str):
@@ -108,38 +115,60 @@ def handler_errors(group: dict, handler: dict, event: str = "PreToolUse") -> lis
     return errors
 
 
-def hook_tables(raw: object) -> dict:
+def parse_hook_source(path: Path, text: str) -> dict:
+    raw = json.loads(text) if path.suffix == ".json" else tomllib.loads(text)
     if not isinstance(raw, dict) or not isinstance(raw.get("hooks", {}), dict):
         raise TypeError("Invalid hook configuration object")
-    return raw.get("hooks", {})
+    if not isinstance(raw.get("features", {}), dict):
+        raise TypeError("Invalid features configuration")
+    states = raw.setdefault("hooks", {}).get("state", {})
+    if not isinstance(states, dict) or any(
+        not isinstance(state, dict) for state in states.values()
+    ):
+        raise TypeError("Invalid hook state")
+    return raw
 
 
-def existing_handlers(sources: dict, event: str) -> list[dict]:
+def existing_handlers(
+    sources: dict[Path, dict], event: str
+) -> tuple[list[tuple[Path, dict]], list[str]]:
     result = []
+    errors = []
     for path, raw in sources.items():
         if raw.get("features", {}).get("hooks") is False:
-            raise ValueError(f"Hooks disabled in {path}")
-        for index, group in enumerate(hook_tables(raw).get(event, [])):
-            for number, handler in enumerate(group.get("hooks", [])):
-                if not harness_handler(handler):
-                    continue
-                errors = handler_errors(group, handler, event)
-                key = f"{path}:{event_key(event)}:{index}:{number}"
-                if any(
-                    hook_tables(value).get("state", {}).get(key, {}).get("enabled")
-                    is False
-                    for value in sources.values()
-                ):
-                    errors.append("Harness handler is disabled")
-                if errors:
-                    raise ValueError(f"{event}: {'; '.join(errors)}")
-                result.append(handler)
-    return result
+            errors.append(f"Hooks disabled in {path}")
+        for position, group, handler in harness_handlers(raw["hooks"], event):
+            errors.extend(handler_errors(group, handler, event))
+            key = f"{path}:{event_key(event)}:{position}"
+            if any(
+                source["hooks"].get("state", {}).get(key, {}).get("enabled") is False
+                for source in sources.values()
+            ):
+                errors.append("Harness handler is disabled")
+            result.append((path, handler))
+    return result, errors
 
 
-def source_paths(cwd: Path, codex_home: Path) -> tuple[Path, ...]:
+def harness_handlers(hooks: dict, event: str) -> Iterator[tuple[str, dict, dict]]:
+    groups = hooks.get(event, [])
+    if not isinstance(groups, list):
+        raise TypeError(f"{event} must be an array")
+    for index, group in enumerate(groups):
+        if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
+            raise TypeError(f"Invalid {event} group")
+        for number, handler in enumerate(group["hooks"]):
+            if not isinstance(handler, dict):
+                raise TypeError("Invalid hook handler")
+            if harness_handler(handler):
+                yield f"{index}:{number}", group, handler
+
+
+def source_paths(cwd: Path | None, codex_home: Path) -> tuple[Path, ...]:
     directories = [Path("/etc/codex"), codex_home]
-    directories.extend(parent / ".codex" for parent in reversed((cwd, *cwd.parents)))
+    if cwd is not None:
+        directories.extend(
+            parent / ".codex" for parent in reversed((cwd, *cwd.parents))
+        )
     return tuple(
         dict.fromkeys(
             directory / name

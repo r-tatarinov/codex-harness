@@ -1,10 +1,10 @@
 import ast
 
 from ...config.schema import ToolConfig
-from ...symbols import build_symbol_index
+from ...symbol_index import SymbolIndex
 from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
-from .normalization import find_symbol, to_finding
+from .normalization import to_finding
 from .runner import run_metric_check, run_regular_check
 
 
@@ -23,37 +23,37 @@ class Flake8Adapter(PythonAnalyzer):
             try:
                 tree = ast.parse(document.source, filename=str(document.path))
             except SyntaxError as exc:
-                if not baseline:
-                    findings.append(
-                        ToolFinding(
-                            "flake8",
-                            "SyntaxError",
-                            exc.msg,
-                            str(document.path.resolve()),
-                            exc.lineno or 1,
-                            exc.offset or 1,
-                        )
-                    )
+                findings.extend(self._syntax_error(document, exc, baseline))
                 continue
             findings.extend(run_regular_check(document, config))
-            if "CFQ001" not in config.rules.get("select", ()):
-                continue
-            maximum = config.limits["CFQ001"]
-            functions = [
-                node
-                for node in ast.walk(tree)
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            ]
-            symbols = build_symbol_index(tree)
-            diagnostics = run_metric_check(
-                document.source,
-                document.path,
-                maximum,
-                timeout=config.timeout_seconds,
-                cwd=document.working_directory,
-            )
-            findings.extend(
-                to_finding(item, maximum, find_symbol(item, functions, symbols))
-                for item in diagnostics
-            )
+            findings.extend(self._metrics(document, config, tree))
         return findings
+
+    def _syntax_error(
+        self, document: SourceDocument, error: SyntaxError, baseline: bool
+    ) -> list[ToolFinding]:
+        if baseline:
+            return []
+        return [
+            ToolFinding(
+                self.name,
+                "SyntaxError",
+                error.msg,
+                str(document.path),
+                error.lineno or 1,
+                error.offset or 1,
+            )
+        ]
+
+    def _metrics(
+        self, document: SourceDocument, config: ToolConfig, tree: ast.AST
+    ) -> list[ToolFinding]:
+        if "CFQ001" not in config.rules.get("select", ()):
+            return []
+        diagnostics = run_metric_check(document, config)
+        if not diagnostics:
+            return []
+        symbols = SymbolIndex(tree)
+        return [
+            to_finding(item, config.limits["CFQ001"], symbols) for item in diagnostics
+        ]

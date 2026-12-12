@@ -1,6 +1,40 @@
 # CLI and installation
 
-Install with Python 3.12 or later. The installer and frontend integrations require Harness 0.2.0 or later: use `python -m pip install "codex-harness[init]>=0.2.1"` for the menu-based installer, or `python -m pip install ".[init]"` from this repository. The `[init]` extra adds Questionary and Rich for the optional interactive wizard. Omit the extra for non-interactive use; no Node runtime or frontend dependency is bundled.
+Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactive use, `codex-harness[init]` for the terminal menu, or `codex-harness[init,pwa]` for both installers. The release wheel includes the dashboard assets. Building the interface from a checkout requires [one extra build step](verification.md#dashboard-and-distribution).
+
+## Local interface
+
+```sh
+python -m pip install "codex-harness[pwa]"
+codex-harness init --pwa --cwd /path/to/project
+codex-harness ui --cwd /path/to/project --no-browser --port 8765
+```
+
+Choose one launcher. `init --global --pwa` opens shared settings. `init --pwa` opens the project wizard even for an initialized project. `ui` opens the dashboard or starts setup on first use. Launching from the home directory, Codex home or a filesystem root opens only shared settings and the project selector until you choose a project. All accept `--cwd`, `--no-browser` and `--port`. Leave this process running while using the app. Stop it with Ctrl+C.
+
+The default origin is `http://127.0.0.1:8765`. If a browser cannot open, follow the private one-use link in the terminal. Do not share that link. For remote use, forward the same loopback port to the local browser. If the port is occupied, stop the other process or change `--port`. A different port creates a separate app origin.
+
+- **Projects** lists up to 20 recently opened directories plus trusted Codex projects when global checks are enabled. To add a directory explicitly, start the UI there with `--cwd`. Switching projects selects the root for editing in every tab. It does not grant trust or change where hooks run.
+- **Installation**, **Analyzers**, **Profiles**, **Rules** and **Settings** edit the same project draft. **Global settings** has its own draft. Custom starts from Strict. In standalone mode, Python rule edits affect the shared quality configuration and need separate confirmation.
+- Only allow execution for projects you trust. Local analyzer configuration, package installation and Nuxt preparation can run third-party code. Dependency installation may change manifests and lockfiles. Review the resulting policy again before approval. An interrupted or failed installation can leave changes on disk. Reload, inspect the files and generate a new preview before retrying.
+- **Hooks** shows the four events and any conflicts. Setup can increase an insufficient timeout on an exact local Harness registration. Disabling removes only recognized local registrations, retaining configuration, packages and unrelated hooks. Inherited or customized registrations require manual review. Restart Codex, confirm `/hooks` and start a new request after a policy change.
+- **Diagnostics** runs doctor with permission. File checks take project-relative paths and report current findings without a baseline comparison. Copying a report includes check names and statuses only.
+- **Settings** offers English and Russian, system/light/dark display and browser installation when supported. An installed app can reopen its static shell offline. Restart `codex-harness ui` on the same origin to resume. After the browser session expires, use a new launch link. Reload when an app update is offered after saving your work.
+
+## Global settings
+
+```sh
+codex-harness init --global --dry-run
+codex-harness init --global --non-interactive --yes
+```
+
+Use `init --global` for the terminal menu or `init --global --pwa` for the dashboard. Review and approve the user hooks and defaults once. Automatic checks run in current and future projects marked `trust_level = "trusted"` in the user Codex `config.toml`. A closer untrusted entry takes precedence. Project tools may execute code. Review trust in Codex and restart it after changing hooks.
+
+Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. Frontend packages stay local. Dependency installation, Nuxt preparation, additional policy files and instructions remain project decisions.
+
+An inherited project needs no local initialization. Use **Projects → Customize this project** or `init --cwd PATH` for exceptions. Only differences are saved in `.codex/harness.toml` with `inherit_global = true`. Lists replace the corresponding global list. Rule and limit tables override individual keys, for example `C901` under `[python.tools.ruff.limits]`. **Use global settings** previews a return to inheritance. An existing configuration keeps its schema and inheritance markers.
+
+Global setup leaves standalone configurations and project hook files untouched. If a project already registered hooks, review `init --cwd PATH --dry-run` and apply the project plan once. It converts the settings to differences and removes exact local duplicates. Check customized registrations manually. Use **Global settings** or rerun `init --global` to review changes to shared policy.
 
 ## Initialize
 
@@ -18,9 +52,22 @@ Interactive setup uses a main menu. Up/Down moves through choices, Space toggles
 
 For new projects, changing languages updates suggested analyzers until you edit the analyzer selection yourself. Existing configurations and explicit `--analyzers` values are preserved. **Select defaults for chosen languages** deliberately replaces the selection and re-enables automatic suggestions. Invalid selections can be corrected without restarting; custom rule overrides are never silently removed when changing profiles. Changes remain in memory until application. An application failure may leave configuration files or dependencies changed, as reported by the installer; correct the issue and retry or run doctor.
 
-Use `--install-deps` only when you intend to install missing project development dependencies. `--package-manager npm|pnpm|yarn` overrides packageManager/lockfile detection. Multiple conflicting lockfiles require an explicit choice. Node and the package manager must already be installed; Harness never installs either. Existing dependencies are retained. Dependencies/configuration are validated before policy approval; if validation fails, the previewed files remain available for correction but the policy is not approved.
+Use `--install-deps` only when you intend to install missing project development dependencies. `--package-manager npm|pnpm|yarn` overrides packageManager/lockfile detection. Multiple conflicting lockfiles require an explicit choice. Node and the package manager must already be installed; Harness never installs either. Existing dependencies are retained. Harness checks the proposed settings before writing configuration. A failed validation leaves the policy unapproved. Check the project for changes made by package managers or Nuxt before retrying.
 
 Nuxt requires generated project types. `--prepare-nuxt` explicitly authorizes the installed local Nuxt CLI to prepare types during each full project check. If generated types are initially absent, init also uses the authorized full compiler pass to prepare them before validation. Otherwise prepare types yourself. No Nuxt command runs in file hooks or doctor. Both modes use vue-tsc, including template checking. `--no-prepare-nuxt` removes that consent.
+
+### Project instructions
+
+The terminal menu and the PWA's Environment step leave the project's root `AGENTS.md` unchanged by default. Disabling Harness also leaves it in place. Unattended runs edit it only with an explicit `--instructions` choice.
+
+```sh
+codex-harness init --cwd /path/to/project --instructions install --dry-run
+codex-harness init --cwd /path/to/project --instructions install --non-interactive --yes
+```
+
+`install` creates the file if missing or updates one English block between `<!-- codex-harness:begin -->` and `<!-- codex-harness:end -->`. Use `remove` in both commands to review and remove only that block. The file stays in place. `keep` skips edits, including updates. Project instructions take priority. The preview shows the block diff without copying surrounding instructions. Ambiguous markers require manual review.
+
+Harness leaves an existing `AGENTS.override.md` and global instructions alone. It skips installation with a warning when a root override is present, creating instructions would hide a configured fallback, or the proposed file exceeds the detected `project_doc_max_bytes` limit. [Codex discovers instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) from the project root down to the working directory. Nested instructions and the combined size limit can affect the final result. Start a new Codex session after changing instructions.
 
 ## Project configuration
 
@@ -42,9 +89,9 @@ stop_attempts = 3
 "complexity" = 10
 ```
 
-Save this as `.codex/harness.toml`. Source exclusions use project-relative fnmatch patterns. Generated/build/dependency directories are excluded from source collection. Compilers still check the entire TypeScript project graph, including consumers outside file-lint exclusions. List additional policy imports in `policy_files`. `rules` overrides require profile `custom` and accept ESLint rule values, including arrays and option tables; thresholds in `limits` retain the rule's other approved options. Use `max-params` to change both the JS and TypeScript limits. Select tsc or vue-tsc, never both. Timeouts apply per analyzer process; registered hook timeouts include the configured analyzer count and overhead.
+Save this as `.codex/harness.toml`. Source exclusions use project-relative fnmatch patterns. Generated/build/dependency directories are excluded from source collection. Compilers still check the entire TypeScript project graph, including consumers outside file-lint exclusions. List additional policy imports in `policy_files`. `rules` overrides require profile `custom` and accept ESLint rule values, including arrays and option tables; thresholds in `limits` retain the rule's other approved options. Use `max-params` to change both the JS and TypeScript limits. Select tsc or vue-tsc, never both. Timeouts apply per analyzer process. User hooks reserve time for the full analyzer catalog so projects can add tools. If a custom project timeout exceeds that budget, raise the corresponding global timeout and review both plans.
 
-Global `~/.codex/harness/config/quality.toml` continues to define Python tool options. Project analyzer selection only overrides which tools run. Projects without `.codex/harness.toml` retain the previous Python behavior. No Node command is started for Python-only checks.
+Global `~/.codex/harness/config/quality.toml` defines Python rules and options. With both global and project setup absent, Harness retains the previous Python behavior. No Node command is started for Python-only checks.
 
 ### Python configuration
 
@@ -52,7 +99,7 @@ The [packaged defaults](../src/codex_harness/defaults/quality.toml) list the Pyt
 
 For example, set `[verification] max_attempts = 3` to allow three consecutive failed file comparisons. A successful comparison resets this counter; infrastructure failures leave the counter and last code diagnostics unchanged. Project Stop continuations have the separate `stop_attempts` setting above.
 
-Missing global configuration is created exclusively from packaged defaults. Legacy `[python.*]` configuration migrates atomically to the versioned schema and is backed up as `quality.toml.v0.bak`. Existing versioned user settings are not replaced. `CODEX_HOME` affects Codex hook discovery/registration, but Harness state remains under `~/.codex/harness`.
+Missing global configuration is created exclusively from packaged defaults. Legacy `[python.*]` configuration migrates atomically to the versioned schema and is backed up as `quality.toml.v0.bak`. Versioned settings are retained unless explicitly edited in the interface. `CODEX_HOME` affects Codex hook discovery/registration, but Harness state remains under `~/.codex/harness`.
 
 ## Approve deliberate changes
 
@@ -61,7 +108,7 @@ codex-harness policy --cwd /path/to/project
 codex-harness policy --cwd /path/to/project --approve DISPLAYED_DIGEST
 ```
 
-The digest covers project policy, known configuration/lockfiles, explicit policy inputs, dependency manifests, the global Python quality configuration and the installed Harness version. Approval is stored outside the project. Removed configuration cannot silently downgrade an already registered project. A baseline remains bound to its original policy; start a new user turn after changes. This guard does not prevent a process with equivalent filesystem permissions from changing approvals. Executable project configs and package scripts retain their usual trust requirements.
+The standalone project digest covers project policy, known configuration/lockfiles, explicit policy inputs, dependency manifests, the global Python quality configuration and the installed Harness version. Shared settings and local overrides have separate approvals outside the project. During a request the baseline also covers the resolved settings, stack and policy inputs. Removed configuration cannot silently downgrade an already registered project. A baseline remains bound to its original policy; start a new user turn after changes. This guard does not prevent a process with equivalent filesystem permissions from changing approvals. Executable project configs and package scripts retain their usual trust requirements.
 
 ## Diagnose and check
 

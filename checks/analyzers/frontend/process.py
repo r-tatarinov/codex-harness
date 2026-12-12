@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ...config.schema import ToolConfig
 from ..schema import SourceDocument
+from .normalization import parse_output
 
 
 class NodeProcess:
@@ -18,10 +19,10 @@ class NodeProcess:
             raise RuntimeError(
                 "Node.js is missing; install it yourself or disable frontend checks"
             )
-        root = Path(str(config.options["root"]))
+        root = str(config.options["root"])
         request = {
             "tool": name,
-            "root": str(root),
+            "root": root,
             "options": config.options,
             "project_config": config.use_project_config,
             "documents": [{"path": str(d.path), "source": d.source} for d in documents],
@@ -39,13 +40,10 @@ class NodeProcess:
             raise RuntimeError(
                 f"{name}: {result.stderr.strip() or result.stdout.strip()}"
             )
-        raw = json.loads(result.stdout)
-        if not isinstance(raw, list) or any(not isinstance(item, dict) for item in raw):
-            raise ValueError(f"Invalid {name} output")
-        return raw
+        return parse_output(name, result.stdout)
 
     def _run(
-        self, command: list[str], payload: str, root: Path, timeout: int
+        self, command: list[str], payload: str, root: str, timeout: int
     ) -> subprocess.CompletedProcess[str]:
         with subprocess.Popen(
             command,
@@ -67,16 +65,16 @@ class NodeProcess:
             )
 
     def _terminate(self, process: subprocess.Popen[str]) -> None:
-        if os.name == "nt":
-            try:
-                subprocess.run(
-                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=5,
-                    check=False,
-                )
-            finally:
-                process.kill()
-        else:
+        if os.name != "nt":
             os.killpg(process.pid, signal.SIGKILL)
+            return
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+        finally:
+            process.kill()

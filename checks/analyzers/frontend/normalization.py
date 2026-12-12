@@ -1,4 +1,6 @@
+import json
 import re
+from dataclasses import replace
 
 from ..schema import ToolFinding
 
@@ -28,31 +30,32 @@ SONAR_REFERENCES = {
 }
 
 
-def normalize_message(code: str, message: str) -> str:
-    for pattern, replacement in SONAR_REFERENCES.get(code, ()):
-        if re.fullmatch(pattern, message):
-            return re.sub(pattern, replacement, message)
-    return message
+def parse_output(name: str, output: str) -> list[dict]:
+    raw = json.loads(output)
+    if not isinstance(raw, list) or any(not isinstance(item, dict) for item in raw):
+        raise ValueError(f"Invalid {name} output")
+    return raw
 
 
 def findings(raw: list[dict]) -> list[ToolFinding]:
     ordinary = []
-    metrics: dict[tuple, ToolFinding] = {}
+    metrics: dict[tuple[str, str, str, str | None], ToolFinding] = {}
     for item in raw:
         finding = ToolFinding(**item)
-        if finding.comparison == "metric":
-            previous = metrics.get(finding.metric_key)
-            if previous is None or (finding.value or 0) > (previous.value or 0):
-                metrics[finding.metric_key] = finding
-        else:
-            ordinary.append(
-                ToolFinding(
-                    finding.tool,
-                    finding.code,
-                    normalize_message(finding.code, finding.message),
-                    finding.path,
-                    finding.line,
-                    finding.column,
-                )
-            )
+        if finding.comparison == "occurrence":
+            message = normalize_message(finding.code, finding.message)
+            if message != finding.message:
+                finding = replace(finding, message=message)
+            ordinary.append(finding)
+            continue
+        previous = metrics.get(finding.metric_key)
+        if previous is None or finding.metric_value > previous.metric_value:
+            metrics[finding.metric_key] = finding
     return [*ordinary, *metrics.values()]
+
+
+def normalize_message(code: str, message: str) -> str:
+    for pattern, replacement in SONAR_REFERENCES.get(code, ()):
+        if match := re.fullmatch(pattern, message):
+            return match.expand(replacement)
+    return message

@@ -2,8 +2,8 @@ import importlib.util
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
+from ..schema import SourceDocument
 from .parsing import parse_output
 from .schema import RuffFinding
 
@@ -16,13 +16,10 @@ def command() -> tuple[str, ...]:
 
 
 def run_check(
-    source: str,
-    path: Path,
+    document: SourceDocument,
     options: tuple[str, ...] = (),
     timeout: int = 10,
-    cwd: Path | None = None,
 ) -> list[RuffFinding]:
-    path = path.resolve()
     executable = command()
     if not executable:
         raise FileNotFoundError("Ruff Python module or executable is required")
@@ -34,13 +31,13 @@ def run_check(
             "--output-format",
             "json",
             "--stdin-filename",
-            str(path),
+            str(document.path),
             "-",
         ],
-        input=source,
+        input=document.source,
         text=True,
         capture_output=True,
-        cwd=cwd or path.parent,
+        cwd=document.working_directory,
         check=False,
         timeout=timeout,
     )
@@ -48,4 +45,4 @@ def run_check(
         raise RuntimeError(
             result.stderr.strip() or f"Ruff failed with exit code {result.returncode}"
         )
-    return parse_output(result.stdout, result.returncode, path)
+    return parse_output(result.stdout, result.returncode, document.path)

@@ -17,6 +17,7 @@ class PylintAdapter(PythonAnalyzer):
     ) -> list[ToolFinding]:
         findings: list[ToolFinding] = []
         for document in documents:
-            path = document.path.resolve()
-            findings.extend(parse_output(run_check(document, config), str(path)))
+            findings.extend(
+                parse_output(run_check(document, config), str(document.path))
+            )
         return findings

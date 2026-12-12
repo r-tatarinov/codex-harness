@@ -1,0 +1,134 @@
+import { ref } from "vue";
+import type {
+  Catalog,
+  Draft,
+  Finding,
+  Hook,
+  Operation,
+  Policy,
+  Preview,
+  Profile,
+  Project,
+  ProjectRef,
+  Report,
+  Rule,
+} from "./types";
+import { t } from "./i18n";
+
+interface Session {
+  mode: "ui" | "init" | "global";
+  project_id: string;
+}
+
+interface Routes {
+  "/session": Session;
+  "/projects": ProjectRef[];
+  "/projects/current": Project;
+  "/projects/select": Project;
+  "/analyzers": Catalog;
+  "/profiles": Profile[];
+  "/rules": Rule[];
+  "/hooks": Hook[];
+  "/policy": Policy;
+  "/diagnostics": Report | null;
+  "/diagnostics/run": Report;
+  "/diagnostics/check": Finding[];
+  "/installation/preview": Preview;
+  "/installation/discard": Operation;
+  "/installation/apply": Operation;
+  "/installation/status": Operation;
+}
+
+interface Payloads {
+  "/session": { token: string } | undefined;
+  "/projects/select": { id: string };
+  "/analyzers": Draft & { use_recommended?: boolean };
+  "/rules": Draft;
+  "/diagnostics/run": { allow_execution: true };
+  "/diagnostics/check": { files: string[]; allow_execution: true };
+  "/installation/preview": Draft;
+  "/installation/discard": Record<string, never>;
+  "/installation/apply": {
+    id: string;
+    confirmed: true;
+    allow_execution: boolean;
+    confirm_python: boolean;
+    confirm_global: boolean;
+  };
+}
+
+type Connection =
+  "connecting" | "ready" | "offline" | "login" | "changed" | "error";
+export const connection = ref<Connection>("connecting");
+let currentProject = "";
+
+function launchToken(): string | null {
+  const part = location.hash;
+  if (!part.startsWith("#/?token=")) return null;
+  history.replaceState(null, "", "/");
+  return new URLSearchParams(part.slice(3)).get("token");
+}
+
+let token = launchToken();
+
+export async function session(): Promise<Session> {
+  const response = await request("/session", token ? { token } : undefined);
+  token = null;
+  if (!currentProject) currentProject = response.project_id;
+  return response;
+}
+
+function detail(data: unknown, status: number): string {
+  if (
+    data &&
+    typeof data === "object" &&
+    "detail" in data &&
+    typeof data.detail === "string"
+  )
+    return data.detail;
+  return `${t("requestFailed")} (HTTP ${status.toString()})`;
+}
+
+async function fetchLocal(path: string, body?: unknown): Promise<Response> {
+  const headers = new Headers({ "X-Harness": "1" });
+  if (path !== "/session") headers.set("X-Project", currentProject);
+  const init: RequestInit = {
+    headers,
+    mode: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+  };
+  if (path === "/session") init.signal = AbortSignal.timeout(5000);
+  if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    init.method = "POST";
+    init.body = JSON.stringify(body);
+  }
+  try {
+    return await fetch(path, init);
+  } catch (error) {
+    connection.value = "offline";
+    throw error;
+  }
+}
+
+export function request<T extends keyof Routes>(
+  path: T,
+  ...params: T extends keyof Payloads ? [Payloads[T]] : []
+): Promise<Routes[T]>;
+export async function request(path: string, body?: unknown): Promise<unknown> {
+  const response = await fetchLocal(path, body);
+  if (response.status === 401) {
+    token = null;
+    connection.value = "login";
+  }
+  const data: unknown = await response.json();
+  if (!response.ok) throw new Error(detail(data, response.status));
+  return data;
+}
+
+export async function selectProject(id: string): Promise<Project> {
+  const project = await request("/projects/select", { id });
+  currentProject = project.id;
+  return project;
+}

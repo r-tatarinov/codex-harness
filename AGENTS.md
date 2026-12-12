@@ -2,12 +2,27 @@
 
 These instructions apply to the entire repository. Preserve them when extending or refactoring the project.
 
+<!-- codex-harness:begin -->
+
+## Engineering guidelines
+
+Follow the project's own instructions first. Apply these recommendations where compatible.
+
+- Keep the simplest readable solution that meets the current requirements (KISS). Avoid speculative features, layers and extension points (YAGNI). Share repeated knowledge and decisions (DRY) only when doing so makes the whole implementation easier to follow.
+- Trace data from its source to its consumers. Validate external input at the boundary, normalize it once and rely on established contracts internally. Type annotations alone do not validate external data.
+- Keep checks, conversions, defaults and error handling that protect a real requirement. Remove redundant branches, nesting and pass-through wrappers. Prefer existing language and library features. Do not split logic just to satisfy a metric.
+- Before finishing every task, review your own changes for unnecessary checks, conversions, branches, abstractions and duplication. Simplify them where correctness, behavior, safety and readability are preserved, then verify the result.
+
+<!-- codex-harness:end -->
+
 ## Source code
 
 - Do not add comments, docstrings, shebangs, or inline suppression directives to Python source. Express intent through precise names, types, and small components. Put necessary explanations in documentation.
 - Preserve operational string literals and external-tool arguments, including options that control how analyzers handle comments in user code.
 - Keep type hints on component interfaces and functions. Keep classes and methods focused and reasonably sized.
-- Do not introduce utility classes, classes containing only static methods, meaningless wrappers around individual functions, or God Objects. Avoid names such as Utils, Helpers, or Manager without a concrete domain responsibility.
+- Keep each method focused on one logical action. Express high-level workflows as calls in execution order. Prefer early returns when they remove nesting without skipping independent checks.
+- Order classes from top to bottom with the constructor first, followed by instance methods and properties, then class methods and finally static methods. Within each group, place callers above their implementation details.
+- Avoid utility classes, static-only classes and God Objects. Use names that express a concrete domain responsibility.
 
 ## Module boundaries
 
@@ -47,7 +62,7 @@ These instructions apply to the entire repository. Preserve them when extending 
 - Consume a claimed snapshot before committing its verification outcome. Infrastructure failures must not advance the retry counter or overwrite the last diagnostics. Replayed PostToolUse events must not count the same snapshot again.
 - Keep configuration loading, migration lifecycle, pure mapping transformations, schema validation, and environment policies in their respective components.
 - Use AtomicFile for shared atomic persistence. Preserve exclusive default-config creation, legacy backups, versioned user configuration, and cleanup behavior after a committed write.
-- Keep fail-closed exception handling at the two hook entry points. The narrowly scoped BLE001 exceptions in pyproject.toml exist for these boundaries; do not broaden them, disable analyzer rules globally, or restore inline suppressions.
+- Keep both hook entry points fail-closed. The BLE001 exception in pyproject.toml covers only their shared CLI boundary in `hooks/cli.py`. Do not broaden it, disable analyzer rules globally or restore inline suppressions.
 
 ## Compatibility and documentation
 
@@ -66,7 +81,7 @@ These instructions apply to the entire repository. Preserve them when extending 
 - For runtime changes, verify existing and new debt, occurrence counts, equal/decreasing/increasing metrics, hook failure responses, snapshot redelivery, and retry limits as relevant.
 - For packaging changes, build a wheel from a clean source tree, install it in an isolated environment, and verify imports and console entry points. Do not let stale build artifacts reintroduce removed modules.
 - Report the checks actually run and any failures or limitations. Do not claim a check passed unless its result was observed.
-
+- Keep the managed block above in sync with the installer resource in `src/codex_harness/defaults/engineering.txt`. Edit the resource first and review the resulting block before finishing.
 
 ## Frontend integration
 
@@ -74,4 +89,6 @@ These instructions apply to the entire repository. Preserve them when extending 
 - Keep Node optional for Python-only use. Never install Node or fetch packages from a hook. Yarn PnP and Stylelint are out of scope.
 - Keep mandatory ESLint noInlineConfig enabled. Normalize embedded Sonar line references only for verified rule message templates.
 - Request baselines are immutable within session/cwd/turn. Project checks share the canonical regression policy and run synchronously without services or additional caching.
-- GUI is deferred. Its future implementation must use the official Nuxt UI Dashboard Vue/Vite template and existing design tokens and components; no custom design system, decorative gradients or unnecessary animations.
+- The optional UI uses the official Nuxt UI Dashboard Vue/Vite template, its design tokens and existing components. Keep English and Russian strings together, retain keyboard and mobile access, and use local assets. Avoid custom design systems, decorative gradients and unnecessary animations.
+- Keep Litestar and Uvicorn optional. Use feature-specific controllers with HTTP verb methods, named dependencies and explicit route registration. Keep request data out of shared controller instances. Disable schema and documentation routes for the internal API. Share installation, policy and diagnostic logic with the CLI. Keep Vue navigation in the URL fragment and cache only public static files.
+- Check frontend changes with the pinned Strict profile, Prettier, TypeScript, vue-tsc and a production build. Exercise the installed wheel with an isolated home and temporary projects.

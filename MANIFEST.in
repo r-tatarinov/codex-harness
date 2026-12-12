@@ -1,0 +1,3 @@
+include frontend/package*.json frontend/tsconfig.json frontend/*.ts frontend/*.mjs frontend/index.html
+recursive-include frontend/src *.ts *.vue *.css
+recursive-include frontend/public *.png *.svg *.txt

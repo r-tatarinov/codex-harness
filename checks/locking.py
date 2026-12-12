@@ -3,6 +3,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import BinaryIO
 
 
 class FileLock:
@@ -15,19 +16,25 @@ class FileLock:
     @contextmanager
     def held(self) -> Iterator[None]:
         with self._path.open("a+b") as file:
-            if os.name == "nt":
-                if file.tell() == 0:
-                    file.write(b"0")
-                    file.flush()
-                file.seek(0)
-                self._backend.locking(file.fileno(), self._backend.LK_LOCK, 1)
-            else:
-                self._backend.flock(file.fileno(), self._backend.LOCK_EX)
+            self._acquire(file)
             try:
                 yield
             finally:
-                if os.name == "nt":
-                    file.seek(0)
-                    self._backend.locking(file.fileno(), self._backend.LK_UNLCK, 1)
-                else:
-                    self._backend.flock(file.fileno(), self._backend.LOCK_UN)
+                self._release(file)
+
+    def _acquire(self, file: BinaryIO) -> None:
+        if os.name != "nt":
+            self._backend.flock(file.fileno(), self._backend.LOCK_EX)
+            return
+        if file.tell() == 0:
+            file.write(b"0")
+            file.flush()
+        file.seek(0)
+        self._backend.locking(file.fileno(), self._backend.LK_LOCK, 1)
+
+    def _release(self, file: BinaryIO) -> None:
+        if os.name != "nt":
+            self._backend.flock(file.fileno(), self._backend.LOCK_UN)
+            return
+        file.seek(0)
+        self._backend.locking(file.fileno(), self._backend.LK_UNLCK, 1)

@@ -16,6 +16,7 @@ venv/
 .vscode/
 .DS_Store
 
+# Frontend and distributions
+node_modules/
+/src/codex_harness/api/static/
 dist/
-build/
-*.egg-info/

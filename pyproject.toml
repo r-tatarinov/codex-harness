@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.2.1"
+version = "0.3.0"
 description = "Deterministic code-quality hooks for Codex"
 readme = "README.md"
 license = "Apache-2.0"
@@ -12,6 +12,9 @@ requires-python = ">=3.12"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 dependencies = [
     "black>=26,<27",
@@ -22,19 +25,42 @@ dependencies = [
     "ruff>=0.16,<0.17",
 ]
 
+[project.urls]
+Repository = "https://github.com/r-tatarinov/codex-harness"
+Documentation = "https://github.com/r-tatarinov/codex-harness/blob/master/README.md"
+Issues = "https://github.com/r-tatarinov/codex-harness/issues"
+Changelog = "https://github.com/r-tatarinov/codex-harness/releases"
+
 [project.optional-dependencies]
 init = ["questionary>=2,<3", "rich>=14,<16"]
+pwa = [
+    "litestar>=2.25,<3",
+    "pydantic>=2.14,<3",
+    "uvicorn>=0.56,<0.57",
+]
 
 [project.scripts]
 codex-harness = "codex_harness.cli:main"
 codex-harness-check = "codex_harness.checks.code_quality:main"
 codex-harness-ruff = "codex_harness.checks.analyzers.ruff.cli:main"
-codex-harness-pre-tool = "codex_harness.hooks.pre_tool:main"
-codex-harness-post-tool = "codex_harness.hooks.post_tool:main"
+codex-harness-pre-tool = "codex_harness.hooks.cli:pre_tool"
+codex-harness-post-tool = "codex_harness.hooks.cli:post_tool"
 
 [tool.setuptools]
+include-package-data = false
 packages = [
     "codex_harness",
+    "codex_harness.api",
+    "codex_harness.api.routers",
+    "codex_harness.api.routers.analyzers",
+    "codex_harness.api.routers.diagnostics",
+    "codex_harness.api.routers.hooks",
+    "codex_harness.api.routers.installation",
+    "codex_harness.api.routers.policy",
+    "codex_harness.api.routers.projects",
+    "codex_harness.api.routers.rules",
+    "codex_harness.api.routers.session",
+    "codex_harness.quality",
     "codex_harness.doctor",
     "codex_harness.checks",
     "codex_harness.checks.analyzers",
@@ -55,14 +81,16 @@ packages = [
 codex_harness = "src/codex_harness"
 "codex_harness.checks" = "checks"
 "codex_harness.hooks" = "hooks"
+"codex_harness.quality" = "docs/quality"
 
 [tool.setuptools.package-data]
-codex_harness = ["defaults/*.toml"]
+codex_harness = ["defaults/*.toml", "defaults/engineering.txt"]
+"codex_harness.api" = ["static/*", "static/assets/*"]
+"codex_harness.quality" = ["recommended-rules.json", "strict-rules.json"]
 "codex_harness.checks.analyzers.frontend" = ["assets/*.mjs"]
 
 [tool.ruff.lint]
-extend-select = ["PLC0415"]
+extend-select = ["PLC0415", "C414", "SIM114", "RUF034"]
 
 [tool.ruff.lint.extend-per-file-ignores]
-"hooks/pre_tool.py" = ["BLE001"]
-"hooks/post_tool.py" = ["BLE001"]
+"hooks/cli.py" = ["BLE001"]

@@ -7,28 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-
-      - name: Install build
-        run: python -m pip install build
-
-      - name: Build package
-        run: python -m build
-
-      - name: Upload distributions
-        uses: actions/upload-artifact@v5
-        with:
-          name: python-package-distributions
-          path: dist/
+    uses: ./.github/workflows/verify.yml
 
   publish:
     needs: build

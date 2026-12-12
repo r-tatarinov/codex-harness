@@ -9,7 +9,7 @@ use_project_config = true
 timeout_seconds = 10
 
 [tools.ruff.rules]
-extend_select = ["PLC0415"]
+extend_select = ["PLC0415", "C414", "SIM114", "RUF034"]
 ignore = []
 
 [tools.ruff.limits]

@@ -2,7 +2,7 @@
 
 export PYBUILD_NAME=codex-harness
 export PYBUILD_TEST_CUSTOM=1
-export PYBUILD_TEST_ARGS={interpreter} -c 'from codex_harness import __version__; from codex_harness.checks.config.defaults import DEFAULT_CONFIG; from importlib.resources import files; assert __version__ == "0.2.0"; assert DEFAULT_CONFIG.is_file(); assert len(list(files("codex_harness.checks.analyzers.frontend").joinpath("assets").glob("*.mjs"))) == 6'
+export PYBUILD_TEST_ARGS={interpreter} -c 'from codex_harness import __version__; from codex_harness.checks.config.defaults import DEFAULT_CONFIG; from importlib.metadata import version; from importlib.resources import files; assert __version__ == version("codex-harness"); assert DEFAULT_CONFIG.is_file(); assert len(list(files("codex_harness.checks.analyzers.frontend").joinpath("assets").glob("*.mjs"))) == 6'
 
 %:
 	dh $@ --buildsystem=pybuild

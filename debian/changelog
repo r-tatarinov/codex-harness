@@ -1,3 +1,11 @@
+codex-harness (0.3.0-1) UNRELEASED; urgency=medium
+
+  * Update the shared installation preview and policy verification.
+  * Keep the Debian CLI independent of the optional web dependencies.
+  * Compare the installed version with the distribution metadata.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Sat, 12 Dec 2026 16:27:00 +0300
+
 codex-harness (0.2.1-1) UNRELEASED; urgency=medium
 
   * Fix interactive setup navigation and preserve choices between sections.

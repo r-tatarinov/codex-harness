@@ -1,3 +1,5 @@
 from importlib import resources
 
-DEFAULT_CONFIG = resources.files("codex_harness").joinpath("defaults", "quality.toml")
+DEFAULTS = resources.files("codex_harness").joinpath("defaults")
+DEFAULT_CONFIG = DEFAULTS.joinpath("quality.toml")
+ENGINEERING_GUIDELINES = DEFAULTS.joinpath("engineering.txt")

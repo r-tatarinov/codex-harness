@@ -14,13 +14,7 @@ def request_findings(state: dict, policy: str, maximum: int) -> list[ToolFinding
         or not 0 <= state["continuations"] <= maximum
     ):
         raise ValueError("Invalid request baseline")
-    fingerprint = state.get("last_failed_input")
-    if fingerprint is not None and (
-        not isinstance(fingerprint, str)
-        or len(fingerprint) != 64
-        or any(character not in "0123456789abcdef" for character in fingerprint)
-    ):
-        raise ValueError("Invalid request input fingerprint")
+    validate_fingerprint(state.get("last_failed_input"), "request input")
     return [ToolFinding(**item) for item in state["findings"]]
 
 
@@ -29,32 +23,40 @@ def parse_operation(raw: object, scope: str) -> OperationRecord:
         raise ValueError("Invalid operation scope")
     request = identifier(raw.get("request"), "operation request")
     policy = identifier(raw.get("policy"), "operation policy")
-    result = raw.get("result")
-    if not isinstance(result, dict):
-        raise TypeError("Invalid operation result")
-    status = HookStatus(identifier(result.get("status"), "operation status"))
-    reason = identifier(result.get("reason"), "operation reason")
+    result = parse_result(raw.get("result"))
     completed = raw.get("completed")
     files = raw.get("files")
     if type(completed) is not bool or not isinstance(files, dict):
         raise ValueError("Invalid operation completion or file fingerprints")
-    if not completed and status in (HookStatus.PASS, HookStatus.CHECK_FAILED):
+    if not completed and result.status in (HookStatus.PASS, HookStatus.CHECK_FAILED):
         raise ValueError("Verification outcome has no completion marker")
-    if status == HookStatus.PASS and not files:
+    if result.status == HookStatus.PASS and not files:
         raise ValueError("PASS has no verified file coverage")
-    if completed and status == HookStatus.PREPARED:
+    if completed and result.status == HookStatus.PREPARED:
         raise ValueError("Preparation is not a completed verification")
     for name, fingerprint in files.items():
         identifier(name, "operation file")
-        if fingerprint is not None and (
-            not isinstance(fingerprint, str)
-            or len(fingerprint) != 64
-            or any(character not in "0123456789abcdef" for character in fingerprint)
-        ):
-            raise ValueError("Invalid operation file fingerprint")
-    return OperationRecord(
-        scope, request, policy, HookResult(status, reason), completed, files
-    )
+        validate_fingerprint(fingerprint, "operation file")
+    return OperationRecord(scope, request, policy, result, completed, files)
+
+
+def parse_result(raw: object) -> HookResult:
+    if not isinstance(raw, dict):
+        raise TypeError("Invalid operation result")
+    status = HookStatus(identifier(raw.get("status"), "operation status"))
+    reason = identifier(raw.get("reason"), "operation reason")
+    return HookResult(status, reason)
+
+
+def validate_fingerprint(value: object, source: str) -> None:
+    if value is None:
+        return
+    if (
+        not isinstance(value, str)
+        or len(value) != 64
+        or any(character not in "0123456789abcdef" for character in value)
+    ):
+        raise ValueError(f"Invalid {source} fingerprint")
 
 
 def parse_attempts(raw: object, scope: str) -> AttemptState:

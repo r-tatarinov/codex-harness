@@ -1,0 +1,352 @@
+import { computed, reactive, ref, toRaw, watch } from "vue";
+import { connection, request, selectProject, session } from "./api";
+import { t } from "./i18n";
+import type {
+  Catalog,
+  Draft,
+  Hook,
+  Operation,
+  Policy,
+  Preview,
+  Project,
+  Report,
+} from "./types";
+
+interface Workspace {
+  project: Project;
+  catalog: Catalog;
+  hooks: Hook[];
+  policy: Policy;
+  diagnostics: Report | null;
+}
+
+interface State extends Workspace {
+  draft: Draft;
+  savedCatalog: Catalog;
+  preview: Preview | null;
+  operation: Operation;
+  automaticAnalyzers: boolean;
+  busy: boolean;
+  checking: boolean;
+  error: string;
+}
+
+export let state: State;
+const started = ref(false);
+export const discardPrompt = ref<"reload" | "discard" | "cancel">();
+export const pendingRoute = ref("");
+export const resuming = ref(false);
+export const problem = ref("");
+export const initialPage = ref("");
+export const launchAtRoot = location.hash === "" || location.hash === "#/";
+export const savedDraft = computed(() =>
+  state.draft.global_scope ? state.project.global_draft : state.project.draft,
+);
+export const sharedPython = computed(
+  () => state.draft.global_scope || !state.project.global_enabled,
+);
+export const inheritedSettings = computed(() =>
+  state.draft.global_scope ? undefined : state.project.inherited?.settings,
+);
+export const reviewPath = computed(() =>
+  state.draft.global_scope
+    ? "/global?tab=preview"
+    : "/installation?step=preview",
+);
+export const dirty = computed(
+  () =>
+    started.value &&
+    JSON.stringify(state.draft) !== JSON.stringify(savedDraft.value),
+);
+const idle: Operation = {
+  global_scope: false,
+  status: "idle",
+  steps: [],
+  error: null,
+  digest: null,
+  report: null,
+  disable: false,
+  pending_draft: null,
+};
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : t("requestFailed");
+}
+
+export async function run(
+  task: () => Promise<void>,
+  flag: "busy" | "checking" = "busy",
+): Promise<boolean> {
+  if (state[flag] || state.operation.status === "running") return false;
+  state[flag] = true;
+  state.error = "";
+  try {
+    await task();
+    return true;
+  } catch (error) {
+    state.error = errorText(error);
+    return false;
+  } finally {
+    state[flag] = false;
+  }
+}
+
+async function workspace(project: Project): Promise<Workspace> {
+  const [catalog, hooks, diagnostics, policy] = await Promise.all([
+    request("/analyzers", project.draft),
+    request("/hooks"),
+    request("/diagnostics"),
+    request("/policy"),
+  ]);
+  return { project, catalog, hooks, diagnostics, policy };
+}
+
+function automaticAnalyzers(project: Project): boolean {
+  return (
+    !project.configured ||
+    (project.global_enabled && !project.overrides.includes("analyzers"))
+  );
+}
+
+function load(data: Workspace, operation: Operation = idle): void {
+  const next: State = {
+    ...data,
+    automaticAnalyzers:
+      automaticAnalyzers(data.project) && !operation.pending_draft,
+    draft: structuredClone(operation.pending_draft ?? data.project.draft),
+    savedCatalog: data.catalog,
+    preview: null,
+    operation,
+    busy: false,
+    checking: false,
+    error: "",
+  };
+  if (started.value) {
+    Object.assign(state, next);
+    return;
+  }
+  state = reactive(next);
+  started.value = true;
+  watch(() => state.draft, clearPreview, { deep: true, flush: "sync" });
+}
+
+function clearPreview(): void {
+  state.preview = null;
+  if (state.operation.status !== "running") state.operation = idle;
+}
+
+export async function discardChanges(): Promise<boolean> {
+  return run(async () => {
+    state.operation = await request("/installation/discard", {});
+    await editDraft(savedDraft.value);
+  });
+}
+
+export async function editDraft(draft: Draft): Promise<void> {
+  const catalog =
+    draft === state.project.draft
+      ? state.savedCatalog
+      : await request("/analyzers", draft);
+  state.automaticAnalyzers =
+    automaticAnalyzers(state.project) && !draft.global_scope;
+  state.catalog = catalog;
+  state.draft = structuredClone(toRaw(draft));
+}
+
+export async function reload(): Promise<boolean> {
+  if (dirty.value && discardPrompt.value !== "reload") {
+    discardPrompt.value = "reload";
+    return false;
+  }
+  return run(async () => {
+    if (dirty.value) await request("/installation/discard", {});
+    load(await workspace(await request("/projects/current")));
+  });
+}
+
+export async function switchProject(id: string): Promise<boolean> {
+  return run(async () => {
+    const project = await selectProject(id);
+    try {
+      load(await workspace(project));
+    } catch (error) {
+      connection.value = "changed";
+      throw error;
+    }
+  });
+}
+
+export async function refreshCatalog(updateRecommended = false): Promise<void> {
+  await run(async () => {
+    state.catalog = await request("/analyzers", {
+      ...state.draft,
+      use_recommended: updateRecommended,
+    });
+    if (updateRecommended) {
+      state.draft.settings.analyzers = state.catalog.analyzers
+        .filter((tool) => tool.recommended)
+        .map((tool) => tool.id);
+    }
+  });
+}
+
+export async function prepareNuxt(enabled: boolean): Promise<void> {
+  state.draft.settings.prepare_nuxt = enabled;
+  const previous = state.catalog.packages;
+  await refreshCatalog();
+  if (state.catalog.packages.some((name) => !previous.includes(name)))
+    state.draft.install_deps = false;
+}
+
+export async function previewChanges(): Promise<boolean> {
+  return run(async () => {
+    state.preview = null;
+    const draft = JSON.stringify(state.draft);
+    const preview = await request("/installation/preview", state.draft);
+    if (draft !== JSON.stringify(state.draft))
+      throw new Error(t("draftChanged"));
+    state.preview = preview;
+  });
+}
+
+export async function applyChanges(
+  allowExecution: boolean,
+  confirmPython: boolean,
+  confirmGlobal: boolean,
+): Promise<boolean> {
+  const plan = state.preview;
+  if (!plan) return false;
+  return run(async () => {
+    state.preview = null;
+    const operation = await request("/installation/apply", {
+      id: plan.id,
+      confirmed: true,
+      allow_execution: allowExecution,
+      confirm_python: confirmPython,
+      confirm_global: confirmGlobal,
+    });
+    await updateOperation(operation);
+  });
+}
+
+async function restoreProject(
+  project: Project,
+  operation: Operation,
+): Promise<void> {
+  const snapshot = await workspace(project);
+  const draft = operation.pending_draft;
+  const catalog = draft ? await request("/analyzers", draft) : snapshot.catalog;
+  load(snapshot, operation);
+  state.catalog = catalog;
+}
+
+let progressTimeout: number | undefined;
+
+async function updateOperation(operation: Operation): Promise<void> {
+  window.clearTimeout(progressTimeout);
+  if (operation.status === "completed") {
+    await restoreProject(await request("/projects/current"), operation);
+    return;
+  }
+  state.operation = operation;
+  if (operation.status === "running") {
+    progressTimeout = window.setTimeout(pollOperation, 550);
+  }
+}
+
+function pollOperation(): void {
+  request("/installation/status").then(updateOperation).catch(failed);
+}
+
+function failed(error: unknown): void {
+  if (connection.value === "offline" || connection.value === "login") return;
+  problem.value = errorText(error);
+  connection.value = "error";
+}
+
+let connecting = false;
+let heartbeat: number | undefined;
+
+function preserveDraft(operation: Operation): boolean {
+  return (
+    dirty.value &&
+    !(state.operation.status === "running" && operation.status === "completed")
+  );
+}
+
+async function synchronize(): Promise<void> {
+  const { mode, project_id } = await session();
+  if (started.value && state.project.id !== project_id && !state.busy) {
+    connection.value = "changed";
+    return;
+  }
+  if (connection.value === "ready") return;
+  const operation = await request("/installation/status");
+  if (operation.status === "running") {
+    resuming.value = true;
+    connection.value = "connecting";
+    return;
+  }
+  const project = await request("/projects/current");
+  if (!preserveDraft(operation)) {
+    await restoreProject(project, operation);
+  } else {
+    state.operation = operation;
+    state.preview = null;
+  }
+  initialPage.value = defaultPage(mode, project, operation);
+  resuming.value = false;
+  connection.value = "ready";
+}
+
+function defaultPage(
+  mode: string,
+  project: Project,
+  operation: Operation,
+): string {
+  if (mode === "global" || (resuming.value && operation.global_scope))
+    return "/global";
+  if (!project.selected)
+    return project.global_enabled ? "/projects" : "/global";
+  if (resuming.value || operation.pending_draft)
+    return "/installation?step=installation";
+  return mode === "init" || !project.configured
+    ? "/installation"
+    : "/dashboard";
+}
+
+function pollInterval(): number {
+  if (connection.value === "ready") return 12000;
+  return resuming.value && connection.value === "connecting" ? 550 : 3000;
+}
+
+export async function connect(): Promise<void> {
+  if (connecting || connection.value === "changed") return;
+  window.clearTimeout(heartbeat);
+  connecting = true;
+  try {
+    if (!started.value || !state.busy) await synchronize();
+  } catch (error) {
+    failed(error);
+  } finally {
+    connecting = false;
+    if (connection.value !== "error" && !document.hidden) {
+      heartbeat = window.setTimeout(() => {
+        connect().catch(failed);
+      }, pollInterval());
+    }
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) connect().catch(failed);
+});
+
+function warnOnClose(event: BeforeUnloadEvent): void {
+  if (state.operation.status !== "running") event.preventDefault();
+}
+
+watch(dirty, (value) => {
+  if (value) window.addEventListener("beforeunload", warnOnClose);
+  else window.removeEventListener("beforeunload", warnOnClose);
+});

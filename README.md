@@ -31,21 +31,23 @@ The **`codex-harness init` installer** detects the project stack, preselects ana
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
-The source version is **0.2.1**. Published versions are listed on [PyPI](https://pypi.org/project/codex-harness/) and [GitHub Releases](https://github.com/r-tatarinov/codex-harness/releases).
+**New in [0.3.0](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.0)** — configure Harness once for all trusted projects, override individual settings per project and manage checks in a local dashboard.
 
 ## Quick start
 
 Python 3.12+ is required to run Codex Harness itself, regardless of the project's language. JavaScript, TypeScript, Vue and Nuxt checks additionally require your existing Node.js installation and local project dependencies. Python-only checks do not require Node.js. You also need a Codex client with lifecycle hook support.
 
-Install Codex Harness:
+### Terminal installer
 
 ```sh
-python -m pip install --upgrade "codex-harness[init]>=0.2.1"
+python -m pip install --upgrade "codex-harness[init]"
 codex-harness init --cwd /path/to/project
 codex-harness doctor --cwd /path/to/project
 ```
 
-These commands require version 0.2.1 or later in your package index. To use this checkout before that version is available, install it with `python -m pip install ".[init]"` from the repository root, then run the same init and doctor commands.
+Install the base CLI with `python -m pip install codex-harness` for non-interactive use.
+
+To set up all trusted Codex projects once, use `codex-harness init --global` instead of running `init` in each repository. Harness registers user hooks, detects the stack in each project and selects matching analyzers. It leaves project files and dependencies alone. Preview with `codex-harness init --global --dry-run`.
 
 The `[init]` extra adds Questionary and Rich for the interactive wizard. The installer lets you review detected languages, selected analyzers and the profile; **Strict** is preselected for a new project. It shows the proposed configuration and hook changes before asking to apply and approve them. Re-running init preserves existing choices and unrelated hooks without duplicating Harness handlers.
 
@@ -53,9 +55,32 @@ The main menu keeps your choices while you edit languages, analyzers and the pro
 
 After setup, restart Codex, review the hooks and confirm their activation with `/hooks`. An initialized project needs all four events: `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. Doctor can report unconfirmed client trust as `UNKNOWN`; a successful local check does not establish that Codex is delivering events.
 
+### Graphical installer and dashboard
+
+Install the optional `[pwa]` extra from [PyPI](https://pypi.org/project/codex-harness/). The wheel includes the prebuilt interface.
+
+```sh
+python -m pip install --upgrade "codex-harness[pwa]>=0.3.0"
+codex-harness init --global --pwa
+codex-harness init --pwa --cwd /path/to/project
+codex-harness ui --cwd /path/to/project
+```
+
+Run one command at a time. `init --pwa` always opens setup with the current choices. `ui` opens the dashboard or offers setup for a new project. Omit `--cwd` to use the current directory. Use `[init,pwa]` for both installers. The prebuilt dashboard needs no Node.js.
+
+Open **Global settings** to configure your shared profile, analyzers, rules and limits. In **Projects**, select a repository and choose **Customize this project**. Review the diff before applying. Only differences are saved locally. **Use global settings** previews the removal of those overrides. Switching projects changes which configuration you edit. Checks continue in every trusted project.
+
+Use the project wizard for dependencies and Nuxt type preparation. Each requires explicit permission. Review the new digest after dependency changes. Inspect **Hooks** and run **Diagnostics** in the dashboard.
+
+Install the PWA from **Settings** or the browser's install menu where supported. Run `codex-harness ui` again after stopping the server. Keep the same loopback address and port (default `127.0.0.1:8765`). Use `--no-browser` for a private connection link and `--port` to change ports. The offline shell reconnects when the server returns. See the [CLI guide](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#local-interface) for access and recovery.
+
 ### Preview and non-interactive setup
 
-Preview changes without writing:
+Both installers leave project instructions unchanged by default. Choose **Project instructions** in the terminal or **Environment** in the PWA to add or update a short English block about simplicity, data contracts and self-review. Your instructions take priority. Harness preserves text outside its markers and never edits global instructions.
+
+For automation, add `--instructions install` to both commands below to opt in. Use `--instructions remove` to preview and remove only that block. See [instruction discovery and safeguards](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#project-instructions).
+
+Preview the settings without writing files.
 
 ```sh
 codex-harness init --cwd /path/to/project --non-interactive --dry-run
@@ -75,7 +100,7 @@ codex-harness init --cwd /path/to/project --non-interactive --yes \
   --analyzers ruff,flake8,eslint,prettier,vue-tsc --profile strict
 ```
 
-Non-interactive setup does not require the `[init]` extra. Select `tsc` for TypeScript or `vue-tsc` for Vue/Nuxt, not both. See the [CLI guide](docs/cli.md) for all settings and setup failure handling.
+Non-interactive setup does not require the `[init]` extra. Select `tsc` for TypeScript or `vue-tsc` for Vue/Nuxt, not both. See the [CLI guide](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md) for all settings and setup failure handling.
 
 ## Dependencies and project configurations
 
@@ -99,7 +124,7 @@ Nuxt needs generated types. Prepare them yourself, or authorize the local Nuxt C
 codex-harness init --cwd /path/to/nuxt-project --prepare-nuxt
 ```
 
-This authorizes preparation during full project checks and, if types are missing, during init. File hooks and doctor do not prepare Nuxt. The [analyzer reference](docs/analyzers.md) records the verified package versions, complete rule manifests and compiler options.
+This authorizes preparation during full project checks and, if types are missing, during init. File hooks and doctor do not prepare Nuxt. The [analyzer reference](https://github.com/r-tatarinov/codex-harness/blob/master/docs/analyzers.md) records the verified package versions, complete rule manifests and compiler options.
 
 ## How checks run
 
@@ -125,12 +150,13 @@ File verification permits three consecutive failed attempts by default and reset
 
 | Location | Purpose |
 | --- | --- |
-| `.codex/harness.toml` | Project languages, analyzers, profile, thresholds, exclusions and timeouts |
+| `~/.codex/harness/config/global.toml` | Shared analyzer selection, profile and defaults after `init --global` |
+| `.codex/harness.toml` | Standalone settings or overrides of the global defaults |
 | `.codex/hooks.json` | Project hook registrations added by init where needed |
 | `~/.codex/harness/config/quality.toml` | Python analyzer rules and native options; defaults for legacy Python use |
 | Existing ESLint, Prettier and tsconfig files | Native project settings reused by the relevant analyzers |
 
-For initialized projects, the project analyzer list selects which tools run. Global Python settings still define their rules and options. The [packaged defaults](src/codex_harness/defaults/quality.toml) are authoritative; the repository's `config/quality.toml` is only a separate copy.
+Harness uses the nearest trusted project in Codex settings for automatic checks. It never grants project trust. Existing standalone projects keep their settings. Review the [transition to global settings](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#global-settings) to remove duplicate local registrations. The [packaged defaults](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/quality.toml) are authoritative; the repository's `config/quality.toml` is only a separate copy.
 
 Frontend profiles:
 
@@ -140,7 +166,7 @@ Frontend profiles:
 | Recommended | Upstream recommended configurations and the project's compiler typing settings |
 | Custom | Strict as a starting point, with explicit approved rule overrides |
 
-All profiles use regression comparison rather than requiring existing debt to be fixed. The [analyzer reference](docs/analyzers.md) contains the full rules and Python/frontend metric mapping; language algorithms are not assumed to produce identical counts.
+All profiles use regression comparison rather than requiring existing debt to be fixed. The [analyzer reference](https://github.com/r-tatarinov/codex-harness/blob/master/docs/analyzers.md) contains the full rules and Python/frontend metric mapping; language algorithms are not assumed to produce identical counts.
 
 To change selected analyzers, run init again with your choices. To approve deliberate manual policy changes, inspect the digest first:
 
@@ -160,22 +186,22 @@ codex-harness-check backend/service.py frontend/src/main.ts frontend/src/App.vue
 codex-harness doctor --cwd /path/to/project --json
 ```
 
-`codex-harness-check` reports current file findings and exits with `1` for findings or execution errors, or `0` when none are reported. It does not walk directories, compare a baseline or run the final project gate. Frontend file checks require project initialization and local dependencies.
+`codex-harness-check` reports current file findings and exits with `1` for findings or execution errors, or `0` when none are reported. It does not walk directories, compare a baseline or run the final project gate. Frontend file checks require global or project setup and local dependencies.
 
-`codex-harness-ruff example.py` remains available for a direct Ruff check. Doctor checks installation, hook configuration and applicable dependencies; it does not install packages, prepare Nuxt or approve policy changes. Its exit codes are `0` for PASS, `1` for FAIL and `2` for UNKNOWN. See [CLI diagnostics](docs/cli.md) for hook results and recovery.
+`codex-harness-ruff example.py` remains available for a direct Ruff check. Doctor checks installation, hook configuration and applicable dependencies; it does not install packages, prepare Nuxt or approve policy changes. Its exit codes are `0` for PASS, `1` for FAIL and `2` for UNKNOWN. See [CLI diagnostics](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md) for hook results and recovery.
 
 ## Updating an existing installation
 
-Install the updated package into the same Python environment:
+Upgrade in the environment that owns the hook commands. Choose the extras you use. Then review the policy for each initialized project.
 
 ```sh
-python -m pip install --upgrade "codex-harness[init]>=0.2.1"
+python -m pip install --upgrade "codex-harness[init]"
 codex-harness doctor --cwd /path/to/project
 ```
 
-Existing Python projects without init keep their two-hook `apply_patch` flow and user configuration. To enable the project baseline, final gate or frontend analyzers, run init. If existing Harness handlers point to another environment, have insufficient timeouts or use legacy Python-file commands, correct them as reported; init does not silently replace those handlers. Restart Codex and review `/hooks` afterward.
+Without global or project setup, existing Python projects keep their two-hook `apply_patch` flow. Use `init --global` or `init` to enable the project baseline, final gate and frontend analyzers. If existing handlers point to another environment or legacy Python scripts, correct them as reported. Restart Codex and review `/hooks` afterward.
 
-Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](docs/cli.md) before changing an existing policy.
+Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md) before changing an existing policy.
 
 ## Development and verification
 
@@ -187,25 +213,26 @@ cd codex-harness
 python -m pip install ".[init]"
 ```
 
-Harness contains a Python core and JavaScript modules that run frontend analyzers. Verify both parts using the commands in the verification guide:
+To build the dashboard, run `npm ci` and `npm run build` in `frontend/` **before** installing `.[pwa]` or building distributions. Verify each part with the linked commands.
 
-- [Python checks](docs/verification.md#python-checks): Ruff, Black and MyPy.
-- [JavaScript checks](docs/verification.md#javascript-checks): the shipped Strict ESLint/SonarJS profile and Prettier, using existing local dependencies.
+- [Python checks](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#python-checks) cover Ruff, Black and MyPy.
+- [JavaScript checks](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#javascript-checks) cover the shipped analyzer runners.
+- [Dashboard and distribution](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#dashboard-and-distribution) covers strict Vue/TypeScript checks and clean wheel installation.
 
-Follow [AGENTS.md](AGENTS.md). The default Python-only CLI does not automatically check the JavaScript modules. The [verification results](docs/verification.md#checks-performed) record observed checks, hook timings and limitations.
+Follow [AGENTS.md](https://github.com/r-tatarinov/codex-harness/blob/master/AGENTS.md). The default Python-only CLI does not automatically check the JavaScript modules. The [verification results](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#checks-performed) record observed checks, hook timings and limitations.
 
-The [architecture guide](docs/architecture.md) describes the shared adapters, regression policy, snapshots and hook state. Definitions are in the [glossary](GLOSSARY.md).
+The [architecture guide](https://github.com/r-tatarinov/codex-harness/blob/master/docs/architecture.md) describes the shared adapters, regression policy, snapshots and hook state. Definitions are in the [glossary](https://github.com/r-tatarinov/codex-harness/blob/master/GLOSSARY.md).
 
-Debian packaging and its archive dependencies are described in [Debian verification](docs/verification.md#debian-packaging). The package is not yet available from the official Debian or Ubuntu archives.
+Debian packaging and its archive dependencies are described in [Debian verification](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#debian-packaging). The package is not yet available from the official Debian or Ubuntu archives.
 
 ## Current limitations
 
 One explicit project root is supported, including in-root TypeScript references. External project references and symlinked source trees are unsupported. Additional imported policy files must be listed in `policy_files`. Hook coverage depends on Codex trust, event delivery and stable session/cwd/turn identifiers; a shared subagent retry budget is not implemented.
 
-Verification ran on Linux with Python 3.14.4 and Node 26.13.1. Node 24, native Windows, WSL and macOS have not been independently exercised. Runtime compatibility is determined by the selected dependencies, not by these recorded test versions. Large project checks may require higher timeouts. GUI, PWA and additional architectural analyzers are outside this release.
+Linux verification used Python 3.12–3.15 and Node.js 24 and 26. Native Windows, WSL and macOS remain unverified. Analyzer requirements determine Node compatibility. Large projects may need higher timeouts. Additional architectural analyzers are outside this release.
 
 ## License
 
-[Apache License 2.0](LICENSE). Copyright © 2026 Roman Tatarinov.
+[Apache License 2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE). Copyright © 2026 Roman Tatarinov.
 
-Keep README.md and README.ru.md semantically aligned when updating documentation.
+The UI adapts the [Nuxt UI Dashboard Vue template](https://github.com/nuxt-ui-templates/dashboard-vue) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/frontend/public/dashboard-vue-LICENSE.txt).

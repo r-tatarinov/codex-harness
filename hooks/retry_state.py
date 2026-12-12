@@ -1,4 +1,3 @@
-import hashlib
 import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -9,18 +8,13 @@ from ..checks.locking import FileLock
 from ..checks.storage import AtomicFile
 from .parsing import parse_attempts
 from .schema import AttemptState
-from .validation import identifier
+from .validation import digest, identifier
 
 
 class RetryScope:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._attempts = AtomicFile(path / "attempts.json")
-
-    def snapshot_path(self, event: dict) -> Path:
-        tool_id = identifier(event.get("tool_use_id"), "tool_use_id")
-        digest = hashlib.sha256(tool_id.encode("utf-8")).hexdigest()
-        return self.path / f"patch-{digest}.json"
 
     @contextmanager
     def locked(self) -> Iterator[None]:
@@ -45,7 +39,6 @@ class RetryStore:
         self._environment = environment
 
     def scope(self, event: dict) -> RetryScope:
-
         if "agent_id" in event or "agent_type" in event:
             raise ValueError(
                 "Subagent retry scope unavailable: shared retry budget for subagents "
@@ -58,9 +51,8 @@ class RetryStore:
             session = self._environment.get("CODEX_SESSION_ID")
         values = [
             identifier(session, "session_id"),
-            str(Path(identifier(event.get("cwd"), "cwd")).resolve()),
+            str(event["cwd"]),
             identifier(event.get("turn_id"), "turn_id"),
         ]
         encoded = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
-        digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-        return RetryScope(self._root / "retry" / digest)
+        return RetryScope(self._root / "retry" / digest(encoded))

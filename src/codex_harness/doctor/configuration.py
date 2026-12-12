@@ -1,12 +1,11 @@
-import json
 import os
 import shutil
-import tomllib
 from pathlib import Path
 
 from ..checks.analyzers.catalog import CONFIGURATIONS
-from ..checks.config.defaults import DEFAULT_CONFIG
-from ..checks.config.transformations import merge
+from ..checks.config import HARNESS_ROOT
+from ..checks.config.loader import ConfigurationLoader
+from ..checks.config.schema import QualityConfig
 from ..checks.config.validation import ConfigurationValidator
 from ..checks.projects.files import ProjectLocator
 from .parsing import (
@@ -14,8 +13,8 @@ from .parsing import (
     effective_command,
     event_key,
     handler_errors,
-    harness_handler,
-    hook_tables,
+    harness_handlers,
+    parse_hook_source,
     source_paths,
 )
 from .schema import Check, Installation
@@ -25,53 +24,21 @@ class HookConfigurationInspector:
     def __init__(self, cwd: Path, installation: Installation) -> None:
         self._cwd = cwd
         self._installation = installation
-        self._found: dict[str, list[str]] = {"PreToolUse": [], "PostToolUse": []}
-        if ProjectLocator().find(cwd) is not None:
-            self._found.update({"UserPromptSubmit": [], "Stop": []})
+        self._counts = {"PreToolUse": 0, "PostToolUse": 0}
+        if ProjectLocator(HARNESS_ROOT).find(cwd) is not None:
+            self._counts.update({"UserPromptSubmit": 0, "Stop": 0})
         self._errors: list[str] = []
         self._sources: list[str] = []
         self._states: dict[str, dict] = {}
         self._handler_ids: set[str] = set()
 
     def inspect(self) -> list[Check]:
-        home = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex")))
+        home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).resolve()
         for path in source_paths(self._cwd, home):
-            try:
-                text = path.read_text(encoding="utf-8")
-            except FileNotFoundError:
-                continue
-            except OSError as exc:
-                self._errors.append(f"Cannot read {path}: {type(exc).__name__}")
-                continue
-            self._sources.append(str(path))
-            try:
-                raw = (
-                    json.loads(text) if path.suffix == ".json" else tomllib.loads(text)
-                )
-                hooks = hook_tables(raw)
-                if raw.get("features", {}).get("hooks") is False:
-                    self._errors.append(f"Hooks disabled in {path}")
-                self._inspect_hooks(hooks, path)
-            except (ValueError, TypeError, AttributeError) as exc:
-                self._errors.append(f"Invalid configuration {path}: {exc}")
-        for key in self._handler_ids:
-            if self._states.get(key, {}).get("enabled") is False:
-                self._errors.append(f"Disabled Harness hook {key}; inspect /hooks")
-        for event, locations in self._found.items():
-            if len(locations) != 1:
-                self._errors.append(
-                    f"{event}: expected one Harness handler, found {len(locations)}"
-                )
+            self._inspect_source(path)
+        self._check_registrations()
         return [
-            Check(
-                "Configuration",
-                "FAIL" if self._errors else "PASS",
-                (
-                    "; ".join(self._errors)
-                    if self._errors
-                    else "Inspected sources: " + ", ".join(self._sources)
-                ),
-            ),
+            self._configuration_result(),
             Check(
                 "Trust",
                 "UNKNOWN",
@@ -80,29 +47,32 @@ class HookConfigurationInspector:
             ),
         ]
 
+    def _inspect_source(self, path: Path) -> None:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            self._errors.append(f"Cannot read {path}: {type(exc).__name__}")
+            return
+        self._sources.append(str(path))
+        try:
+            raw = parse_hook_source(path, text)
+            if raw.get("features", {}).get("hooks") is False:
+                self._errors.append(f"Hooks disabled in {path}")
+            self._inspect_hooks(raw["hooks"], path)
+        except (ValueError, TypeError, AttributeError) as exc:
+            self._errors.append(f"Invalid configuration {path}: {exc}")
+
     def _inspect_hooks(self, hooks: dict, path: Path) -> None:
-        for event in self._found:
-            groups = hooks.get(event, [])
-            if not isinstance(groups, list):
-                raise TypeError(f"{event} must be an array")
-            for index, group in enumerate(groups):
-                if not isinstance(group, dict) or not isinstance(
-                    group.get("hooks"), list
-                ):
-                    raise TypeError(f"Invalid {event} group")
-                for handler_index, handler in enumerate(group["hooks"]):
-                    if not isinstance(handler, dict):
-                        raise TypeError("Invalid hook handler")
-                    if harness_handler(handler):
-                        location = f"{path}:{event}:{index}:{handler_index}"
-                        self._found[event].append(location)
-                        self._handler_ids.add(
-                            f"{path}:{event_key(event)}:{index}:{handler_index}"
-                        )
-                        self._inspect_handler(group, handler, event, location)
-        for key, state in hooks.get("state", {}).items():
-            if isinstance(state, dict):
-                self._states[key] = state
+        for event in self._counts:
+            for position, group, handler in harness_handlers(hooks, event):
+                self._counts[event] += 1
+                self._handler_ids.add(f"{path}:{event_key(event)}:{position}")
+                self._inspect_handler(
+                    group, handler, event, f"{path}:{event}:{position}"
+                )
+        self._states.update(hooks.get("state", {}))
 
     def _inspect_handler(
         self, group: dict, handler: dict, event: str, location: str
@@ -122,26 +92,36 @@ class HookConfigurationInspector:
                 f"{location}: replace command with {expected}; direct .py and shell wrappers are unsupported"
             )
 
+    def _check_registrations(self) -> None:
+        for key in self._handler_ids:
+            if self._states.get(key, {}).get("enabled") is False:
+                self._errors.append(f"Disabled Harness hook {key}; inspect /hooks")
+        for event, count in self._counts.items():
+            if count != 1:
+                self._errors.append(
+                    f"{event}: expected one Harness handler, found {count}"
+                )
+
+    def _configuration_result(self) -> Check:
+        if self._errors:
+            return Check("Configuration", "FAIL", "; ".join(self._errors))
+        sources = ", ".join(self._sources)
+        return Check("Configuration", "PASS", f"Inspected sources: {sources}")
+
 
 class QualityConfigurationInspector:
-    def inspect(self, path: Path) -> Check:
-        defaults = tomllib.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    def inspect(
+        self, path: Path, *, values: dict | None = None
+    ) -> tuple[Check, QualityConfig | None]:
         try:
-            text = path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            text = ""
-        try:
-            settings = ConfigurationValidator(CONFIGURATIONS).validate(
-                merge(defaults, tomllib.loads(text))
-            )
+            if values is None:
+                values = ConfigurationLoader(path).merged_values()
+            settings = ConfigurationValidator(CONFIGURATIONS).validate(values)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
-            return Check("Quality config", "FAIL", f"{path}: {exc}")
+            return Check("Quality config", "FAIL", f"{path}: {exc}"), None
         names = (
             ", ".join(tool.name for tool in settings.enabled_tools)
             or "none (NOT_APPLICABLE)"
         )
-        return Check(
-            "Quality config",
-            "PASS",
-            f"Enabled analyzers: {names}; configuration was not modified",
-        )
+        message = f"Enabled analyzers: {names}; configuration was not modified"
+        return Check("Quality config", "PASS", message), settings

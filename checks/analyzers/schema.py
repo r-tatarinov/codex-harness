@@ -11,9 +11,12 @@ class SourceDocument:
     source: str
     cwd: Path | None = None
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "path", self.path.resolve())
+
     @property
     def working_directory(self) -> Path:
-        return self.cwd or self.path.resolve().parent
+        return self.cwd or self.path.parent
 
 
 @dataclass(frozen=True)
@@ -29,14 +32,6 @@ class ToolFinding:
     value: int | None = None
     limit: int | None = None
 
-    @property
-    def occurrence_key(self) -> tuple[str, str, str, str]:
-        return self.path, self.tool, self.code, self.message
-
-    @property
-    def metric_key(self) -> tuple[str, str, str, str | None]:
-        return self.path, self.tool, self.code, self.symbol
-
     def __post_init__(self) -> None:
         if any(
             not isinstance(value, str) or not value
@@ -49,7 +44,9 @@ class ToolFinding:
             type(value) is not int or value < 1 for value in (self.line, self.column)
         ):
             raise ValueError("finding locations must be positive")
-        if self.comparison == "metric" and (
+        if self.comparison != "metric":
+            return
+        if (
             not isinstance(self.symbol, str)
             or not self.symbol
             or any(
@@ -58,3 +55,16 @@ class ToolFinding:
             )
         ):
             raise ValueError("metric findings require symbol, value, and limit")
+
+    @property
+    def occurrence_key(self) -> tuple[str, str, str, str]:
+        return self.path, self.tool, self.code, self.message
+
+    @property
+    def metric_key(self) -> tuple[str, str, str, str | None]:
+        return self.path, self.tool, self.code, self.symbol
+
+    @property
+    def metric_value(self) -> int:
+        assert self.value is not None
+        return self.value

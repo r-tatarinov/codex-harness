@@ -1,13 +1,15 @@
 from dataclasses import replace
 from pathlib import Path
 
+from ..checks.analyzers.schema import ToolFinding
 from ..checks.config.schema import QualityConfig
 from ..checks.snapshots import SnapshotChecker, SnapshotStore
+from ..checks.snapshots.schema import Snapshot
 from .operations import OperationStore
 from .presentation import build_reason, failure_reason
 from .retry_state import RetryStore
 from .schema import AttemptState, HookResult, HookStatus
-from .validation import checked_paths, digest
+from .validation import checked_paths, fingerprints
 
 
 class PostToolHook:
@@ -25,70 +27,54 @@ class PostToolHook:
 
     def process_patch(self, event: dict) -> HookResult:
         scope = self._retries.scope(event)
-        operations = OperationStore(scope, self._snapshots)
+        operations = OperationStore(scope, event, self._settings)
         with scope.locked():
             state = scope.load()
-            previous = operations.get(state, event, self._settings)
+            previous = operations.get(state)
             if previous is None:
                 raise ValueError("UNKNOWN: no confirmed PreToolUse for this operation")
-            files = checked_paths(
-                event,
-                self._checker.applicable,
-                self._settings.project.path if self._settings.project else None,
+            project = self._settings.project
+            paths = checked_paths(
+                event, self._checker.applicable, project.path if project else None
             )
-            if previous.result.status == HookStatus.HARNESS_ERROR:
-                return previous.result
-            if set(previous.files) != {str(path) for path in files}:
-                raise ValueError("Baseline file coverage does not match the operation")
-            if previous.completed:
-                operations.verify_files(previous)
-                return previous.result
-            if previous.result.blocked:
-                raise ValueError("PreToolUse did not authorize this operation")
-            fingerprints = operations.fingerprints(files)
-            if previous.result.status == HookStatus.NOT_APPLICABLE:
-                result = HookResult(
-                    HookStatus.NOT_APPLICABLE, "No enabled Python check applies"
-                )
-            else:
+            current = self._snapshots.capture(paths, event["cwd"], event["tool_use_id"])
+            files = fingerprints(current)
+            replay = operations.replay_verification(previous, files)
+            if replay is not None:
+                return replay
+            result = previous.result
+            if result.status != HookStatus.NOT_APPLICABLE:
                 state, result = self._verify(
-                    event, state, scope.snapshot_path(event), previous.files
+                    current, state, operations.snapshot_path, previous.files
                 )
-            if operations.fingerprints(files) != fingerprints:
-                raise ValueError("Files changed during verification")
-            return operations.save(
-                state, event, self._settings, result, fingerprints, completed=True
-            )
+                self._snapshots.verify_unchanged(current, "verification")
+            return operations.save(state, result, files, completed=True)
 
     def _verify(
         self,
-        event: dict,
+        current: Snapshot,
         state: AttemptState,
         path: Path,
         baseline: dict[str, str | None],
     ) -> tuple[AttemptState, HookResult]:
         maximum = self._settings.max_attempts
-        with self._snapshots.consume(path) as claimed:
-            if claimed is None:
-                raise ValueError("Required baseline is missing or was already consumed")
-            snapshot = self._snapshots.read(claimed)
-            if set(snapshot.files) != set(baseline):
-                raise ValueError("Snapshot does not cover the requested Python files")
-            actual = {
-                name: digest(value["content"]) if value["content"] is not None else None
-                for name, value in snapshot.files.items()
-            }
-            if actual != baseline:
+        with self._snapshots.consume(path) as snapshot:
+            if fingerprints(snapshot) != baseline:
                 raise ValueError("Snapshot content differs from confirmed baseline")
             if state.consecutive_failed_attempts >= maximum:
                 return state, HookResult(
                     HookStatus.CHECK_FAILED, failure_reason(state, maximum)
                 )
-            if not self._snapshots.retain_changed(claimed, event):
+            regressions = self._checker.check(snapshot, current)
+            if regressions is None:
                 return state, HookResult(
-                    HookStatus.NOT_APPLICABLE, "No Python content changed"
+                    HookStatus.NOT_APPLICABLE, "No checked file content changed"
                 )
-            regressions = self._checker.check(claimed)
+        return self._outcome(state, regressions)
+
+    def _outcome(
+        self, state: AttemptState, regressions: list[ToolFinding]
+    ) -> tuple[AttemptState, HookResult]:
         if not regressions:
             return replace(
                 state, consecutive_failed_attempts=0, last_failure=None
@@ -101,5 +87,6 @@ class PostToolHook:
             last_failure=build_reason(regressions),
         )
         return updated, HookResult(
-            HookStatus.CHECK_FAILED, failure_reason(updated, maximum)
+            HookStatus.CHECK_FAILED,
+            failure_reason(updated, self._settings.max_attempts),
         )

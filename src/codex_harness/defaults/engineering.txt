@@ -1,0 +1,12 @@
+<!-- codex-harness:begin -->
+
+## Engineering guidelines
+
+Follow the project's own instructions first. Apply these recommendations where compatible.
+
+- Keep the simplest readable solution that meets the current requirements (KISS). Avoid speculative features, layers and extension points (YAGNI). Share repeated knowledge and decisions (DRY) only when doing so makes the whole implementation easier to follow.
+- Trace data from its source to its consumers. Validate external input at the boundary, normalize it once and rely on established contracts internally. Type annotations alone do not validate external data.
+- Keep checks, conversions, defaults and error handling that protect a real requirement. Remove redundant branches, nesting and pass-through wrappers. Prefer existing language and library features. Do not split logic just to satisfy a metric.
+- Before finishing every task, review your own changes for unnecessary checks, conversions, branches, abstractions and duplication. Simplify them where correctness, behavior, safety and readability are preserved, then verify the result.
+
+<!-- codex-harness:end -->

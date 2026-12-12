@@ -1,0 +1,107 @@
+import hashlib
+import importlib.metadata
+import json
+import os
+import tomllib
+from pathlib import Path
+
+from ..config.parsing import expect_table
+from ..storage import AtomicFile
+from .parsing import parse_project, project_values, selected_analyzers
+from .schema import FRONTEND_ANALYZERS, LANGUAGES, ProjectSettings
+
+
+class GlobalPolicy:
+    def __init__(self, state_root: Path) -> None:
+        self.path = state_root / "config/global.toml"
+        self.quality = state_root / "config/quality.toml"
+        self._approval = AtomicFile(state_root / "global.json")
+        self.home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).resolve()
+
+    @property
+    def enabled(self) -> bool:
+        return self.path.exists() or self._approval.path.exists()
+
+    def initial(self, root: Path, python: dict) -> ProjectSettings:
+        if self.path.is_file():
+            return self.load(root)
+        enabled = [key for key, tool in python["tools"].items() if tool["enabled"]]
+        return ProjectSettings(
+            str(root), languages=LANGUAGES, analyzers=(*enabled, *FRONTEND_ANALYZERS)
+        )
+
+    def resolve(
+        self,
+        root: Path,
+        overrides: dict,
+        detected: tuple[str, ...],
+    ) -> ProjectSettings:
+        defaults = self.load(root)
+        languages = overrides.get("languages", detected)
+        if not isinstance(languages, (list, tuple)) or not languages:
+            raise ValueError("Select at least one project language")
+        values = project_values(defaults)
+        values["languages"] = list(languages)
+        values["analyzers"] = list(selected_analyzers(languages, defaults.analyzers))
+        values.update(overrides)
+        if values["profile"] == "custom":
+            values["rules"] = defaults.rules | values["rules"]
+        elif "rules" not in overrides:
+            values["rules"] = {}
+        values["limits"] = defaults.limits | values["limits"]
+        return parse_project(root, {"schema_version": 1, **values})
+
+    def load(self, root: Path) -> ProjectSettings:
+        if self.path.resolve() != self.path:
+            raise ValueError("Symlinked global configuration is unsupported")
+        raw = tomllib.loads(self.path.read_text(encoding="utf-8"))
+        return parse_project(root, raw, global_scope=True)
+
+    def approve(self, expected: str) -> None:
+        if self.identity() != expected:
+            raise ValueError("Global policy changed after preview; inspect it again")
+        self._approval.write_json({"identity": expected})
+
+    def verify(self) -> str:
+        identity = self.identity()
+        if not self._approval.path.is_file() or self._approval.read_json() != {
+            "identity": identity
+        }:
+            raise ValueError(
+                "Global policy changed. Review Global settings or run codex-harness init --global"
+            )
+        return identity
+
+    def identity(self, proposed: dict[Path, bytes] | None = None) -> str:
+        pending = proposed or {}
+        inputs: list[str | None] = [importlib.metadata.version("codex-harness")]
+        for path in (self.path, self.quality, self.home / "hooks.json"):
+            if path not in pending and not path.exists():
+                inputs.append(None)
+                continue
+            content = pending[path] if path in pending else path.read_bytes()
+            inputs.append(hashlib.sha256(content).hexdigest())
+        return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+
+    def trusted_root(self, cwd: Path) -> Path | None:
+        projects = self.projects()
+        for root in (cwd, *cwd.parents):
+            entry = projects.get(str(root))
+            if isinstance(entry, dict):
+                if (
+                    self.project_directory(root)
+                    and entry.get("trust_level") == "trusted"
+                ):
+                    return root
+                return None
+        return None
+
+    def project_directory(self, root: Path) -> bool:
+        return root != root.parent and root not in {Path.home().resolve(), self.home}
+
+    def projects(self) -> dict:
+        path = self.home / "config.toml"
+        if not path.is_file():
+            return {}
+        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        return expect_table(raw.get("projects", {}), "projects")

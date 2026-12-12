@@ -5,12 +5,8 @@ import { config, coreRules, sonarRules, tsRules } from "./config.mjs";
 import { hasMetrics, metric, symbols } from "./symbols.mjs";
 
 async function lintDependencies(request, local) {
-  const typed = request.options.languages.some((n) =>
-    ["typescript", "vue", "nuxt"].includes(n),
-  );
-  const hasVue = request.options.languages.some((n) =>
-    ["vue", "nuxt"].includes(n),
-  );
+  const typed = request.options.packages.includes("typescript-eslint");
+  const hasVue = request.options.packages.includes("eslint-plugin-vue");
   return {
     js: await local.load("@eslint/js"),
     sonar: await local.load("eslint-plugin-sonarjs"),
@@ -30,17 +26,14 @@ function limitSetting(id, limit) {
 }
 
 function policyLayers(request, deps) {
-  const overrides = JSON.parse(request.options.rules_json ?? "{}");
   const layers = config(
     deps,
     request.options.profile,
     request.options.stage,
     request.root,
-    overrides,
+    request.options.rules,
   );
-  for (const [id, limit] of Object.entries(
-    JSON.parse(request.options.limits_json ?? "{}"),
-  )) {
+  for (const [id, limit] of Object.entries(request.options.limits)) {
     layers.push({
       files:
         id === "max-params"
@@ -214,9 +207,6 @@ async function lintDocuments(request, local) {
 }
 
 export async function lint(request, local) {
-  const typed = request.options.languages.some((n) =>
-    ["typescript", "vue", "nuxt"].includes(n),
-  );
   if (request.options.probe) {
     await lintDocuments(
       { ...request, options: { ...request.options, stage: "project" } },
@@ -224,7 +214,10 @@ export async function lint(request, local) {
     );
     return lintDocuments(request, local);
   }
-  if (request.options.stage !== "project" || !typed)
+  if (
+    request.options.stage !== "project" ||
+    !request.options.packages.includes("typescript-eslint")
+  )
     return lintDocuments(request, local);
   const configuration = await typedConfiguration(request, local);
   try {

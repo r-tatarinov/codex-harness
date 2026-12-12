@@ -1,38 +1,15 @@
-from ...config.schema import ToolConfig
+from ...config.parsing import positive_integer
 from ..config_schema import ToolConfigSpec
-from ..option_validation import validate_pattern, validate_types
+from ..option_validation import python_version
 
 SPEC = ToolConfigSpec(
     rule_keys=frozenset({"enable", "disable"}),
-    option_keys=frozenset(
-        {
-            "py_version",
-            "max_line_length",
-            "max_args",
-            "max_branches",
-            "max_statements",
-            "max_nested_blocks",
-        }
-    ),
+    options={
+        "py_version": python_version,
+        "max_line_length": positive_integer,
+        "max_args": positive_integer,
+        "max_branches": positive_integer,
+        "max_statements": positive_integer,
+        "max_nested_blocks": positive_integer,
+    },
 )
-
-
-def validate_configuration(config: ToolConfig) -> None:
-    validate_types(
-        config.options,
-        path="tools.pylint.options",
-        positive={
-            "max_line_length",
-            "max_args",
-            "max_branches",
-            "max_statements",
-            "max_nested_blocks",
-        },
-    )
-    validate_pattern(
-        config.options,
-        "py_version",
-        r"3\.\d+",
-        "Python version",
-        path="tools.pylint.options",
-    )

@@ -1,16 +1,5 @@
 from ..checks.analyzers.schema import ToolFinding
-from .schema import AttemptState, HookResult
-
-
-def deny_response(reason: str) -> dict:
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-            "additionalContext": reason,
-        }
-    }
+from .schema import AttemptState
 
 
 def build_reason(regressions: list[ToolFinding]) -> str:
@@ -19,28 +8,17 @@ def build_reason(regressions: list[ToolFinding]) -> str:
     for finding in regressions:
         grouped.setdefault(finding.tool, []).append(finding)
     for tool, findings in grouped.items():
-        lines.append("")
-        lines.append(f"{tool}:")
-        for finding in findings:
-            suffix = ""
-            if finding.comparison == "metric":
-                suffix = f" [{finding.symbol}: {finding.value} > {finding.limit}]"
-            lines.append(
-                f"- {finding.path}:{finding.line}:{finding.column}: "
-                f"{finding.code} {finding.message}{suffix}"
-            )
+        lines.extend(("", f"{tool}:"))
+        lines.extend(finding_line(finding) for finding in findings)
     return "\n".join(lines)
 
 
-def block_response(reason: str) -> dict:
-    return {
-        "decision": "block",
-        "reason": reason,
-        "hookSpecificOutput": {
-            "hookEventName": "PostToolUse",
-            "additionalContext": reason,
-        },
-    }
+def finding_line(finding: ToolFinding) -> str:
+    location = f"{finding.path}:{finding.line}:{finding.column}"
+    line = f"- {location}: {finding.code} {finding.message}"
+    if finding.comparison == "metric":
+        return f"{line} [{finding.symbol}: {finding.value} > {finding.limit}]"
+    return line
 
 
 def failure_reason(state: AttemptState, maximum: int) -> str:
@@ -50,27 +28,3 @@ def failure_reason(state: AttemptState, maximum: int) -> str:
         lines.append("Retry limit reached for the current turn.")
     lines.extend(("", "Last diagnostics:", state.last_failure or ""))
     return "\n".join(lines)
-
-
-def result_response(event_name: str, result: HookResult) -> dict:
-    reason = f"{result.status}: {result.reason}"
-    if event_name in {"Stop", "UserPromptSubmit"}:
-        if result.blocked and (
-            event_name == "UserPromptSubmit" or result.continue_agent
-        ):
-            return {"decision": "block", "reason": reason}
-        if result.blocked:
-            return {"continue": False, "stopReason": reason, "systemMessage": reason}
-        return {"systemMessage": reason}
-    if result.blocked:
-        return (
-            deny_response(reason)
-            if event_name == "PreToolUse"
-            else block_response(reason)
-        )
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": event_name,
-            "additionalContext": reason,
-        }
-    }

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -6,22 +7,8 @@ from ..schema import SourceDocument
 
 
 def run_check(document: SourceDocument, config: ToolConfig) -> bool:
-    path = document.path.resolve()
-    command = [sys.executable, "-m", "black", "--check", "--quiet"]
-    if not config.use_project_config:
-        command.extend(("--config", "/dev/null"))
-    for name, value in config.options.items():
-        flag = f"--{name.replace('_', '-')}"
-        if isinstance(value, bool):
-            command.append(flag if value else f"--no-{name.replace('_', '-')}")
-        elif isinstance(value, tuple):
-            for item in value:
-                command.extend((flag, str(item)))
-        else:
-            command.extend((flag, str(value)))
-    command.extend(("--stdin-filename", str(path), "-"))
     result = subprocess.run(
-        command,
+        [*_command(config), "--stdin-filename", str(document.path), "-"],
         input=document.source,
         text=True,
         capture_output=True,
@@ -34,3 +21,20 @@ def run_check(document: SourceDocument, config: ToolConfig) -> bool:
             result.stderr.strip() or f"Black failed with exit code {result.returncode}"
         )
     return result.returncode == 1
+
+
+def _command(config: ToolConfig) -> list[str]:
+    command = [sys.executable, "-m", "black", "--check", "--quiet"]
+    if not config.use_project_config:
+        command.extend(("--config", os.devnull))
+    if "line_length" in config.options:
+        command.append(f"--line-length={config.options['line_length']}")
+    targets = config.options.get("target_version")
+    if isinstance(targets, tuple):
+        command.extend(f"--target-version={target}" for target in targets)
+    command.extend(
+        f"--{name.replace('_', '-')}"
+        for name, value in config.options.items()
+        if value is True
+    )
+    return command
