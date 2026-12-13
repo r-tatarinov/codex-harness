@@ -14,25 +14,57 @@ from .project_values import reference
 
 class Workspace:
     def __init__(
-        self, root: Path, directory: Path, connect: Callable[[Path], ProjectContext]
+        self,
+        root: Path | None,
+        directory: Path,
+        connect: Callable[[Path], ProjectContext],
+        *,
+        global_scope: bool = False,
     ) -> None:
         self._connect = connect
         self._recent = AtomicFile(directory / "recent.json")
         self._guard = FileLock(directory / "recent.lock")
         self.changes = threading.Lock()
-        self.activate(connect(root))
+        self._policy = GlobalPolicy(HARNESS_ROOT)
+        self._locator = ProjectLocator(HARNESS_ROOT)
+        initial = Path.home() if global_scope else self._initial_root(root)
+        self.activate(connect(initial))
 
-    def open_recent(self, project_id: str) -> ProjectContext:
+    def _initial_root(self, root: Path | None) -> Path:
+        cwd = root.resolve() if root else Path.cwd()
+        if not self._policy.project_directory(cwd):
+            return Path.home()
+        located = self._locator.find(cwd)
+        if root or (located and located != cwd):
+            return located or cwd
+        if any(
+            (cwd / marker).exists()
+            for marker in (
+                ".codex/harness.toml",
+                ".git",
+                "pyproject.toml",
+                "package.json",
+                "tsconfig.json",
+            )
+        ):
+            return cwd
+        if str(cwd) in self._recent_paths():
+            return cwd
+        return self._policy.trusted_root(cwd) or Path.home()
+
+    def open_workspace(self, project_id: str) -> ProjectContext:
+        if project_id == "global":
+            return self._connect(Path.home())
         entry = next((p for p in self.projects() if p.id == project_id), None)
         if entry is None:
             raise ValueError("Open a new project with codex-harness ui --cwd PATH")
         root = Path(entry.root)
-        if ProjectLocator(HARNESS_ROOT).find(root) not in (root, None):
+        if self._locator.find(root) not in (root, None):
             raise ValueError("Project root changed. Reopen with --cwd.")
         return self._connect(root)
 
     def activate(self, project: ProjectContext) -> None:
-        if not project.selected:
+        if project.global_scope:
             self.current = project
             return
         root = str(project.root)
@@ -43,18 +75,16 @@ class Workspace:
 
     def projects(self) -> list[ProjectRef]:
         roots = self._recent_paths()
-        policy = GlobalPolicy(HARNESS_ROOT)
-        if policy.enabled:
-            roots.extend(
-                name
-                for name, entry in policy.projects().items()
-                if isinstance(entry, dict) and entry.get("trust_level") == "trusted"
-            )
+        roots.extend(
+            name
+            for name, entry in self._policy.projects().items()
+            if isinstance(entry, dict) and entry.get("trust_level") == "trusted"
+        )
         return [
             reference(path)
             for path in dict.fromkeys(map(Path, roots))
             if path.is_absolute()
-            and policy.project_directory(path)
+            and self._policy.project_directory(path)
             and path.is_dir()
             and path.resolve() == path
         ]

@@ -27,7 +27,7 @@ def current(request: Request, space: NamedDependency[Workspace]) -> ProjectConte
     project = space.current
     if request.headers.getall("x-project", []) != [project.ref.id]:
         raise HTTPException(
-            status_code=409, detail="Active project changed. Reload the interface."
+            status_code=409, detail="Active workspace changed. Reload the interface."
         )
     return project
 
@@ -41,7 +41,8 @@ def exclusive(
     try:
         if space.current is not project:
             raise HTTPException(
-                status_code=409, detail="Active project changed. Reload the interface."
+                status_code=409,
+                detail="Active workspace changed. Reload the interface.",
             )
         if project.operation.status == "running":
             raise HTTPException(

@@ -7,15 +7,13 @@ from typing import Literal
 import uvicorn
 
 from ..checks.config import HARNESS_ROOT
-from ..checks.projects.files import ProjectLocator
 from .access import BrowserSession
 from .application import create_app
 
 
 def serve(
-    cwd: Path, mode: Literal["init", "ui", "global"], port: int, no_browser: bool
+    cwd: Path | None, mode: Literal["init", "ui", "global"], port: int, no_browser: bool
 ) -> int:
-    root = ProjectLocator(HARNESS_ROOT).find(cwd) or cwd
     static = Path(__file__).with_name("static")
     if not (static / "index.html").is_file():
         raise RuntimeError(
@@ -24,7 +22,7 @@ def serve(
         )
     with listen(port) as listener:
         session = BrowserSession(HARNESS_ROOT / "ui", port, mode)
-        app = create_app(root, session, static)
+        app = create_app(cwd, session, static)
         announce(session, no_browser)
         config = uvicorn.Config(
             app,

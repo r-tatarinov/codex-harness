@@ -23,16 +23,18 @@ const router = useRouter();
 const wizard = useTemplateRef<HTMLDivElement>("wizard");
 const title = useTemplateRef<HTMLHeadingElement>("title");
 const disableOpen = ref(false);
-const steps = computed(() => [
-  { value: "environment", title: t("wEnvironment") },
-  { value: "stack", title: t("wStack") },
-  { value: "profile", title: t("profile") },
-  { value: "analyzers", title: t("analyzers") },
-  { value: "dependencies", title: t("dependencies") },
-  { value: "preview", title: t("preview") },
-  { value: "installation", title: t("installation") },
-  { value: "completion", title: t("wCompletion") },
-]);
+const steps = computed(() =>
+  [
+    { value: "environment", title: t("wEnvironment") },
+    { value: "stack", title: t("wStack"), projectOnly: true },
+    { value: "profile", title: t("profile") },
+    { value: "analyzers", title: t("analyzers") },
+    { value: "dependencies", title: t("dependencies"), projectOnly: true },
+    { value: "preview", title: t("preview") },
+    { value: "installation", title: t("installation") },
+    { value: "completion", title: t("wCompletion") },
+  ].filter((item) => !item.projectOnly || !state.draft.global_scope),
+);
 const phase = computed(() => state.operation.status);
 const step = computed(() => {
   if (phase.value === "running") return "installation";
@@ -50,19 +52,26 @@ const index = computed(() =>
   steps.value.findIndex(({ value }) => step.value === value),
 );
 const current = computed(() => steps.value[index.value]);
+const next = computed(() => steps.value[index.value + 1]?.value);
 const inProgress = computed(() => phase.value === "running" || state.busy);
 const choices = computed(() =>
-  steps.value.map((item, position) => ({
+  steps.value.map((item) => ({
     ...item,
     label: item.title,
-    disabled: inProgress.value || position > 5 || !validFor(position),
+    disabled: inProgress.value || !validFor(item.value),
   })),
 );
 
-function validFor(position: number): boolean {
+function validFor(target: string): boolean {
   const { settings } = state.draft;
-  if (position > 1 && !settings.languages.length) return false;
-  return position < 4 || !!settings.analyzers.length;
+  if (target === "installation" || target === "completion") return false;
+  if (target === "environment" || target === "stack") return true;
+  if (!settings.languages.length) return false;
+  return (
+    target === "profile" ||
+    target === "analyzers" ||
+    !!settings.analyzers.length
+  );
 }
 
 async function go(value?: string | number): Promise<void> {
@@ -177,7 +186,7 @@ onBeforeRouteLeave(clearDisable);
             {{ current?.title }}
           </h2>
           <UButton
-            v-if="index < 6"
+            v-if="step !== 'installation' && step !== 'completion'"
             :label="t('cancel')"
             color="neutral"
             variant="ghost"
@@ -185,29 +194,13 @@ onBeforeRouteLeave(clearDisable);
             @click="cancel"
           />
         </div>
-        <template v-if="step === 'environment'">
-          <UAlert
-            v-if="!state.project.global_enabled"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-globe"
-            :title="t('global')"
-            :description="t('globalHint')"
-            :actions="[
-              {
-                label: t('enableGlobal'),
-                to: '/global',
-                variant: 'outline',
-                color: 'neutral',
-              },
-            ]"
-          />
-          <EnvironmentInfo />
-        </template>
+        <EnvironmentInfo v-if="step === 'environment'" />
         <ProjectStack v-else-if="step === 'stack'" />
         <ProfileChoice v-else-if="step === 'profile'" wizard />
         <div v-else-if="step === 'analyzers'" class="space-y-4">
-          <p class="text-sm text-muted">{{ t("wToolChoice") }}</p>
+          <p class="text-sm text-muted">
+            {{ state.draft.global_scope ? t("globalTools") : t("wToolChoice") }}
+          </p>
           <AnalyzerSelection />
         </div>
         <DependencyOptions v-else-if="step === 'dependencies'" />
@@ -242,7 +235,7 @@ onBeforeRouteLeave(clearDisable);
         </template>
         <InstallationResult v-else />
         <div
-          v-if="index < 5"
+          v-if="next && next !== 'installation' && next !== 'completion'"
           class="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-4"
         >
           <UButton
@@ -267,19 +260,11 @@ onBeforeRouteLeave(clearDisable);
             @click="disableOpen = true"
           />
           <UButton
-            v-else
-            icon="i-lucide-globe"
-            color="neutral"
-            variant="outline"
-            to="/global"
-            :label="t('global')"
-          />
-          <UButton
             class="ms-auto"
-            :label="step === 'dependencies' ? t('review') : t('next')"
+            :label="next === 'preview' ? t('review') : t('next')"
             trailing-icon="i-lucide-arrow-right"
-            :disabled="!validFor(index + 1) || inProgress"
-            @click="go(steps[index + 1]?.value)"
+            :disabled="!validFor(next) || inProgress"
+            @click="go(next)"
           />
         </div>
       </div>

@@ -56,7 +56,7 @@ def parse_arguments() -> argparse.Namespace:
     initialize.set_defaults(json=False)
     configure_init(initialize)
     ui = subcommands.add_parser("ui", help="Open the local Harness dashboard")
-    ui.add_argument("--cwd", type=Path, default=Path.cwd())
+    ui.add_argument("--cwd", type=Path, help="Open a specific project directory")
     configure_server(ui)
     policy = subcommands.add_parser(
         "policy", help="Inspect or explicitly approve a project policy"
@@ -118,7 +118,7 @@ def main() -> int:
 
 
 def run_command(arguments: argparse.Namespace) -> int:
-    if not arguments.cwd.is_dir():
+    if arguments.cwd is not None and not arguments.cwd.is_dir():
         raise ValueError("--cwd must name an existing project directory")
     if arguments.command == "ui" or getattr(arguments, "pwa", False):
         return run_ui(arguments)
@@ -139,7 +139,7 @@ def run_ui(arguments: argparse.Namespace) -> int:
     mode = "global" if getattr(arguments, "global_scope", False) else arguments.command
     try:
         return server.serve(
-            arguments.cwd.resolve(),
+            arguments.cwd,
             mode,
             arguments.port or 8765,
             arguments.no_browser,

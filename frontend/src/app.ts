@@ -34,29 +34,22 @@ interface State extends Workspace {
 export let state: State;
 const started = ref(false);
 export const discardPrompt = ref<"reload" | "discard" | "cancel">();
-export const pendingRoute = ref("");
 export const resuming = ref(false);
 export const problem = ref("");
 export const initialPage = ref("");
 export const launchAtRoot = location.hash === "" || location.hash === "#/";
-export const savedDraft = computed(() =>
-  state.draft.global_scope ? state.project.global_draft : state.project.draft,
+export const workspaceName = computed(() =>
+  state.draft.global_scope ? t("wGlobal") : state.project.name,
 );
-export const sharedPython = computed(
-  () => state.draft.global_scope || !state.project.global_enabled,
+export const sharedPython = computed(() => !state.project.inherited);
+export const inheritedSettings = computed(
+  () => state.project.inherited?.settings,
 );
-export const inheritedSettings = computed(() =>
-  state.draft.global_scope ? undefined : state.project.inherited?.settings,
-);
-export const reviewPath = computed(() =>
-  state.draft.global_scope
-    ? "/global?tab=preview"
-    : "/installation?step=preview",
-);
+export const reviewPath = "/installation?step=preview";
 export const dirty = computed(
   () =>
     started.value &&
-    JSON.stringify(state.draft) !== JSON.stringify(savedDraft.value),
+    JSON.stringify(state.draft) !== JSON.stringify(state.project.draft),
 );
 const idle: Operation = {
   global_scope: false,
@@ -103,8 +96,9 @@ async function workspace(project: Project): Promise<Workspace> {
 
 function automaticAnalyzers(project: Project): boolean {
   return (
-    !project.configured ||
-    (project.global_enabled && !project.overrides.includes("analyzers"))
+    !project.draft.global_scope &&
+    (!project.configured ||
+      (project.global_enabled && !project.overrides.includes("analyzers")))
   );
 }
 
@@ -136,10 +130,11 @@ function clearPreview(): void {
 }
 
 export async function discardChanges(): Promise<boolean> {
-  return run(async () => {
+  const discarded = await run(async () => {
     state.operation = await request("/installation/discard", {});
-    await editDraft(savedDraft.value);
   });
+  if (discarded) await editDraft(state.project.draft);
+  return discarded;
 }
 
 export async function editDraft(draft: Draft): Promise<void> {
@@ -147,8 +142,7 @@ export async function editDraft(draft: Draft): Promise<void> {
     draft === state.project.draft
       ? state.savedCatalog
       : await request("/analyzers", draft);
-  state.automaticAnalyzers =
-    automaticAnalyzers(state.project) && !draft.global_scope;
+  state.automaticAnalyzers = automaticAnalyzers(state.project);
   state.catalog = catalog;
   state.draft = structuredClone(toRaw(draft));
 }
@@ -164,7 +158,8 @@ export async function reload(): Promise<boolean> {
   });
 }
 
-export async function switchProject(id: string): Promise<boolean> {
+export async function switchWorkspace(id: string): Promise<boolean> {
+  if (state.checking) return false;
   return run(async () => {
     const project = await selectProject(id);
     try {
@@ -294,25 +289,15 @@ async function synchronize(): Promise<void> {
     state.operation = operation;
     state.preview = null;
   }
-  initialPage.value = defaultPage(mode, project, operation);
+  initialPage.value = defaultPage(mode, operation);
   resuming.value = false;
   connection.value = "ready";
 }
 
-function defaultPage(
-  mode: string,
-  project: Project,
-  operation: Operation,
-): string {
-  if (mode === "global" || (resuming.value && operation.global_scope))
-    return "/global";
-  if (!project.selected)
-    return project.global_enabled ? "/projects" : "/global";
+function defaultPage(mode: string, operation: Operation): string {
   if (resuming.value || operation.pending_draft)
     return "/installation?step=installation";
-  return mode === "init" || !project.configured
-    ? "/installation"
-    : "/dashboard";
+  return mode === "ui" ? "/dashboard" : "/installation";
 }
 
 function pollInterval(): number {

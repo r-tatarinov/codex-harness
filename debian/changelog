@@ -1,3 +1,10 @@
+codex-harness (0.3.1-1) UNRELEASED; urgency=medium
+
+  * Track the upstream workspace dashboard release.
+  * Report hook registration sources and distinguish global diagnostics.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Sun, 13 Dec 2026 13:23:29 +0300
+
 codex-harness (0.3.0-1) UNRELEASED; urgency=medium
 
   * Update the shared installation preview and policy verification.

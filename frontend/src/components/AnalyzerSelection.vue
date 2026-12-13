@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { refreshCatalog, savedDraft, sharedPython, state } from "../app";
+import { refreshCatalog, sharedPython, state } from "../app";
 import { t } from "../i18n";
 import { purpose, stackNames } from "../selection";
 import type { Analyzer } from "../types";
@@ -94,10 +94,8 @@ async function recommend(): Promise<void> {
                 </UBadge>
                 <UBadge
                   v-if="
-                    (state.draft.global_scope
-                      ? state.project.global_enabled
-                      : state.project.configured) &&
-                    savedDraft.settings.analyzers.includes(tool.id)
+                    state.project.configured &&
+                    state.project.draft.settings.analyzers.includes(tool.id)
                   "
                   size="sm"
                   variant="subtle"
@@ -188,9 +186,8 @@ async function recommend(): Promise<void> {
                   color="neutral"
                   variant="outline"
                   :to="{
-                    path: state.draft.global_scope ? '/global' : '/rules',
+                    path: '/rules',
                     query: {
-                      tab: state.draft.global_scope ? 'rules' : undefined,
                       analyzer: tool.id,
                       from: props.tools ? 'tools' : 'analyzers',
                     },

@@ -20,6 +20,9 @@ const paths = computed(() =>
 );
 const findings = ref<Finding[]>();
 const checking = computed(() => state.checking || state.busy);
+const doctorHint = computed(() =>
+  state.draft.global_scope ? t("globalDoctorHint") : t("runDoctorHint"),
+);
 
 watch(
   () => route.query.doctor,
@@ -98,7 +101,7 @@ async function copy(): Promise<void> {
           />
         </div>
       </div>
-      <p class="text-sm text-muted">{{ t("runDoctorHint") }}</p>
+      <p class="text-sm text-muted">{{ doctorHint }}</p>
       <UProgress v-if="checking" :aria-label="t('running')" />
       <template v-if="state.diagnostics">
         <UAlert
@@ -120,7 +123,10 @@ async function copy(): Promise<void> {
       </template>
       <p v-else class="text-sm text-muted">{{ t("noReport") }}</p>
     </section>
-    <section class="space-y-4 border-t border-default pt-5">
+    <section
+      v-if="!state.draft.global_scope"
+      class="space-y-4 border-t border-default pt-5"
+    >
       <h2 class="font-semibold text-highlighted">{{ t("checkFiles") }}</h2>
       <UFormField :label="t('files')" :description="t('runFilesHint')">
         <UTextarea
@@ -164,18 +170,22 @@ async function copy(): Promise<void> {
     <UModal
       :open="!!action"
       :title="action === 'doctor' ? t('runDoctor') : t('checkFiles')"
-      :description="
-        action === 'doctor' ? t('runDoctorHint') : t('runFilesHint')
-      "
+      :description="action === 'doctor' ? doctorHint : t('runFilesHint')"
       @update:open="cancel"
     >
       <template #body>
-        <code class="mb-4 block text-sm wrap-anywhere">{{
-          state.project.root
-        }}</code>
+        <code
+          v-if="state.project.root"
+          class="mb-4 block text-sm wrap-anywhere"
+          >{{ state.project.root }}</code
+        >
         <UCheckbox
           :model-value="authorized"
-          :label="t('approveRun')"
+          :label="
+            state.draft.global_scope
+              ? t('approveGlobalDoctor')
+              : t('approveRun')
+          "
           @update:model-value="authorized = $event === true"
         />
       </template>

@@ -17,7 +17,9 @@ const instructions = computed(() => [
 const rows = computed(() => {
   const project = state.project;
   return [
-    [t("project"), project.root],
+    project.draft.global_scope
+      ? [t("scope"), t("trustedScope")]
+      : [t("project"), project.root],
     [t("wSystem"), project.system],
     ["Codex Harness", project.version],
     ["Python", project.python_version],
@@ -51,14 +53,36 @@ const rows = computed(() => {
           >
             {{ state.project.configured ? t("wConfigured") : t("wNew") }}
           </UBadge>
-          <code v-if="state.project.configured">.codex/harness.toml</code>
+          <span
+            v-if="state.project.inherited && !state.project.standalone"
+            class="text-muted"
+          >
+            {{ t("inherited") }}
+          </span>
+          <code v-else-if="state.project.configured" class="wrap-anywhere">{{
+            state.draft.global_scope
+              ? "~/.codex/harness/config/global.toml"
+              : ".codex/harness.toml"
+          }}</code>
         </dd>
       </div>
     </dl>
     <p v-if="!state.project.node" class="text-sm text-muted">
       {{ t("wNodeOptional") }}
     </p>
+    <div v-if="state.project.inherited" class="space-y-2 text-sm text-muted">
+      <p>
+        {{ state.project.standalone ? t("standaloneHint") : t("overrideHint") }}
+      </p>
+      <p v-if="state.project.overrides.length">
+        {{ t("overrides") }} ·
+        <code class="wrap-anywhere">{{
+          state.project.overrides.join(", ")
+        }}</code>
+      </p>
+    </div>
     <URadioGroup
+      v-if="!state.draft.global_scope"
       :key="locale"
       v-model="state.draft.instructions"
       name="instructions"

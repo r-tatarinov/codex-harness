@@ -5,24 +5,27 @@ import {
   dirty,
   discardChanges,
   discardPrompt,
-  pendingRoute,
   reload,
   reviewPath,
   state,
+  switchWorkspace,
+  workspaceName,
 } from "../app";
 import { locale, t } from "../i18n";
-import { canOpenPage, pages } from "../navigation";
+import { pages } from "../navigation";
 import { updateApp, updateAvailable } from "../pwa";
+import WorkspacePicker from "./WorkspacePicker.vue";
 
 const route = useRoute();
 const router = useRouter();
 const open = ref(false);
+const pendingWorkspace = ref("");
 const discardOpen = computed({
   get: () => !!discardPrompt.value,
   set: (open) => {
     if (!open) {
       discardPrompt.value = undefined;
-      pendingRoute.value = "";
+      pendingWorkspace.value = "";
     }
   },
 });
@@ -31,16 +34,14 @@ const title = computed(() =>
   t(pages.find((page) => page.title === route.name)?.title ?? "dashboard"),
 );
 const links = computed(() =>
-  pages
-    .filter(({ title }) => canOpenPage(title, state.project.selected))
-    .map(({ title, icon }) => ({
-      label: t(title),
-      icon,
-      to: "/" + title,
-      onSelect: () => {
-        open.value = false;
-      },
-    })),
+  pages.map(({ title, icon }) => ({
+    label: t(title),
+    icon,
+    to: "/" + title,
+    onSelect: () => {
+      open.value = false;
+    },
+  })),
 );
 const groups = computed(() => {
   const sections = {
@@ -48,29 +49,30 @@ const groups = computed(() => {
     label: t("navigation"),
     items: links.value,
   };
-  if (!state.project.selected) return [sections];
+  const actions = [
+    {
+      label: t("runDoctor"),
+      icon: "i-lucide-stethoscope",
+      to: "/diagnostics?doctor=run",
+    },
+    {
+      label: t("review"),
+      icon: "i-lucide-git-compare",
+      to: reviewPath,
+    },
+  ];
+  if (!state.draft.global_scope)
+    actions.push({
+      label: t("dependencies"),
+      icon: "i-lucide-package-check",
+      to: "/installation?step=dependencies",
+    });
   return [
     sections,
     {
       id: "actions",
       label: t("actions"),
-      items: [
-        {
-          label: t("runDoctor"),
-          icon: "i-lucide-stethoscope",
-          to: "/diagnostics?doctor=run",
-        },
-        {
-          label: t("dependencies"),
-          icon: "i-lucide-package-check",
-          to: "/installation?step=dependencies",
-        },
-        {
-          label: t("review"),
-          icon: "i-lucide-git-compare",
-          to: reviewPath.value,
-        },
-      ],
+      items: actions,
     },
   ];
 });
@@ -81,11 +83,12 @@ function focusContent(): void {
 }
 
 watchEffect(() => {
-  document.title = title.value + " · Codex Harness";
+  document.title =
+    title.value + " · " + workspaceName.value + " · Codex Harness";
 });
 
 watch(
-  () => route.path,
+  [() => route.path, () => state.project.id],
   () => {
     open.value = false;
     focusContent();
@@ -93,13 +96,22 @@ watch(
   { flush: "post" },
 );
 
-async function discard(): Promise<void> {
-  if (discardPrompt.value === "reload") await reload();
-  else if (await discardChanges()) {
-    if (pendingRoute.value) await router.push(pendingRoute.value);
-    else if (discardPrompt.value === "cancel")
-      await router.replace("/dashboard");
+async function select(id: string): Promise<void> {
+  if (id === state.project.id) return;
+  if (dirty.value && !pendingWorkspace.value) {
+    pendingWorkspace.value = id;
+    discardPrompt.value = "discard";
+    return;
   }
+  if (route.fullPath !== route.path) await router.replace(route.path);
+  await switchWorkspace(id);
+}
+
+async function discard(): Promise<void> {
+  if (pendingWorkspace.value) await select(pendingWorkspace.value);
+  else if (discardPrompt.value === "reload") await reload();
+  else if ((await discardChanges()) && discardPrompt.value === "cancel")
+    await router.replace("/dashboard");
   discardOpen.value = false;
 }
 </script>
@@ -128,11 +140,8 @@ async function discard(): Promise<void> {
     >
       <template #header="{ collapsed }">
         <RouterLink
-          :to="state.project.selected ? '/dashboard' : '/projects'"
-          :aria-label="
-            'Codex Harness · ' +
-            (state.project.selected ? t('dashboard') : t('projects'))
-          "
+          to="/dashboard"
+          :aria-label="'Codex Harness · ' + t('dashboard')"
           class="flex items-center gap-2.5 px-1 text-base font-semibold text-highlighted"
         >
           <img src="/harness.svg" alt="" width="30" height="30" />
@@ -148,7 +157,7 @@ async function discard(): Promise<void> {
         <UNavigationMenu
           :collapsed="collapsed"
           orientation="vertical"
-          :items="[links.slice(0, 4), links.slice(4, 7), links.slice(7)]"
+          :items="[links.slice(0, 2), links.slice(2, 5), links.slice(5)]"
           :aria-label="t('navigation')"
           tooltip
         />
@@ -171,29 +180,13 @@ async function discard(): Promise<void> {
       <template #header>
         <UDashboardNavbar
           :title="title"
-          :ui="{ left: 'min-w-0', title: 'truncate' }"
+          :ui="{ root: 'max-sm:px-2', right: 'max-sm:gap-0' }"
         >
           <template #leading
             ><UDashboardSidebarCollapse class="hidden lg:inline-flex"
           /></template>
           <template #right>
-            <UTooltip
-              v-if="state.project.selected && route.name !== 'global'"
-              :text="state.project.root"
-            >
-              <UButton
-                icon="i-lucide-folder-git-2"
-                color="neutral"
-                variant="ghost"
-                to="/projects"
-                :aria-label="t('project') + ' ' + state.project.name"
-                class="min-w-0"
-              >
-                <span class="hidden max-w-48 truncate sm:block">{{
-                  state.project.name
-                }}</span>
-              </UButton>
-            </UTooltip>
+            <WorkspacePicker @select="select" />
             <UButton
               color="neutral"
               variant="ghost"
@@ -205,11 +198,7 @@ async function discard(): Promise<void> {
           </template>
         </UDashboardNavbar>
         <UDashboardToolbar
-          v-if="
-            dirty &&
-            route.name !== 'installation' &&
-            route.query.tab !== 'preview'
-          "
+          v-if="dirty && route.name !== 'installation'"
           :ui="{ root: 'gap-1', left: 'min-w-0' }"
         >
           <template #left>
@@ -244,12 +233,7 @@ async function discard(): Promise<void> {
           class="min-w-0 space-y-4 outline-none"
         >
           <UAlert
-            v-if="
-              state.project.selected &&
-              state.project.global_enabled &&
-              !state.project.trusted &&
-              route.name !== 'global'
-            "
+            v-if="state.project.inherited && !state.project.trusted"
             color="warning"
             variant="subtle"
             icon="i-lucide-shield-alert"
@@ -282,7 +266,7 @@ async function discard(): Promise<void> {
               />
             </template>
           </UAlert>
-          <RouterView />
+          <RouterView :key="state.project.id" />
         </main>
       </template>
     </UDashboardPanel>

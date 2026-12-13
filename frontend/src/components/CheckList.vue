@@ -17,6 +17,7 @@ const categories: Record<string, Message> = {
   Trust: "clientTrust",
   "Quality config": "qualityConfig",
   "Project policy": "projectPolicy",
+  "Global policy": "globalPolicy",
   "State storage": "stateStorage",
   "Hook protocol": "hookProtocol",
   "Runtime smoke": "runtimeSmoke",

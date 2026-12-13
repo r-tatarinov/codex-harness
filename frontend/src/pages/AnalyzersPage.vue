@@ -13,8 +13,12 @@ const statuses = computed(() => [
   { value: "all", label: t("wAllStates") },
   { value: "selected", label: t("selected") },
   { value: "active", label: t("active") },
-  { value: "available", label: t("available") },
-  { value: "missing", label: t("missing") },
+  ...(state.draft.global_scope
+    ? []
+    : [
+        { value: "available", label: t("available") },
+        { value: "missing", label: t("missing") },
+      ]),
   { value: "recommended", label: t("recommended") },
 ]);
 
@@ -55,6 +59,9 @@ const tools = computed(() => {
 
 <template>
   <div class="mx-auto w-full max-w-5xl space-y-4">
+    <p v-if="state.draft.global_scope" class="max-w-prose text-sm text-muted">
+      {{ t("globalTools") }}
+    </p>
     <div role="search" class="flex flex-wrap gap-2" spellcheck="false">
       <UInput
         v-model="query"
@@ -80,6 +87,7 @@ const tools = computed(() => {
     </div>
     <AnalyzerSelection :tools="tools" />
     <UButton
+      v-if="!state.draft.global_scope"
       icon="i-lucide-package-check"
       color="neutral"
       variant="outline"

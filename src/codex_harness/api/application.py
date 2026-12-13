@@ -23,13 +23,18 @@ from .security import LocalRequests
 from .workspace import Workspace
 
 
-def create_app(root: Path, session: BrowserSession, static: Path) -> Litestar:
+def create_app(root: Path | None, session: BrowserSession, static: Path) -> Litestar:
     local = LocalRequests(session.host)
     state = State(
         {
             "session": session,
             "catalog": RuleCatalog(),
-            "workspace": Workspace(root, session.directory, open_project),
+            "workspace": Workspace(
+                root,
+                session.directory,
+                open_project,
+                global_scope=session.mode == "global",
+            ),
         },
         deep_copy=False,
     )

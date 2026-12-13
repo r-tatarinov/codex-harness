@@ -3,6 +3,7 @@ from pathlib import Path
 
 from ..checks.analyzers.frontend.process import NodeProcess
 from ..checks.config import CONFIG_PATH, HARNESS_ROOT
+from ..checks.projects.global_policy import GlobalPolicy
 from .configuration import HookConfigurationInspector, QualityConfigurationInspector
 from .installation import InstallationInspector
 from .project import ProjectInspector
@@ -11,16 +12,30 @@ from .smoke import RuntimeSmoke, StorageProbe
 
 
 class HarnessDoctor:
-    def run(self, cwd: Path) -> Report:
+    def run(self, cwd: Path | None) -> Report:
         installation, checks = InstallationInspector().inspect()
         quality_check, quality = QualityConfigurationInspector().inspect(CONFIG_PATH)
-        if quality is not None:
+        if cwd is None:
+            checks.append(self._check_global_policy())
+        elif quality is not None:
             checks.extend(ProjectInspector(NodeProcess()).inspect(cwd, quality))
         checks.extend(HookConfigurationInspector(cwd, installation).inspect())
         checks.append(quality_check)
         checks.append(self._check_storage())
         checks.extend(self._check_runtime(installation, checks))
         return Report(tuple(checks))
+
+    def _check_global_policy(self) -> Check:
+        policy = GlobalPolicy(HARNESS_ROOT)
+        if not policy.enabled:
+            return Check(
+                "Global policy", "UNKNOWN", "Global setup has not been applied"
+            )
+        try:
+            policy.load(Path.home())
+            return Check("Global policy", "PASS", policy.verify())
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            return Check("Global policy", "FAIL", str(exc))
 
     def _check_storage(self) -> Check:
         try:

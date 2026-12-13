@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { request } from "../api";
-import { run, state } from "../app";
+import { reviewPath, run, state } from "../app";
 import { t } from "../i18n";
 import HookBadge from "../components/HookBadge.vue";
 
@@ -43,7 +43,7 @@ async function refresh(): Promise<void> {
       <UButton
         icon="i-lucide-git-compare"
         :label="t('hookRepair')"
-        to="/installation?step=preview"
+        :to="reviewPath"
       />
       <UButton
         color="neutral"
@@ -65,10 +65,13 @@ async function refresh(): Promise<void> {
       <li v-for="hook in state.hooks" :key="hook.event" class="space-y-3 py-5">
         <h2 class="flex flex-wrap items-center gap-2">
           <code class="font-semibold text-highlighted">{{ hook.event }}</code>
-          <UBadge v-if="hook.command" color="neutral" variant="soft">{{
-            hook.local ? t("project") : t("wGlobal")
-          }}</UBadge>
           <HookBadge :hook="hook" />
+          <code
+            v-for="source in hook.sources"
+            :key="source"
+            class="text-xs text-muted wrap-anywhere"
+            >{{ source }}</code
+          >
         </h2>
         <p>{{ purpose(hook.event) }}</p>
         <dl class="grid gap-2 sm:grid-cols-[13rem_1fr]">
@@ -113,7 +116,7 @@ async function refresh(): Promise<void> {
               ? [
                   {
                     label: t('fixTimeout'),
-                    to: '/installation?step=preview',
+                    to: reviewPath,
                     color: 'neutral',
                     variant: 'outline',
                     class: 'text-left whitespace-normal',

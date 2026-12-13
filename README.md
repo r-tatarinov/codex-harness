@@ -19,7 +19,15 @@
 
 Codex Harness checks changes made by Codex in **Python, JavaScript, TypeScript, Vue 3 and Nuxt** projects. It compares analyzer results with a baseline, so you can keep working with existing technical debt. Harness blocks new violations and increases in metrics that already exceed their limits.
 
-The **local configuration dashboard** in [0.3.0](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.0) lets you set shared defaults for trusted projects. Run `codex-harness ui` whenever you want to adjust a rule, switch projects or investigate a failed check. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
+Run `codex-harness ui` to open the **local configuration dashboard**. In [0.3.1](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.1), the workspace menu lets you switch between global defaults and individual projects while keeping the same section open. Review active analyzers, inspect hook registrations or adjust a rule for one project. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/dashboard-en-light.png">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png" alt="The storefront demo project inherits the Strict profile and shows five available analyzers and four registered Codex hooks" width="900">
+  </picture>
+</p>
 
 | Project stack | Analyzers |
 | --- | --- |
@@ -37,10 +45,10 @@ Run Harness with Python 3.12+ and a Codex client that supports lifecycle hooks. 
 
 ### Configure once, manage checks anytime
 
-Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and open **Global settings**. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
+Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and start the global setup wizard. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
 
 ```sh
-python -m pip install --upgrade "codex-harness[pwa]>=0.3.0"
+python -m pip install --upgrade "codex-harness[pwa]>=0.3.1"
 codex-harness init --global --pwa
 ```
 
@@ -57,13 +65,23 @@ After setup, restart Codex and confirm hook activation in `/hooks`. The dashboar
 | Open the setup wizard for a new or existing project | `codex-harness init --pwa --cwd /path/to/project` |
 | Diagnose the current project from the terminal | `codex-harness doctor` |
 
-For an unconfigured project, `ui` opens the setup wizard. For a project with inherited or standalone settings, it opens the dashboard. With global settings enabled, go to **Projects** and choose **Customize this project** to override defaults or **Use global settings** to preview removing all overrides.
+`ui` opens the current project's dashboard when Harness recognizes it, or the global dashboard otherwise. Use **Installation** for first-time setup. The workspace menu in the top right lists **Global**, recent projects and trusted Codex directories. Search by name or path. Switching keeps the current section open and does not install anything.
+
+Choose **Global** to edit shared defaults. Choose a project to see its effective checks, hook registrations and diagnostics. **Use global settings** on the project dashboard previews removal of its overrides.
 
 **Example — a stricter complexity limit for one project**
 
-1. Keep Ruff's `C901` limit at 10 in **Global settings**.
-2. In **Projects**, select a Python repository that inherits these settings. Open **Rules**, search for `C901` and set the limit to 8.
+1. Select **Global** and keep Ruff's `C901` limit at 10 in **Rules**.
+2. Switch to a Python repository that inherits these settings. In **Rules**, search for `C901` and set the limit to 8.
 3. Choose **Review changes**. The diff in `.codex/harness.toml` should contain only the override and inheritance metadata. After you apply the change, other projects still inherit 10.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/workspaces-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/workspaces-en-light.png">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png" alt="The workspace menu in Rules shows Global and three demo projects while searching for Ruff C901" width="900">
+  </picture>
+</p>
 
 Use **Analyzers** to inspect versions and missing dependencies, and **Profiles** to compare Strict, Recommended and Custom for frontend checks. **Hooks** lists commands, timeouts and conflicts. In **Diagnostics**, run `doctor` or check selected files for current findings without a baseline comparison.
 

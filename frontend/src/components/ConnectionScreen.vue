@@ -19,8 +19,10 @@ const failure = computed(() => {
 });
 
 function retry(): void {
-  if (connection.value === "changed") location.replace("/");
-  else
+  if (connection.value === "changed") {
+    history.replaceState(null, "", location.hash.split("?")[0]);
+    location.reload();
+  } else
     connect().catch((error: unknown) => {
       problem.value = String(error);
     });

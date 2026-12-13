@@ -33,7 +33,7 @@ const sameStack = computed(() => {
     </dd>
     <dt class="text-muted">{{ t("wStack") }}</dt>
     <dd>
-      {{ stackNames(settings.languages) }}
+      {{ globalScope ? t("autoStack") : stackNames(settings.languages) }}
       <UBadge
         v-if="!applied && sameStack"
         color="neutral"

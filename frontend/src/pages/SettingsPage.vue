@@ -20,34 +20,24 @@ const languages = [
   { value: "en" as const, label: "English" },
   { value: "ru" as const, label: "Русский" },
 ];
-const tabs = computed(() => {
-  const items = [
-    {
-      label: state.draft.global_scope ? t("gates") : t("project"),
-      icon: "i-lucide-folder-cog",
-      slot: "project",
-    },
-    { label: "Python", icon: "simple-icons:python", slot: "python" },
-  ];
-  if (!state.draft.global_scope)
-    items.unshift({
-      label: t("interface"),
-      icon: "i-lucide-palette",
-      slot: "interface",
-    });
-  return items;
-});
+const tabs = computed(() => [
+  { label: t("interface"), icon: "i-lucide-palette", slot: "interface" },
+  {
+    label: state.draft.global_scope ? t("gates") : t("project"),
+    icon: "i-lucide-folder-cog",
+    slot: "project",
+  },
+  { label: "Python", icon: "simple-icons:python", slot: "python" },
+]);
 
 function restore(): void {
-  const base = sharedPython.value
-    ? state.project.defaults
-    : state.project.global_draft.python;
+  const base = state.project.inherited?.python ?? state.project.defaults;
   state.draft.python = structuredClone(toRaw(base));
   resetOpen.value = false;
 }
 
 async function review(): Promise<void> {
-  await router.push(reviewPath.value);
+  await router.push(reviewPath);
 }
 </script>
 
@@ -208,7 +198,7 @@ async function review(): Promise<void> {
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <UButton
-              :to="state.draft.global_scope ? '/global?tab=rules' : '/rules'"
+              to="/rules"
               icon="i-lucide-list-checks"
               :label="t('rules')"
               color="neutral"

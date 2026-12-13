@@ -61,12 +61,10 @@ export interface Project extends ProjectRef {
   node: string | null;
   managers: Manager[];
   configured: boolean;
-  selected: boolean;
   global_enabled: boolean;
   standalone: boolean;
   trusted: boolean;
   overrides: string[];
-  global_draft: Draft;
   inherited: Draft | null;
   detected: Language[];
   draft: Draft;
@@ -128,7 +126,7 @@ export interface Hook {
   repairable: boolean;
   timeout: number | null;
   registered: boolean;
-  local: boolean;
+  sources: string[];
   conflicts: string[];
 }
 

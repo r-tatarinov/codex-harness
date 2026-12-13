@@ -24,6 +24,7 @@ class HookStatus:
     local: bool = False
     conflicts: tuple[str, ...] = ()
     repairable: bool = False
+    sources: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

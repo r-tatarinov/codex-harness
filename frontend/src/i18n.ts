@@ -27,11 +27,20 @@ const messages = {
   search: ["Search", "Поиск"],
   installed: ["Installed", "Установлено"],
   dashboard: ["Dashboard", "Обзор"],
+  workspace: ["Workspace", "Рабочее пространство"],
+  findWorkspace: ["Search by project or path", "Поиск по названию или пути"],
+  scope: ["Applies to", "Область действия"],
+  autoStack: ["Detected per project", "Определяется для каждого проекта"],
+  proposedTools: ["Suggested analyzers", "Предлагаемые анализаторы"],
   global: ["Global settings", "Глобальные настройки"],
   trustedScope: ["All trusted projects", "Все доверенные проекты"],
   globalHint: [
-    "Set up checks once. Harness detects each project's stack and runs the matching tools. Use Projects to change individual settings.",
-    "Настройте проверки один раз. Harness определит стек каждого проекта и подберёт подходящие инструменты. Исключения можно задать в разделе «Проекты».",
+    "Select a project in the top bar to override these defaults.",
+    "Для настройки отдельного проекта выберите его в верхней панели.",
+  ],
+  globalSetup: [
+    "Set up automatic checks once for all trusted Codex projects.",
+    "Настройте проверки один раз для всех доверенных проектов Codex.",
   ],
   globalTools: [
     "Choose the tools to use when their stack is detected. TypeScript uses tsc, Vue and Nuxt use vue-tsc. Frontend packages stay local to each project.",
@@ -47,25 +56,24 @@ const messages = {
     "Включить автоматические проверки во всех текущих и будущих доверенных проектах Codex",
   ],
   globalExecution: [
-    "Local tools and configuration may execute project code. Harness will list trusted Codex directories in Projects. Review the hook definitions in /hooks.",
-    "Локальные инструменты и конфигурации могут выполнять код проекта. Доверенные каталоги Codex появятся в разделе «Проекты». Проверьте регистрации в /hooks.",
+    "Local tools and configuration may execute project code. Review the hook definitions in /hooks.",
+    "Локальные инструменты и конфигурации могут выполнять код проекта. Проверьте регистрации в /hooks.",
   ],
   trustedList: [
-    "Recent directories and trusted projects from your Codex config. Switching changes the project you edit in this UI. Automatic checks still cover every trusted project.",
-    "Недавние каталоги и доверенные проекты из настроек Codex. Переключение выбирает проект для редактирования во всех вкладках. Автопроверки продолжают работать во всех доверенных проектах.",
+    "The workspace menu lists recent directories and trusted Codex projects. Switching changes the workspace in all tabs without installing anything.",
+    "В списке доступны недавние каталоги и доверенные проекты Codex. Выбор меняет рабочее пространство во всех вкладках и ничего не устанавливает.",
   ],
   noAutoTrust: [
     "Codex has no trust entry for this directory. Global checks are inactive here. Review project trust in Codex.",
     "Каталог не отмечен как доверенный в Codex. Глобальные проверки здесь не запускаются. Проверьте доверие к проекту в Codex.",
   ],
-  inherited: ["Uses global settings", "Глобальные настройки"],
-  overrides: ["Project overrides", "Настройки проекта"],
+  inherited: ["Uses global settings", "Наследует общие настройки"],
+  overrides: ["Project overrides", "Переопределения проекта"],
   standalone: ["Standalone configuration", "Отдельная конфигурация проекта"],
   standaloneHint: [
     "This project still uses its original settings. Review the changes to inherit global defaults and remove duplicate Harness hooks.",
     "Проект использует прежние настройки. Проверьте изменения для перехода на общие настройки и удаления дублирующих хуков Harness.",
   ],
-  editOverrides: ["Customize this project", "Настроить этот проект"],
   restoreGlobal: ["Use global settings", "Вернуть глобальные настройки"],
   overrideHint: [
     "Only differences are saved for this project. Other settings follow the global policy.",
@@ -80,7 +88,6 @@ const messages = {
     "Use global Python settings?",
     "Вернуть глобальные настройки Python?",
   ],
-  projects: ["Projects", "Проекты"],
   installation: ["Installation", "Установка"],
   analyzers: ["Analyzers", "Анализаторы"],
   rules: ["Rules", "Правила"],
@@ -115,6 +122,7 @@ const messages = {
   hookProtocol: ["Hook protocol", "Протокол хуков"],
   runtimeSmoke: ["Runtime smoke", "Проверка запуска"],
   projectPolicy: ["Project policy", "Политика проекта"],
+  globalPolicy: ["Global policy", "Глобальная политика"],
   clientTrust: ["Trust", "Доверие клиента"],
   missingCommand: ["Not on PATH", "Команда не найдена в PATH"],
   discardAsk: ["Discard unsaved changes?", "Отменить несохранённые изменения?"],
@@ -132,10 +140,10 @@ const messages = {
     "Open the full private URL printed by Harness in this browser. Restart the server for a new one-time link.",
     "Откройте в этом браузере полную приватную ссылку из терминала. Для новой одноразовой ссылки перезапустите сервер.",
   ],
-  changed: ["The active project changed", "Активный проект изменился"],
+  changed: ["Workspace changed", "Рабочее пространство изменилось"],
   changedBody: [
-    "Another tab or a new server selected a different project. Reload to switch and discard this draft.",
-    "В другой вкладке или на новом сервере выбран другой проект. При обновлении страницы черновик будет удалён.",
+    "Another tab or a new server selected a different workspace. Reload to switch and discard this draft.",
+    "В другой вкладке или на новом сервере выбрано другое рабочее пространство. При обновлении страницы черновик будет удалён.",
   ],
   update: ["An app update is ready", "Есть обновление приложения"],
   updateNow: ["Update and reload", "Обновить и перезапустить"],
@@ -143,8 +151,8 @@ const messages = {
   draft: ["Draft", "Черновик"],
   noHooks: ["No Harness hooks registered", "Хуки Harness не зарегистрированы"],
   noHooksHint: [
-    "This project keeps its configuration. Review the registrations to enable Harness checks in Codex.",
-    "Настройки проекта сохранены. Чтобы включить проверки Harness в Codex, проверьте регистрацию хуков.",
+    "Review the registrations to enable Harness checks in Codex.",
+    "Чтобы включить проверки Harness в Codex, проверьте регистрацию хуков.",
   ],
   hookProblem: [
     "Review missing or conflicting hooks",
@@ -177,18 +185,10 @@ const messages = {
     "Перейдите в раздел установки, чтобы проверить недостающие зависимости или выбрать пакетный менеджер.",
   ],
   isolated: ["Isolated check", "Изолированная проверка"],
-  expectedTimeout: ["Expected timeout", "Ожидаемый тайм-аут"],
+  expectedTimeout: ["Minimum", "Минимум"],
   seconds: ["s", "с"],
   conflicts: ["Conflicts", "Конфликты"],
   running: ["Running checks…", "Идёт проверка…"],
-  switchHint: [
-    "The selected project becomes active in every open tab.",
-    "Выбранный проект станет активным во всех открытых вкладках.",
-  ],
-  trustedProject: [
-    "Open only projects you trust.",
-    "Открывайте только проекты, которым доверяете.",
-  ],
   ready: ["Ready", "Готово"],
   trust: ["Client trust unconfirmed", "Доверие клиента не подтверждено"],
   trustHint: [
@@ -225,6 +225,14 @@ const messages = {
     "Check the installation, hooks, storage and dependencies. This may run code from the project and its local tools.",
     "Проверка установки, хуков, хранилища и зависимостей может запустить код проекта и его локальных инструментов.",
   ],
+  globalDoctorHint: [
+    "Check the Harness installation, shared settings, user hooks and storage. Run the hook checks in an isolated temporary project.",
+    "Проверка установки Harness, общих настроек, пользовательских хуков и хранилища. Хуки запускаются в изолированном временном проекте.",
+  ],
+  approveGlobalDoctor: [
+    "Run the installed Harness tools for this diagnostic check.",
+    "Разрешаю запуск установленных инструментов Harness для этой диагностики.",
+  ],
   runFilesHint: [
     "Enter one project-relative file path per line. This runs local tools on the saved configuration without a baseline comparison.",
     "Введите по одному пути к файлу в каждой строке относительно проекта. Запускаются локальные инструменты с сохранёнными настройками без сравнения с исходным состоянием.",
@@ -247,17 +255,11 @@ const messages = {
     "Review failed checks and their details below. Run diagnostics again after fixing the reported issues.",
     "Изучите сообщения об ошибках ниже. После исправления повторите диагностику.",
   ],
-  recent: ["Recent projects", "Недавние проекты"],
-  recentHint: [
-    "Only projects opened from the terminal are listed. Switching changes the active project for all open tabs.",
-    "Здесь доступны проекты, открытые из терминала. Переключение изменит активный проект во всех вкладках.",
-  ],
   addProject: ["Connect a project", "Подключить проект"],
   addHint: [
     "Stop the current server and start Harness in a trusted directory. Use the same port for the installed app.",
     "Остановите сервер и запустите Harness для доверенного каталога. Для установленного приложения используйте тот же порт.",
   ],
-  switchTo: ["Switch project", "Переключить проект"],
   interface: ["Appearance", "Внешний вид"],
   theme: ["Theme", "Тема"],
   pwaHint: [

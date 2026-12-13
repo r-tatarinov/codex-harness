@@ -12,7 +12,7 @@ from ..errors import OPERATION_ERRORS
 from ..hook_registration import HookRegistration
 from ..installation_schema import InstallationPlan
 from ..project_setup import ProjectSetup
-from .project_schema import Draft
+from .project_schema import Draft, ProjectRef
 from .project_values import reference
 from .state import DiagnosticsReport, Operation, Preview
 
@@ -33,21 +33,27 @@ class ProjectContext:
         self.detector = detector
         self._doctor = doctor
         self.root = policy.root
-        self.selected = policy.defaults.project_directory(self.root)
-        self.ref = reference(self.root)
+        self.global_scope = not policy.defaults.project_directory(self.root)
+        self.ref = (
+            ProjectRef(id="global", name="Global", root="")
+            if self.global_scope
+            else reference(self.root)
+        )
         self.review: tuple[Preview, InstallationPlan, Draft] | None = None
         self.operation = Operation()
         self.latest: DiagnosticsReport | None = None
 
     @property
     def configured(self) -> bool:
-        return self.selected and (
-            self.policy.project_config.is_file() or self.policy.defaults.enabled
+        return self.policy.defaults.enabled or (
+            not self.global_scope and self.policy.project_config.is_file()
         )
 
     def settings_for(self, draft: Draft) -> ProjectSettings:
+        if draft.global_scope != self.global_scope:
+            raise ValueError("The draft does not match the active workspace")
         return parse_project(
-            self.root if draft.global_scope else self.project_root(),
+            self.root,
             {"schema_version": 1, **draft.settings.model_dump()},
             global_scope=draft.global_scope,
         )
@@ -110,19 +116,21 @@ class ProjectContext:
         )
 
     def diagnose(self) -> DiagnosticsReport:
-        report = self._doctor.run(self.project_root())
+        report = self._doctor.run(None if self.global_scope else self.root)
         self.latest = DiagnosticsReport(result=report.status, checks=report.checks)
         return self.latest
 
     def project_root(self) -> Path:
-        if not self.selected:
-            raise ValueError("Select a project in Projects or start with --cwd PATH")
+        if self.global_scope:
+            raise ValueError(
+                "Select a project in the workspace menu or start with --cwd PATH"
+            )
         return self.root
 
     def revision(self) -> str:
-        digest = hashlib.sha256()
+        digest = hashlib.sha256(self.ref.id.encode())
         paths = [CONFIG_PATH, self.policy.defaults.path, self.setup.global_hooks.target]
-        if self.selected:
+        if not self.global_scope:
             paths.extend((self.policy.project_config, self.hooks.target))
         for path in paths:
             if path.is_file():

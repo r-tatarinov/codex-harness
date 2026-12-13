@@ -25,7 +25,7 @@ class ProjectsBaseRouter(Controller):
         tools: ToolEnvironment,
         catalog: RuleCatalog,
     ) -> ProjectInfo:
-        project = space.open_recent(project_id)
+        project = space.open_workspace(project_id)
         info = self.describe_project(project, tools, catalog)
         space.activate(project)
         return info
@@ -36,24 +36,28 @@ class ProjectsBaseRouter(Controller):
         revision = project.revision()
         global_python = project.loader.merged_values()
         defaults = project.policy.defaults
-        shared = Draft(
-            revision=revision,
-            global_scope=True,
-            settings=ProjectOptions.model_validate(
-                project_values(defaults.initial(project.root, global_python))
-            ),
-            python=PythonConfig.model_validate(global_python),
-        )
-        detected = project.detector.detect(project.root) if project.selected else ()
-        local = project.policy.local_values() if project.selected else {}
-        python = merge(global_python, local.get("python", {}))
-        draft = shared
-        if project.selected:
+        if project.global_scope:
+            detected: tuple[str, ...] = ()
+            local = {}
+            settings = defaults.initial(project.root, global_python)
+        else:
+            detected = project.detector.detect(project.root)
+            local = project.policy.local_values()
             settings = project.setup.settings(detected=detected)
-            draft = Draft(
+        python = merge(global_python, local.get("python", {}))
+        draft = Draft(
+            revision=revision,
+            global_scope=project.global_scope,
+            settings=ProjectOptions.model_validate(project_values(settings)),
+            python=PythonConfig.model_validate(python),
+        )
+        inherited = None
+        if not project.global_scope and defaults.enabled:
+            resolved = defaults.resolve(project.root, {}, detected)
+            inherited = Draft(
                 revision=revision,
-                settings=ProjectOptions.model_validate(project_values(settings)),
-                python=PythonConfig.model_validate(python),
+                settings=ProjectOptions.model_validate(project_values(resolved)),
+                python=PythonConfig.model_validate(global_python),
             )
         checks = self._initial_checks(tools.codex, python)
         if revision != project.revision():
@@ -68,29 +72,16 @@ class ProjectsBaseRouter(Controller):
             node=tools.node_version(),
             managers=tools.managers,
             configured=project.configured,
-            selected=project.selected,
             global_enabled=defaults.enabled,
-            trusted=defaults.trusted_root(project.root) is not None,
+            trusted=not project.global_scope
+            and defaults.trusted_root(project.root) is not None,
             standalone=bool(local) and "inherit_global" not in local,
             overrides=sorted(local.keys() - {"schema_version", "inherit_global"}),
-            global_draft=shared,
-            inherited=self._inherited(project, shared, detected),
+            inherited=inherited,
             detected=detected,
             draft=draft,
             defaults=catalog.defaults,
             checks=checks,
-        )
-
-    def _inherited(
-        self, project: ProjectContext, shared: Draft, detected: tuple[str, ...]
-    ) -> Draft | None:
-        if not project.selected or not project.policy.defaults.enabled:
-            return None
-        inherited = project.policy.defaults.resolve(project.root, {}, detected)
-        return Draft(
-            revision=shared.revision,
-            settings=ProjectOptions.model_validate(project_values(inherited)),
-            python=shared.python,
         )
 
     def _initial_checks(self, codex: str | None, python: dict) -> list[Check]:

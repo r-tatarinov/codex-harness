@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { reload, state } from "../app";
+import { reload, reviewPath, state } from "../app";
 import { t } from "../i18n";
 import type { Message } from "../i18n";
 import { canInstall, install } from "../pwa";
@@ -108,9 +108,7 @@ function stepStatus(index: number): string {
         />
         <UButton
           :label="t('review')"
-          :to="
-            operation.global_scope ? '/global' : '/installation?step=preview'
-          "
+          :to="reviewPath"
           color="neutral"
           variant="outline"
         />
@@ -124,16 +122,8 @@ function stepStatus(index: number): string {
     </template>
     <template v-if="finished">
       <ConfigurationSummary
-        v-if="
-          !operation.disable &&
-          !needsReview &&
-          (state.project.configured || operation.global_scope)
-        "
-        :settings="
-          operation.global_scope
-            ? state.project.global_draft.settings
-            : state.project.draft.settings
-        "
+        v-if="!operation.disable && !needsReview && state.project.configured"
+        :settings="state.project.draft.settings"
         :global-scope="operation.global_scope"
         applied
       />
@@ -155,19 +145,11 @@ function stepStatus(index: number): string {
         <CheckList :checks="operation.report.checks" />
       </section>
       <div class="flex flex-wrap items-center gap-2">
+        <UButton v-if="needsReview" :label="t('review')" :to="reviewPath" />
         <UButton
-          v-if="needsReview"
-          :label="t('review')"
-          to="/installation?step=preview"
-        />
-        <UButton
-          :label="operation.global_scope ? t('projects') : t('dashboard')"
-          :to="operation.global_scope ? '/projects' : '/dashboard'"
-          :icon="
-            operation.global_scope
-              ? 'i-lucide-folders'
-              : 'i-lucide-layout-dashboard'
-          "
+          :label="t('dashboard')"
+          to="/dashboard"
+          icon="i-lucide-layout-dashboard"
           :variant="needsReview ? 'outline' : 'solid'"
         />
         <UButton

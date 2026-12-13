@@ -8,6 +8,7 @@ from ..checks.config.loader import ConfigurationLoader
 from ..checks.config.schema import QualityConfig
 from ..checks.config.validation import ConfigurationValidator
 from ..checks.projects.files import ProjectLocator
+from ..checks.projects.global_policy import GlobalPolicy
 from .parsing import (
     command_tokens,
     effective_command,
@@ -21,11 +22,16 @@ from .schema import Check, Installation
 
 
 class HookConfigurationInspector:
-    def __init__(self, cwd: Path, installation: Installation) -> None:
+    def __init__(self, cwd: Path | None, installation: Installation) -> None:
         self._cwd = cwd
         self._installation = installation
         self._counts = {"PreToolUse": 0, "PostToolUse": 0}
-        if ProjectLocator(HARNESS_ROOT).find(cwd) is not None:
+        full_checks = (
+            GlobalPolicy(HARNESS_ROOT).enabled
+            if cwd is None
+            else ProjectLocator(HARNESS_ROOT).find(cwd) is not None
+        )
+        if full_checks:
             self._counts.update({"UserPromptSubmit": 0, "Stop": 0})
         self._errors: list[str] = []
         self._sources: list[str] = []

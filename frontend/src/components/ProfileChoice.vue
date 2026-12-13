@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRaw } from "vue";
 import { request } from "../api";
-import { inheritedSettings, run, savedDraft, state } from "../app";
+import { inheritedSettings, run, state } from "../app";
 import { t } from "../i18n";
 import type { Profile, ProfileName } from "../types";
 import { technologies } from "../selection";
@@ -114,10 +114,8 @@ onMounted(load);
           </UBadge>
           <UBadge
             v-if="
-              (state.draft.global_scope
-                ? state.project.global_enabled
-                : state.project.configured) &&
-              item.value === savedDraft.settings.profile
+              state.project.configured &&
+              item.value === state.project.draft.settings.profile
             "
             color="neutral"
             size="sm"
@@ -134,14 +132,10 @@ onMounted(load);
       <UButton
         v-if="settings.profile === 'custom' || !wizard"
         :label="t('rules')"
-        :to="
-          state.draft.global_scope
-            ? '/global?tab=rules'
-            : {
-                path: '/rules',
-                query: { from: wizard ? 'profile' : undefined },
-              }
-        "
+        :to="{
+          path: '/rules',
+          query: { from: wizard ? 'profile' : undefined },
+        }"
         icon="i-lucide-list-checks"
         color="neutral"
         variant="outline"

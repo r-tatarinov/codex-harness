@@ -3,18 +3,8 @@ import { computed, onMounted, watch } from "vue";
 import { useColorMode } from "@vueuse/core";
 import { en, ru } from "@nuxt/ui/locale";
 import { useRouter } from "vue-router";
-import { canOpenPage } from "./navigation";
 import { connection } from "./api";
-import {
-  connect,
-  dirty,
-  discardPrompt,
-  editDraft,
-  initialPage,
-  launchAtRoot,
-  pendingRoute,
-  state,
-} from "./app";
+import { connect, initialPage, launchAtRoot, state } from "./app";
 import { locale } from "./i18n";
 import { checkUpdate } from "./pwa";
 import ConnectionScreen from "./components/ConnectionScreen.vue";
@@ -43,37 +33,14 @@ watch(
   { immediate: true },
 );
 
-router.beforeEach((next, from) => {
-  if (!ready.value) return true;
-  if (!canOpenPage(next.name, state.project.selected)) return "/projects";
-  if (phase.value === "running") {
-    if (state.operation.global_scope)
-      return next.name === "global" || "/global";
-    return (
-      (next.path === "/installation" && next.query.step === "installation") ||
-      "/installation?step=installation"
-    );
-  }
-  if (dirty.value && (next.name === "global") !== (from.name === "global")) {
-    pendingRoute.value = next.fullPath;
-    discardPrompt.value = "discard";
-    return false;
-  }
-  return true;
-});
-
-router.beforeResolve(async (next, from) => {
-  if (
-    from.name === "global" &&
-    next.name !== "global" &&
-    ready.value &&
-    state.draft.global_scope
-  )
-    await editDraft(state.project.draft);
-});
+router.beforeEach(
+  (next) =>
+    phase.value !== "running" ||
+    (next.path === "/installation" && next.query.step === "installation") ||
+    "/installation?step=installation",
+);
 
 watch(phase, async (status, previous) => {
-  if (ready.value && state.operation.global_scope) return;
   if (status === "running") {
     await router.replace("/installation?step=installation");
   } else if (
@@ -86,11 +53,7 @@ watch(phase, async (status, previous) => {
 });
 
 watch(initialPage, async (path, previous) => {
-  if (
-    !previous &&
-    (launchAtRoot || !state.project.selected) &&
-    phase.value !== "running"
-  )
+  if (!previous && launchAtRoot && phase.value !== "running")
     await router.replace(path);
 });
 

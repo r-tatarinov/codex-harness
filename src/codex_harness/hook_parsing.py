@@ -67,7 +67,16 @@ def hook_status(
             f"Existing {event} timeout must be at least {minimum} seconds; update it before init"
         )
     return HookStatus(
-        event, command, minimum, actual, timeout, True, local, tuple(errors), repairable
+        event,
+        command,
+        minimum,
+        actual,
+        timeout,
+        registered=True,
+        local=local,
+        conflicts=tuple(errors),
+        repairable=repairable,
+        sources=tuple(dict.fromkeys(str(path) for path, _ in found)),
     )
 
 

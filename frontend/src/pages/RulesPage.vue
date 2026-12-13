@@ -170,7 +170,7 @@ onMounted(load);
       />
       <UButton
         icon="i-lucide-layers"
-        :to="state.draft.global_scope ? '/global?tab=profile' : '/profiles'"
+        to="/profiles"
         variant="subtle"
         color="neutral"
         :label="t(state.draft.settings.profile)"

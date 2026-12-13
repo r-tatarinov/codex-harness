@@ -5,16 +5,6 @@ export const pages = [
     component: () => import("./pages/DashboardPage.vue"),
   },
   {
-    title: "global",
-    icon: "i-lucide-globe",
-    component: () => import("./pages/GlobalPage.vue"),
-  },
-  {
-    title: "projects",
-    icon: "i-lucide-folders",
-    component: () => import("./pages/ProjectsPage.vue"),
-  },
-  {
     title: "installation",
     icon: "i-lucide-package-plus",
     component: () => import("./pages/InstallationPage.vue"),
@@ -50,7 +40,3 @@ export const pages = [
     component: () => import("./pages/SettingsPage.vue"),
   },
 ] as const;
-
-export function canOpenPage(name: unknown, projectSelected: boolean): boolean {
-  return projectSelected || name === "global" || name === "projects";
-}

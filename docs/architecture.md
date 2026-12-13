@@ -48,6 +48,8 @@ Both installers use the [packaged engineering guidelines](../src/codex_harness/d
 
 The internal HTTP routes use direct paths. Schema and documentation endpoints are disabled. Vue Router uses URL fragments and the static router serves only the bundled files. Strict Pydantic validation applies to request bodies.
 
-The launch link carries a one-use secret in its fragment. The client clears it before navigation and exchanges it for an HttpOnly, SameSite session signed with a local key. Host, Origin and custom request headers are checked. Project switches accept only identifiers from recent and trusted roots. A local list under `~/.codex/harness/ui/` records recent roots without duplicating quality settings. CLI and hooks do not access the UI session.
+The launch link carries a one-use secret in its fragment. The client clears it before navigation and exchanges it for an HttpOnly, SameSite session signed with a local key. Host, Origin and custom request headers are checked. CLI and hooks do not access the UI session.
+
+One workspace is active per server. `POST /projects/select` accepts `global` or an identifier from recent and trusted roots. The server checks the active workspace header and draft scope before applying changes. A switch replaces the draft, preview and diagnostics while keeping the current Vue section. Global diagnostics skip project discovery and file checks. The local list under `~/.codex/harness/ui/` stores only recent project paths.
 
 Blocking operations run in the server thread pool. One installation runs at a time, with an in-memory status that survives browser reloads while the server runs. Long operations hold the active project stable. The service worker precaches the public application shell only. The browser stores appearance and language separately from Harness policy. The UI does not retain a history of diagnostic reports.
