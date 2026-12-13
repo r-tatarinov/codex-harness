@@ -10,6 +10,7 @@ const logo = useRuntimeConfig().app.baseURL + "harness.svg";
 <template>
   <UHeader :ui="{ center: 'flex-1' }" :to="localePath('/')">
     <LazyUContentSearchButton
+      :key="locale"
       hydrate-on-interaction
       :collapsed="false"
       class="w-full"
@@ -19,7 +20,11 @@ const logo = useRuntimeConfig().app.baseURL + "harness.svg";
       <span class="text-base sm:text-xl">Codex Harness</span>
     </template>
     <template #right>
-      <LazyUContentSearchButton hydrate-on-interaction class="lg:hidden" />
+      <LazyUContentSearchButton
+        :key="locale"
+        hydrate-on-interaction
+        class="lg:hidden"
+      />
       <UButton
         :to="switchLocalePath(locale === 'ru' ? 'en' : 'ru')"
         :locale="false"
@@ -29,7 +34,7 @@ const logo = useRuntimeConfig().app.baseURL + "harness.svg";
       >
         {{ locale === "ru" ? "EN" : "RU" }}
       </UButton>
-      <UColorModeButton />
+      <LazyUColorModeButton hydrate-on-visible />
       <LazyUButton
         hydrate-on-visible
         icon="i-simple-icons-github"

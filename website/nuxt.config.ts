@@ -107,6 +107,7 @@ export default defineNuxtConfig({
     experimental: { sqliteConnector: "native" },
   },
   i18n: {
+    bundle: { fullInstall: false, dropMessageCompiler: true },
     baseUrl: origin,
     defaultLocale: "en",
     strategy: "prefix_except_default",

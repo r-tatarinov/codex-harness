@@ -2,6 +2,23 @@
 import publicSans from "@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url";
 
 const { locale } = useI18n();
+if (import.meta.server) {
+  const { baseURL } = useRuntimeConfig().app;
+  const fonts = [publicSans];
+  if (locale.value === "ru")
+    fonts.push(
+      baseURL + "fonts/noto-400.woff",
+      baseURL + "fonts/noto-700.woff",
+    );
+  useHead({
+    link: fonts.map((href) => ({
+      rel: "preload",
+      as: "font",
+      href,
+      crossorigin: "anonymous" as const,
+    })),
+  });
+}
 
 const collection = computed(() => (locale.value === "ru" ? "ru" : "docs"));
 const { data: navigation } = await useAsyncData(
@@ -36,6 +53,8 @@ const { data: navigation } = await useAsyncData(
   },
 );
 
+if (import.meta.client) await yieldToBrowser();
+
 const { open } = useContentSearch();
 const UContentSearch = defineAsyncComponent(
   () => import("#ui/components/content/ContentSearch.vue"),
@@ -61,15 +80,6 @@ watch(open, async (visible) => {
 });
 provide("navigation", navigation);
 useHead(() => ({
-  link: [
-    {
-      rel: "preload",
-      as: "font",
-      type: "font/woff2",
-      href: publicSans,
-      crossorigin: "anonymous",
-    },
-  ],
   htmlAttrs: { lang: locale.value },
   meta: [{ name: "twitter:card", content: "summary_large_image" }],
 }));
@@ -82,13 +92,13 @@ useSeoMeta({
 <template>
   <UApp :toaster="null">
     <NuxtLoadingIndicator />
-    <LazyAppHeader hydrate-on-idle />
+    <LazyAppHeader hydrate-on-visible />
     <UMain>
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
     </UMain>
-    <LazyAppFooter hydrate-on-visible />
+    <LazyAppFooter :key="locale" hydrate-on-visible />
 
     <UContentSearch
       v-if="searchMounted"
