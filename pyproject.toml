@@ -38,9 +38,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/r-tatarinov/codex-harness"
+Homepage = "https://r-tatarinov.github.io/codex-harness/"
 Repository = "https://github.com/r-tatarinov/codex-harness"
-Documentation = "https://github.com/r-tatarinov/codex-harness/blob/master/README.md"
+Documentation = "https://r-tatarinov.github.io/codex-harness/getting-started/"
 Issues = "https://github.com/r-tatarinov/codex-harness/issues"
 Changelog = "https://github.com/r-tatarinov/codex-harness/releases"
 

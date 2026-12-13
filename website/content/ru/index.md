@@ -39,20 +39,7 @@ Codex [Harness]{.text-primary}
   :::
 
 #default
-  :::prose-pre
-  ---
-  code: |
-    python -m pip install \
-      "codex-harness[init,pwa]"
-
-    codex-harness init --global --pwa
-
-    codex-harness doctor
-  filename: install.sh
-  icon: i-lucide-terminal
-  ---
-
-  ```sh
+  ```sh [install.sh]
   python -m pip install \
     "codex-harness[init,pwa]"
 
@@ -60,7 +47,6 @@ Codex [Harness]{.text-primary}
 
   codex-harness doctor
   ```
-  :::
 ::
 
 ::u-page-section{class="dark:bg-neutral-950"}

@@ -1,5 +1,6 @@
 export default defineAppConfig({
   ui: {
+    prose: { codeIcon: { sh: "i-lucide-terminal" } },
     contentNavigation: { slots: { linkTitle: "whitespace-normal" } },
     colors: { primary: "green", neutral: "zinc" },
     footer: {

@@ -68,7 +68,7 @@ export default defineNuxtConfig({
         .replace(/\]\(([a-z-]+)\.md(?=[#)])/g, "](" + base + "$1/")
         .replaceAll(
           "https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/",
-          baseURL + "screenshots/",
+          "/screenshots/",
         );
     },
   },
@@ -99,7 +99,12 @@ export default defineNuxtConfig({
       { code: "ru", language: "ru", name: "Русский" },
     ],
   },
-  agentDiscovery: { robots: { aiPolicy: false }, skills: false },
+  agentDiscovery: {
+    robots: { aiPolicy: false },
+    discovery: { apiCatalog: false },
+    sitemap: { markdown: false },
+    skills: false,
+  },
   ogImage: { zeroRuntime: true, defaults: { width: 1280, height: 640 } },
   sitemap: {
     zeroRuntime: true,

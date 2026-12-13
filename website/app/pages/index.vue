@@ -15,6 +15,6 @@ usePageMetadata(page.value.title, page.value.description, true);
     v-if="page"
     :value="page"
     :prose="false"
-    :components="{ a: 'prose-a' }"
+    :components="{ a: 'prose-a', pre: 'prose-pre' }"
   />
 </template>
