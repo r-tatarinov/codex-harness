@@ -9,23 +9,29 @@ const logo = useRuntimeConfig().app.baseURL + "harness.svg";
 </script>
 <template>
   <UHeader :ui="{ center: 'flex-1' }" :to="localePath('/')">
-    <UContentSearchButton :collapsed="false" class="w-full" />
+    <LazyUContentSearchButton
+      hydrate-on-interaction
+      :collapsed="false"
+      class="w-full"
+    />
     <template #title>
       <img :src="logo" class="size-7" width="28" height="28" alt="" />
       <span class="text-base sm:text-xl">Codex Harness</span>
     </template>
     <template #right>
-      <UContentSearchButton class="lg:hidden" />
+      <LazyUContentSearchButton hydrate-on-interaction class="lg:hidden" />
       <UButton
         :to="switchLocalePath(locale === 'ru' ? 'en' : 'ru')"
         :locale="false"
         :aria-label="locale === 'ru' ? 'EN · English' : 'RU · Русский'"
         variant="ghost"
         color="neutral"
-        >{{ locale === "ru" ? "EN" : "RU" }}</UButton
       >
+        {{ locale === "ru" ? "EN" : "RU" }}
+      </UButton>
       <UColorModeButton />
-      <UButton
+      <LazyUButton
+        hydrate-on-visible
         icon="i-simple-icons-github"
         :to="repository"
         aria-label="GitHub"
@@ -34,8 +40,12 @@ const logo = useRuntimeConfig().app.baseURL + "harness.svg";
         class="hidden sm:inline-flex"
       />
     </template>
-    <template #body
-      ><UContentNavigation highlight :navigation="navigation"
-    /></template>
+    <template #body>
+      <UContentNavigation
+        v-if="navigation"
+        highlight
+        :navigation="navigation"
+      />
+    </template>
   </UHeader>
 </template>

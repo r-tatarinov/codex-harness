@@ -9,9 +9,13 @@ const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
   <UContainer>
     <UPage>
       <template #left>
-        <UPageAside>
-          <UContentNavigation highlight :navigation="navigation" />
-        </UPageAside>
+        <LazyUPageAside hydrate-on-visible>
+          <UContentNavigation
+            v-if="navigation"
+            highlight
+            :navigation="navigation"
+          />
+        </LazyUPageAside>
       </template>
 
       <slot />

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { landingComponents } from "~/prose";
+
 defineOptions({ name: "LandingPage" });
 const { locale } = useI18n();
 const { data: page } = await useAsyncData("landing-" + locale.value, () =>
@@ -11,10 +13,11 @@ useHead({ titleTemplate: "%s" });
 usePageMetadata(page.value.title, page.value.description, true);
 </script>
 <template>
-  <ContentRenderer
+  <LazyContentRenderer
     v-if="page"
+    hydrate-on-idle
     :value="page"
     :prose="false"
-    :components="{ a: 'prose-a', pre: 'prose-pre' }"
+    :components="landingComponents"
   />
 </template>

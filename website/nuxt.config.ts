@@ -42,7 +42,12 @@ export default defineNuxtConfig({
   ],
   compatibilityDate: "2026-06-30",
   css: ["~/assets/css/main.css"],
-  experimental: { prerenderErrorPages: [404] },
+  experimental: {
+    prerenderErrorPages: [404],
+    defaults: {
+      nuxtLink: { prefetchOn: { interaction: true, visibility: false } },
+    },
+  },
   devtools: { enabled: false },
   app: {
     baseURL,
@@ -57,7 +62,18 @@ export default defineNuxtConfig({
       bingVerification: process.env.BING_SITE_VERIFICATION ?? "",
     },
   },
-  ui: { fonts: false },
+  ui: {
+    fonts: false,
+    experimental: {
+      componentDetection: [
+        "PageHero",
+        "PageSection",
+        "PageCTA",
+        "Modal",
+        "CommandPalette",
+      ],
+    },
+  },
   image: { provider: "none" },
   hooks: {
     "content:file:beforeParse"({ file, collection }) {
@@ -73,6 +89,7 @@ export default defineNuxtConfig({
     },
   },
   icon: {
+    mode: "svg",
     provider: "none",
     clientBundle: {
       scan: {

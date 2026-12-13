@@ -1,6 +1,9 @@
 <script setup lang="ts">
-defineOptions({ name: "DocumentationPage" });
 import { withoutTrailingSlash } from "ufo";
+import { hydrateOnVisible } from "vue";
+import { articleComponents } from "~/prose";
+
+defineOptions({ name: "DocumentationPage" });
 definePageMeta({ layout: "docs" });
 const { locale } = useI18n();
 const russian = locale.value === "ru";
@@ -17,6 +20,28 @@ const { data: surround } = await useAsyncData(routePath + "-surround", () =>
   }).order("position", "ASC"),
 );
 usePageMetadata(page.value.title, page.value.description);
+
+if (import.meta.client && "scheduler" in window && "yield" in window.scheduler)
+  await window.scheduler.yield();
+
+const UPageLinks = defineAsyncComponent({
+  loader: () => import("#ui/components/PageLinks.vue"),
+  hydrate: hydrateOnVisible(),
+});
+const UContentSurround = defineAsyncComponent({
+  loader: () => import("#ui/components/content/ContentSurround.vue"),
+  hydrate: hydrateOnVisible(),
+});
+const sections = computed(() => {
+  const body = page.value?.body;
+  if (!body) return [];
+  const groups: (typeof body.value)[] = [];
+  for (const node of body.value) {
+    if (!groups.length || node[0] === "h2" || node[0] === "h3") groups.push([]);
+    groups[groups.length - 1]?.push(node);
+  }
+  return groups.map((value) => ({ ...page.value, body: { ...body, value } }));
+});
 const links = [
   {
     icon: "i-lucide-external-link",
@@ -37,24 +62,16 @@ const links = [
 </script>
 <template>
   <UPage v-if="page">
-    <UPageHeader
-      :title="page.title"
-      :description="page.description"
-      :headline="russian ? 'Документация' : 'Documentation'"
-    />
-    <UPageBody>
-      <ContentRenderer :value="page" />
-      <USeparator v-if="surround?.length" />
-      <UContentSurround :surround="surround" />
-    </UPageBody>
-    <template #right>
+    <template #left>
       <UContentToc
+        class="lg:order-last"
         :title="russian ? 'На этой странице' : 'On this page'"
-        :links="page.body.toc?.links"
+        :links="page.body.toc?.links ?? []"
       >
         <template #bottom>
           <div class="hidden lg:block space-y-6">
-            <USeparator type="dashed" /><UPageLinks
+            <USeparator type="dashed" />
+            <UPageLinks
               :title="russian ? 'Исходники' : 'Source'"
               :links="links"
             />
@@ -62,5 +79,23 @@ const links = [
         </template>
       </UContentToc>
     </template>
+    <UPageHeader
+      :title="page.title"
+      :description="page.description"
+      :headline="russian ? 'Документация' : 'Documentation'"
+    />
+    <UPageBody>
+      <div>
+        <LazyContentRenderer
+          v-for="(section, index) in sections"
+          :key="index"
+          :hydrate-on-visible="{ rootMargin: '320px' }"
+          :value="section"
+          :components="articleComponents"
+        />
+      </div>
+      <USeparator v-if="surround?.length" />
+      <UContentSurround v-if="surround?.length" :surround="surround" />
+    </UPageBody>
   </UPage>
 </template>

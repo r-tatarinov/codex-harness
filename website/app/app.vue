@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import publicSans from "@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url";
+
 const { locale } = useI18n();
 
 const collection = computed(() => (locale.value === "ru" ? "ru" : "docs"));
@@ -33,7 +35,15 @@ const { data: navigation } = await useAsyncData(
     },
   },
 );
+
 const { open } = useContentSearch();
+const UContentSearch = defineAsyncComponent(
+  () => import("#ui/components/content/ContentSearch.vue"),
+);
+const searchMounted = ref(false);
+const stopSearchShortcut = defineShortcuts({
+  meta_k: { usingInput: true, handler: () => (open.value = true) },
+});
 const {
   data: files,
   execute,
@@ -44,10 +54,22 @@ const {
   { server: false, immediate: false },
 );
 watch(open, async (visible) => {
-  if (visible && !files.value) await execute();
+  if (!visible) return;
+  stopSearchShortcut();
+  searchMounted.value = true;
+  if (!files.value) await execute();
 });
 provide("navigation", navigation);
 useHead(() => ({
+  link: [
+    {
+      rel: "preload",
+      as: "font",
+      type: "font/woff2",
+      href: publicSans,
+      crossorigin: "anonymous",
+    },
+  ],
   htmlAttrs: { lang: locale.value },
   meta: [{ name: "twitter:card", content: "summary_large_image" }],
 }));
@@ -58,19 +80,21 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp>
+  <UApp :toaster="null">
     <NuxtLoadingIndicator />
-    <AppHeader />
-    <UMain
-      ><NuxtLayout><NuxtPage /></NuxtLayout
-    ></UMain>
-    <AppFooter />
-    <ClientOnly>
-      <LazyUContentSearch
-        :loading="status === 'pending'"
-        :files="files"
-        :navigation="navigation"
-      />
-    </ClientOnly>
+    <LazyAppHeader hydrate-on-idle />
+    <UMain>
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </UMain>
+    <LazyAppFooter hydrate-on-visible />
+
+    <UContentSearch
+      v-if="searchMounted"
+      :loading="status === 'pending'"
+      :files="files ?? []"
+      :navigation="navigation ?? []"
+    />
   </UApp>
 </template>

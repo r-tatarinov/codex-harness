@@ -42,6 +42,12 @@
 :root {
   --ui-container: var(--container-8xl);
 }
+
+main section + section {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 50rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .star-layer {
     animation: none !important;
