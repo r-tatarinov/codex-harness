@@ -2,7 +2,7 @@
 import type { ContentNavigationItem } from "@nuxt/content";
 const navigation = inject<Ref<ContentNavigationItem[]>>("navigation");
 const { repository } = useAppConfig();
-const { locale } = useI18n();
+const { locale, locales } = useI18n();
 const localePath = useLocalePath();
 const switchLocalePath = useSwitchLocalePath();
 const logo = useRuntimeConfig().app.baseURL + "harness.svg";
@@ -19,7 +19,9 @@ await yieldToBrowser();
     />
     <template #title>
       <img :src="logo" class="size-7" width="28" height="28" alt="" />
-      <span class="text-base sm:text-xl">Codex Harness</span>
+      <span class="max-[360px]:sr-only text-base sm:text-xl"
+        >Codex Harness</span
+      >
     </template>
     <template #right>
       <LazyUContentSearchButton
@@ -27,15 +29,26 @@ await yieldToBrowser();
         hydrate-on-interaction
         class="lg:hidden"
       />
-      <UButton
-        :to="switchLocalePath(locale === 'ru' ? 'en' : 'ru')"
-        :locale="false"
-        :aria-label="locale === 'ru' ? 'EN · English' : 'RU · Русский'"
-        variant="ghost"
-        color="neutral"
-      >
-        {{ locale === "ru" ? "EN" : "RU" }}
-      </UButton>
+      <nav :aria-label="locale === 'ru' ? 'Язык' : 'Language'" class="flex">
+        <UButton
+          v-for="{ code, name } in locales"
+          :key="code"
+          :to="switchLocalePath(code)"
+          :locale="false"
+          :lang="code"
+          :aria-label="code.toUpperCase() + ' · ' + name"
+          :aria-current="code === locale ? 'true' : undefined"
+          :active="code === locale"
+          active-variant="subtle"
+          active-color="primary"
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          class="px-1.5"
+        >
+          {{ code.toUpperCase() }}
+        </UButton>
+      </nav>
       <LazyUColorModeButton hydrate-on-visible />
       <LazyUButton
         hydrate-on-visible
