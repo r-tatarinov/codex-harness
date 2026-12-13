@@ -41,6 +41,16 @@ def _response(event_name: str, result: "HookResult") -> dict:
     reason = f"{result.status}: {result.reason}"
     if result.blocked:
         return _blocked(event_name, reason, result.continue_agent)
+    if event_name == "UserPromptSubmit" and result.status == "PREPARED":
+        defaults = importlib.import_module("codex_harness.checks.config.defaults")
+        guidance = defaults.ENGINEERING_GUIDELINES.read_text("utf-8").strip()
+        return {
+            "systemMessage": reason,
+            "hookSpecificOutput": {
+                "hookEventName": event_name,
+                "additionalContext": guidance,
+            },
+        }
     if event_name in {"Stop", "UserPromptSubmit"}:
         return {"systemMessage": reason}
     return {

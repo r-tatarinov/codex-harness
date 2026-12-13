@@ -1,18 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { state } from "../app";
-import { locale, t } from "../i18n";
+import { t } from "../i18n";
 import CheckList from "./CheckList.vue";
-
-const instructions = computed(() => [
-  { value: "keep" as const, label: t("wInstructionsKeep") },
-  {
-    value: "install" as const,
-    label: t("wInstructionsInstall"),
-    description: t("wInstructionsHint"),
-  },
-  { value: "remove" as const, label: t("wInstructionsRemove") },
-]);
 
 const rows = computed(() => {
   const project = state.project;
@@ -81,15 +71,6 @@ const rows = computed(() => {
         }}</code>
       </p>
     </div>
-    <URadioGroup
-      v-if="!state.draft.global_scope"
-      :key="locale"
-      v-model="state.draft.instructions"
-      name="instructions"
-      :legend="t('wInstructions')"
-      :items="instructions"
-      :disabled="state.busy"
-    />
     <CheckList
       v-if="state.project.checks.length"
       :checks="state.project.checks"

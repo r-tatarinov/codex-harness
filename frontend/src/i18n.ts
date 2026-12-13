@@ -149,18 +149,21 @@ const messages = {
   updateNow: ["Update and reload", "Обновить и перезапустить"],
   unsaved: ["Unsaved changes", "Есть изменения"],
   draft: ["Draft", "Черновик"],
-  noHooks: ["No Harness hooks registered", "Хуки Harness не зарегистрированы"],
-  noHooksHint: [
-    "Review the registrations to enable Harness checks in Codex.",
-    "Чтобы включить проверки Harness в Codex, проверьте регистрацию хуков.",
+  addOnSetup: ["Will be added", "Будет добавлен"],
+  timeoutUpdate: ["Timeout update", "Обновление тайм-аута"],
+  hookUpdates: ["Hook updates available", "Доступно обновление хуков"],
+  hookUpdatesHint: [
+    "After you confirm the plan, setup adds missing hooks and increases short timeouts.",
+    "После подтверждения плана установщик добавит недостающие хуки и увеличит слишком короткие тайм-ауты.",
   ],
-  hookProblem: [
-    "Review missing or conflicting hooks",
-    "Проверьте отсутствующие и конфликтующие хуки",
+  hookProblem: ["Review conflicting hooks", "Проверьте конфликты хуков"],
+  hookProblemHint: [
+    "Check the affected registrations and their source files before applying changes.",
+    "Перед применением изменений проверьте регистрации и файлы, в которых они заданы.",
   ],
   fixTimeout: [
-    "Review the plan to raise the timeout for this registration.",
-    "Откройте план изменений, чтобы увеличить тайм-аут этого хука.",
+    "Setup will increase the timeout to the minimum shown above when you apply the plan.",
+    "При применении плана установщик увеличит тайм-аут до указанного выше минимума.",
   ],
   local: ["Local", "Локально"],
   skip: ["Skip to content", "Перейти к содержимому"],
@@ -201,8 +204,8 @@ const messages = {
   expectedCommand: ["Expected command", "Ожидаемая команда"],
   noCommand: ["No matching registration", "Подходящая регистрация отсутствует"],
   UserPromptSubmit: [
-    "Capture a baseline for the request.",
-    "Сохранить исходное состояние для запроса.",
+    "Capture the request baseline and give Codex the KISS guidelines.",
+    "Сохранить исходное состояние запроса и передать Codex рекомендации KISS.",
   ],
   PreToolUse: [
     "Capture files before a patch and enforce the retry limit.",

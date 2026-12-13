@@ -12,7 +12,6 @@ const steps: Record<string, Message> = {
   validation: "wValidation",
   dependencies: "wInstall",
   configuration: "wConfigurationWrite",
-  instructions: "wInstructions",
   hooks: "wRegistration",
   verification: "wVerify",
   approval: "wApproval",

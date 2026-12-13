@@ -12,7 +12,13 @@ Copyright: 2025 Nuxt UI Templates
 License: Expat and Apache-2.0
 Comment: Adapted from https://github.com/nuxt-ui-templates/dashboard-vue
 
-Files: frontend/public/dashboard-vue-LICENSE.txt
+Files: website/app/*
+Copyright: 2025 Nuxt UI Templates
+           2026 Roman Tatarinov
+License: Expat and Apache-2.0
+Comment: Adapted from https://github.com/nuxt-ui-templates/docs
+
+Files: frontend/public/dashboard-vue-LICENSE.txt website/LICENSE
 Copyright: 2025 Nuxt UI Templates
 License: Expat
 

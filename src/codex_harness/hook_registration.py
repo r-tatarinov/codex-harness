@@ -7,8 +7,14 @@ from .checks.projects.schema import (
     PYTHON_ANALYZERS,
     ProjectSettings,
 )
-from .doctor.parsing import event_key, parse_hook_source, source_paths
-from .hook_parsing import hook_command, hook_group, hook_status, registered_command
+from .doctor.parsing import (
+    event_key,
+    handler_disabled,
+    harness_handlers,
+    parse_hook_source,
+    source_paths,
+)
+from .hook_parsing import hook_command, hook_group, hook_status
 from .installation_schema import EVENTS, HookStatus
 
 
@@ -40,21 +46,17 @@ class HookRegistration:
         sources: dict[Path, dict],
         *,
         disable: bool,
-        repair: bool,
         inherit: bool = False,
     ) -> dict[str, str]:
         raw = sources.get(self.target, {"hooks": {}})
         hooks = raw["hooks"]
         changed = inherit and self._remove_duplicates(settings, sources, hooks)
+        update = self._remove if disable else self._register
         for event in EVENTS:
             status = self._status(sources, settings, event)
-            can_repair = status.repairable and (repair or disable)
-            if status.conflicts and not can_repair:
+            if status.conflicts:
                 raise ValueError(f"{event}: {'; '.join(status.conflicts)}")
-            if disable:
-                changed |= self._remove(sources, hooks, status)
-            else:
-                changed |= self._register(hooks, status)
+            changed |= update(sources, hooks, status)
         if changed:
             return {str(self.target): json.dumps(raw, indent=2) + "\n"}
         return {}
@@ -100,30 +102,23 @@ class HookRegistration:
             sources, self.scripts, seconds * slots + 30, event, self.target
         )
 
-    def _register(self, hooks: dict, status: HookStatus) -> bool:
-        if status.registered and not status.repairable:
-            return False
+    def _register(
+        self, sources: dict[Path, dict], hooks: dict, status: HookStatus
+    ) -> bool:
         event = status.event
-        group = hook_group(event, status.expected_command, status.expected_timeout)
-        if not status.registered:
-            hooks.setdefault(event, []).append(group)
+        if status.repairable:
+            _, _, handler = next(harness_handlers(hooks, event))
+            handler["timeout"] = status.expected_timeout
             return True
-        if self.global_scope:
-            self._raise_timeout(hooks, status)
-        else:
-            group = self._local_group(hooks, status)
-            group["hooks"][0]["timeout"] = status.expected_timeout
+        if status.registered:
+            return False
+        groups = hooks.setdefault(event, [])
+        if handler_disabled(sources, self.target, event, f"{len(groups)}:0"):
+            raise ValueError(f"New {event} hook would be disabled. Review Codex /hooks")
+        groups.append(
+            hook_group(event, status.expected_command, status.expected_timeout)
+        )
         return True
-
-    def _raise_timeout(self, hooks: dict, status: HookStatus) -> None:
-        for group in hooks[status.event]:
-            handlers = group["hooks"]
-            if len(handlers) == 1 and registered_command(
-                handlers[0], status.expected_command
-            ):
-                handlers[0]["timeout"] = status.expected_timeout
-                return
-        raise ValueError(f"Review custom {status.event} timeout in Codex /hooks")
 
     def _remove(
         self, sources: dict[Path, dict], hooks: dict, status: HookStatus

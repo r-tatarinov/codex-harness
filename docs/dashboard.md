@@ -29,6 +29,8 @@ Use the top-right menu to switch between **Global**, recent directories and trus
 
 Inspect **Analyzers**, **Profiles**, **Rules** and **Hooks**. Use **Diagnostics** for doctor or a current file check. **Use global settings** previews removal of project overrides. Closing the dashboard leaves the hooks active.
 
+When hook updates are available, choose **Review changes** to preview missing registrations and timeout increases. If the dashboard reports a conflict, open **Hooks** to check the affected command and its configuration file. [Setup rules](cli.md#initialize) explain which registrations need manual review.
+
 ## Reconnect
 
 Use **Settings** or the browser's installation menu to install the PWA where supported. The cached shell can reopen offline. Start `codex-harness ui` on the same origin (default `http://127.0.0.1:8765`) to edit settings or run checks. Use `--no-browser` for a private one-use link or `--port` to choose another port. Keep the link private. The documentation site cannot access your project.

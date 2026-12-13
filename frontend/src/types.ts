@@ -39,7 +39,6 @@ export interface Draft {
   global_scope: boolean;
   settings: Settings;
   python: PythonConfig;
-  instructions: "keep" | "install" | "remove";
   install_deps: boolean;
   package_manager: Manager | null;
   disable: boolean;

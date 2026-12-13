@@ -22,9 +22,7 @@ def run_init(arguments: argparse.Namespace) -> int:
     options = InstallationOptions(
         install_deps=arguments.install_deps,
         package_manager=arguments.package_manager,
-        instructions=arguments.instructions or "keep",
         global_scope=arguments.global_scope,
-        repair=False,
     )
     if arguments.non_interactive or arguments.dry_run:
         return run_non_interactive_init(setup, setup.plan(settings, options), arguments)

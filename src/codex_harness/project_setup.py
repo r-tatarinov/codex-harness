@@ -14,7 +14,6 @@ from .checks.analyzers.frontend.installation import (
 from .checks.analyzers.frontend.process import NodeProcess
 from .checks.analyzers.registry import BUILTIN_ANALYZERS
 from .checks.analyzers.schema import SourceDocument
-from .checks.config.defaults import ENGINEERING_GUIDELINES
 from .checks.config.loader import ConfigurationLoader
 from .checks.config.schema import QualityConfig
 from .checks.locking import FileLock
@@ -30,16 +29,10 @@ from .checks.projects.policy import ProjectPolicy
 from .checks.projects.schema import RECOMMENDED_ANALYZERS, ProjectSettings
 from .checks.storage import AtomicFile
 from .hook_registration import HookRegistration
-from .installation_schema import (
-    InstallationOptions,
-    InstallationPlan,
-    InstructionAction,
-)
+from .installation_schema import InstallationOptions, InstallationPlan
 from .setup_parsing import (
     configuration_diffs,
     differences,
-    instruction_settings,
-    instruction_text,
     override_text,
     project_text,
 )
@@ -66,7 +59,6 @@ class ProjectSetup:
         self._process = process or NodeProcess()
         self._loader = loader or ConfigurationLoader(policy.configuration)
         self._project = policy.project_config
-        self._instructions = self.root / "AGENTS.md"
 
     def settings(
         self, overrides: dict | None = None, *, detected: tuple[str, ...] = ()
@@ -146,11 +138,7 @@ class ProjectSetup:
         for name in ("package.json", *LOCKFILES.values()):
             inputs.pop(name, None)
             current.pop(name, None)
-        if (
-            current != inputs
-            or updated.previous != plan.previous
-            or updated.instruction_warning != plan.instruction_warning
-        ):
+        if current != inputs or updated.previous != plan.previous:
             raise ValueError(
                 "Configuration changed during installation; inspect it again"
             )
@@ -228,21 +216,14 @@ class ProjectSetup:
             package_manager, packages = dependency_plan(
                 settings, options.package_manager, install=options.install_deps
             )
-        sources = self._hooks.sources()
         files.update(
             self._hooks.changes(
                 settings,
-                sources,
+                self._hooks.sources(),
                 disable=options.disable,
-                repair=options.repair,
                 inherit=self._defaults.enabled and not options.disable,
             )
         )
-        warning = None
-        if options.instructions != "keep":
-            warning = self._plan_instructions(
-                options.instructions, sources, previous, files
-            )
         changes = {name: text for name, text in files.items() if previous[name] != text}
         proposed = self._encoded_changes(changes)
         return InstallationPlan(
@@ -258,7 +239,6 @@ class ProjectSetup:
             ),
             packages=packages,
             package_manager=package_manager,
-            instruction_warning=warning,
         )
 
     def _global_plan(
@@ -274,9 +254,7 @@ class ProjectSetup:
             quality: text,
             config: project_text(settings, previous[config], global_scope=True),
         }
-        files.update(
-            hooks.changes(settings, hooks.sources(), disable=False, repair=True)
-        )
+        files.update(hooks.changes(settings, hooks.sources(), disable=False))
         changes = {name: text for name, text in files.items() if previous[name] != text}
         return InstallationPlan(
             settings=settings,
@@ -287,37 +265,7 @@ class ProjectSetup:
             digest=self._defaults.identity(self._encoded_changes(changes)),
             packages=(),
             package_manager=None,
-            instruction_warning=None,
         )
-
-    def _plan_instructions(
-        self,
-        action: InstructionAction,
-        sources: dict[Path, dict],
-        previous: dict[str, str | None],
-        files: dict[str, str],
-    ) -> str | None:
-        if self.root in {self._hooks.home, (Path.home() / ".codex").resolve()}:
-            raise ValueError("Harness never edits global Codex instructions")
-        if action == "install" and (self.root / "AGENTS.override.md").exists():
-            return "instructions_override"
-        name = str(self._instructions)
-        previous[name] = self._read(self._instructions)
-        old = previous[name] or ""
-        if action == "remove":
-            if old:
-                files[name] = instruction_text(old, "")
-            return None
-        limit, fallbacks = instruction_settings(sources)
-        if not old.removeprefix("\ufeff").strip() and any(
-            (self.root / fallback).is_file() for fallback in fallbacks
-        ):
-            return "instructions_fallback"
-        text = instruction_text(old, ENGINEERING_GUIDELINES.read_text("utf-8"))
-        if len(text.encode("utf-8")) > limit:
-            return "instructions_limit"
-        files[name] = text
-        return None
 
     def _configuration(
         self,
@@ -352,13 +300,6 @@ class ProjectSetup:
         text = override_text(settings, inherited, python, previous)
         return {str(self._project): text} if text is not None else {}
 
-    def _encoded_changes(self, changes: dict[str, str]) -> dict[Path, bytes]:
-        encoded = {}
-        for name, text in changes.items():
-            file = self._file(Path(name))
-            encoded[file.path] = file.encoded(text)
-        return encoded
-
     def _write(self, plan: InstallationPlan, progress: Callable[[str], None]) -> None:
         if not plan.options.disable:
             progress("configuration")
@@ -366,14 +307,12 @@ class ProjectSetup:
             path = Path(name)
             if path in (self._hooks.target, self.global_hooks.target):
                 progress("hooks")
-            if path == self._instructions:
-                progress("instructions")
             self._write_file(path, text, plan.previous[name])
 
     def _write_file(self, path: Path, text: str, previous: str | None) -> None:
         if self._read(path) != previous:
             raise ValueError(f"File changed after preview: {path}")
-        file = self._file(path)
+        file = AtomicFile(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         if previous is not None:
             legacy = (
@@ -393,10 +332,7 @@ class ProjectSetup:
             return None
         if not path.is_file():
             raise ValueError(f"Expected a regular file: {path}")
-        return self._file(path).read_text()
-
-    def _file(self, path: Path) -> AtomicFile:
-        return AtomicFile(path, verbatim=path == self._instructions)
+        return AtomicFile(path).read_text()
 
     def _approve(
         self, plan: InstallationPlan, progress: Callable[[str], None]
@@ -406,7 +342,7 @@ class ProjectSetup:
         progress("verification")
         hooks = self.global_hooks if plan.options.global_scope else self._hooks
         for hook in hooks.inspect(plan.settings):
-            if not hook.registered or hook.conflicts:
+            if not hook.registered or hook.conflicts or hook.repairable:
                 raise ValueError(
                     f"{hook.event} changed after preview; inspect it again"
                 )
@@ -416,3 +352,7 @@ class ProjectSetup:
         else:
             self._policy.approve(plan.digest)
         return plan.digest
+
+    @staticmethod
+    def _encoded_changes(changes: dict[str, str]) -> dict[Path, bytes]:
+        return {Path(name): AtomicFile.encoded(text) for name, text in changes.items()}

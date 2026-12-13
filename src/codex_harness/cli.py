@@ -3,10 +3,8 @@ import importlib
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import get_args
 
 from .errors import OPERATION_ERRORS
-from .installation_schema import InstructionAction
 
 
 def configure_init(parser: argparse.ArgumentParser) -> None:
@@ -24,11 +22,7 @@ def configure_init(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--package-manager", choices=["npm", "pnpm", "yarn"])
     parser.add_argument("--install-deps", action="store_true")
-    parser.add_argument(
-        "--instructions",
-        choices=get_args(InstructionAction),
-        help="Keep (default), install/update or remove the Harness block in project AGENTS.md",
-    )
+    parser.add_argument("--instructions", choices=["keep"], help=argparse.SUPPRESS)
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
@@ -82,12 +76,11 @@ def validate_init(
     if arguments.global_scope and (
         arguments.languages
         or arguments.prepare_nuxt is not None
-        or arguments.instructions
         or arguments.install_deps
         or arguments.package_manager
     ):
         parser.error(
-            "--global detects languages automatically. Configure instructions, dependencies and Nuxt preparation per project."
+            "--global detects languages automatically. Configure dependencies and Nuxt preparation per project."
         )
     if not arguments.pwa:
         return
@@ -96,7 +89,6 @@ def validate_init(
         "yes",
         "dry_run",
         "install_deps",
-        "instructions",
         "package_manager",
         "analyzers",
         "languages",

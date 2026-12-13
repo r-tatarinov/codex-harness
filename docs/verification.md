@@ -45,7 +45,7 @@ Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict con
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.3.1-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.3.2-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
 python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
@@ -71,7 +71,7 @@ npm run typecheck
 npm run generate
 ```
 
-Serve the contents of `.output/public` at `/codex-harness/` on a static server. Dereference symlinks when copying the output. Edit guides in `docs/` and `docs/ru/` and landing pages in `website/content/`.
+Serve `.output/public` at the site root (`/`), as on `codex-harness.net`. Nuxt prepares the logo, local fonts and license notices during the build. Edit guides in `docs/` and `docs/ru/` and landing pages in `website/content/`.
 
 ### JavaScript checks
 
@@ -189,7 +189,7 @@ The agent reviewed these responsibilities separately from numeric lint threshold
 
 The packaging targets Debian unstable and follows Debian Policy 4.7.4 and the Debian Python Policy. The binary package is architecture-independent; its external analyzers may contain native code. All five commands install in `/usr/bin`, modules and runtime assets in `/usr/lib/python3/dist-packages`, and the existing rule manifests and references under `/usr/share/doc/codex-harness`. A single man page covers the commands through standard manual-page links.
 
-The Debian package targets CLI use. Build it from a clean source checkout without generated Vite output. The 0.3.1 changelog is marked `UNRELEASED`. The Python wheel is the distribution that supplies the graphical interface.
+The Debian package targets CLI use. Build it from a clean source checkout without generated Vite output. The 0.3.2 changelog is marked `UNRELEASED`. The Python wheel is the distribution that supplies the graphical interface.
 
 ### Dependency audit
 
@@ -226,7 +226,7 @@ Autopkgtest installs the local binaries into a separate unstable testbed. Its co
 With dependencies prepared in the isolated environment, verify installation using:
 
 ```sh
-apt install ./python3-flake8-functions_0.1.0-1_all.deb ./codex-harness_0.3.1-1_all.deb
+apt install ./python3-flake8-functions_0.1.0-1_all.deb ./codex-harness_0.3.2-1_all.deb
 codex-harness init --cwd /path/to/test-project --non-interactive --yes
 codex-harness doctor --cwd /path/to/test-project --json
 ```

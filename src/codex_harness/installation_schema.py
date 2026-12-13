@@ -1,16 +1,9 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from .checks.projects.schema import ProjectSettings
 
 EVENTS = ("PreToolUse", "PostToolUse", "UserPromptSubmit", "Stop")
-InstructionAction = Literal["keep", "install", "remove"]
-INSTRUCTION_WARNINGS = {
-    "instructions_override": "AGENTS.override.md takes priority. Project instructions were left unchanged.",
-    "instructions_fallback": "Creating AGENTS.md would hide a configured fallback. Project instructions were left unchanged.",
-    "instructions_limit": "The proposed AGENTS.md exceeds the Codex instruction limit. Project instructions were left unchanged.",
-}
 
 
 @dataclass(frozen=True)
@@ -31,29 +24,20 @@ class HookStatus:
 class InstallationOptions:
     install_deps: bool = False
     package_manager: str | None = None
-    instructions: InstructionAction = "keep"
     python_config: str | None = None
-    repair: bool = True
     disable: bool = False
     global_scope: bool = False
 
     def __post_init__(self) -> None:
         if self.global_scope and (
-            self.disable
-            or self.instructions != "keep"
-            or self.install_deps
-            or self.package_manager
+            self.disable or self.install_deps or self.package_manager
         ):
             raise ValueError(
                 "Global setup cannot change project files or install dependencies"
             )
-        if self.disable and (
-            self.install_deps
-            or self.python_config is not None
-            or self.instructions != "keep"
-        ):
+        if self.disable and (self.install_deps or self.python_config is not None):
             raise ValueError(
-                "Cannot change dependencies, instructions or global settings while disabling"
+                "Cannot change dependencies or global settings while disabling"
             )
 
 
@@ -67,7 +51,6 @@ class InstallationPlan:
     digest: str | None
     packages: tuple[str, ...]
     package_manager: str | None
-    instruction_warning: str | None
 
     @property
     def installs_packages(self) -> bool:
@@ -87,17 +70,7 @@ class InstallationPlan:
             for name, text in (self.previous | self.changes).items()
             if text is not None and Path(name).parent == self.settings.path / ".codex"
         }
-        result: dict[str, object] = {
+        return {
             "changes": files,
             "install_dependencies": self.options.install_deps,
         }
-        if self.options.instructions != "keep":
-            path = str(self.settings.path / "AGENTS.md")
-            result["instructions"] = {
-                "action": self.options.instructions,
-                "path": path,
-                "diff": self.diffs.get(path, ""),
-            }
-        if self.instruction_warning:
-            result["warning"] = INSTRUCTION_WARNINGS[self.instruction_warning]
-        return result

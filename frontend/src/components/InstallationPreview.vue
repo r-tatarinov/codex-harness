@@ -14,9 +14,6 @@ const confirmGlobal = ref(false);
 
 const messages: Record<string, Message> = {
   stack_mismatch: "wMismatchWarning",
-  instructions_override: "wInstructionsOverride",
-  instructions_fallback: "wInstructionsFallback",
-  instructions_limit: "wInstructionsLimit",
   missing_dependencies: "wBlockDependencies",
   no_local_hooks: "wNoLocalHooks",
   missing_node: "wBlockNode",

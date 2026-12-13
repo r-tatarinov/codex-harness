@@ -4,14 +4,41 @@ These instructions apply to the entire repository. Preserve them when extending 
 
 <!-- codex-harness:begin -->
 
-## Engineering guidelines
+## Engineering methodology
 
-Follow the project's own instructions first. Apply these recommendations where compatible.
+Follow this project's instructions first. Respect each language's idioms and guarantees.
 
-- Keep the simplest readable solution that meets the current requirements (KISS). Avoid speculative features, layers and extension points (YAGNI). Share repeated knowledge and decisions (DRY) only when doing so makes the whole implementation easier to follow.
-- Trace data from its source to its consumers. Validate external input at the boundary, normalize it once and rely on established contracts internally. Type annotations alone do not validate external data.
-- Keep checks, conversions, defaults and error handling that protect a real requirement. Remove redundant branches, nesting and pass-through wrappers. Prefer existing language and library features. Do not split logic just to satisfy a metric.
-- Before finishing every task, review your own changes for unnecessary checks, conversions, branches, abstractions and duplication. Simplify them where correctness, behavior, safety and readability are preserved, then verify the result.
+### Before changing code
+
+- Identify required behavior, constraints, architecture and public contracts. Stay within scope.
+- Trace data from every supported entry point to its consumers. Locate validation, normalization, defaults and mutations. Verify what the language and runtime enforce. Type declarations alone do not validate external input.
+- Check existing code, standard libraries and project dependencies for solutions.
+
+### While implementing
+
+- Choose the simplest readable solution (KISS). Add abstractions only for current needs (YAGNI).
+- Share rules that must change together (DRY). Keep independent decisions separate even when code looks similar.
+- Validate external input at the boundary. Normalize values and apply defaults once. Rely on guarantees only while they hold.
+- Use early returns when they clarify control flow and preserve independent checks and cleanup. Never split cohesive logic just to satisfy metrics.
+
+### Examples in pseudocode
+
+- `toString(name)` → `name` when the value is already a string and no formatting or normalization is required.
+- `encodeJson({rules: encodeJson(rules)})` → `encodeJson({rules: rules})` when the transport contract expects structured rules.
+- `config = loadConfig() THEN validateConfig(config)` → `config = loadConfig()` when loading performs the same validation on every path.
+- `defaultIfMissing(timeout, 30)` → `timeout` when the loader already guarantees a value. Preserve zero when valid.
+- `IF active THEN RETURN true ELSE RETURN false` → `RETURN active` only if active is already boolean.
+- `sorted(copy(items))` → `sorted(items)` when sorting returns a new collection and leaves the input unchanged. If callers need the original order, keep the copy before `sortInPlace` or use an equivalent non-mutating sort.
+- `FUNCTION run(x) RETURN execute(x)` → call `execute(x)` directly when the wrapper provides no contract, isolation or meaningful behavior.
+- `handlers["json"].encode(data)` → `encodeJson(data)` when the format is fixed and the registry has no other responsibility.
+
+### Before finishing every task
+
+Review your diff. What requirement justifies each check, conversion, branch, fallback, error handler or layer? Is there a simpler equivalent?
+
+Before removing existing logic, try to find a supported input or execution path where its removal would change required behavior, including side effects. Inspect callers, contracts and mutations. If equivalence cannot be established, preserve the existing behavior.
+
+Remove proven redundancies. Preserve security, compatibility, data integrity, concurrency, error handling and resource lifetimes. Run the project's configured checks and relevant tests.
 
 <!-- codex-harness:end -->
 
@@ -81,7 +108,7 @@ Follow the project's own instructions first. Apply these recommendations where c
 - For runtime changes, verify existing and new debt, occurrence counts, equal/decreasing/increasing metrics, hook failure responses, snapshot redelivery, and retry limits as relevant.
 - For packaging changes, build a wheel from a clean source tree, install it in an isolated environment, and verify imports and console entry points. Do not let stale build artifacts reintroduce removed modules.
 - Report the checks actually run and any failures or limitations. Do not claim a check passed unless its result was observed.
-- Keep the managed block above in sync with the installer resource in `src/codex_harness/defaults/engineering.txt`. Edit the resource first and review the resulting block before finishing.
+- Keep this repository's engineering methodology in sync with `src/codex_harness/defaults/engineering.txt`. Edit the resource first. Send it through UserPromptSubmit only after a project baseline is ready. Harness must never create, edit or remove user or project instruction files.
 
 ## Frontend integration
 

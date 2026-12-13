@@ -1,5 +1,4 @@
 import json
-import re
 import tomllib
 from difflib import unified_diff
 from pathlib import Path
@@ -8,60 +7,6 @@ from .checks.config.serialization import dump_sections, toml_value
 from .checks.projects.parsing import parse_project, project_values
 from .checks.projects.schema import ProjectSettings
 from .hook_parsing import visible_hooks
-
-BEGIN = "<!-- codex-harness:begin -->"
-END = "<!-- codex-harness:end -->"
-MANAGED_BLOCK = re.compile(
-    rf"^{BEGIN}\r?\n.*?^{END}(?P<ending>\r?\n|\Z)", re.MULTILINE | re.DOTALL
-)
-
-
-def instruction_settings(sources: dict[Path, dict]) -> tuple[int, list[str]]:
-    config = {}
-    for path, values in sources.items():
-        if path.name == "config.toml":
-            config.update(values)
-    limit = config.get("project_doc_max_bytes", 32768)
-    if type(limit) is not int or limit < 0:
-        raise ValueError("Invalid project_doc_max_bytes")
-    names = config.get("project_doc_fallback_filenames", [])
-    if not isinstance(names, list) or any(
-        not isinstance(name, str) or not name or Path(name).name != name
-        for name in names
-    ):
-        raise ValueError("Expected filenames in project_doc_fallback_filenames")
-    return limit, names
-
-
-def instruction_text(previous: str, template: str) -> str:
-    bom = "\ufeff" if previous.startswith("\ufeff") else ""
-    text = previous[len(bom) :]
-    newline = "\r\n" if "\r\n" in text else "\n"
-    block = template.rstrip("\n").replace("\n", newline)
-    if "<!-- codex-harness:" not in text:
-        if not block:
-            return previous
-        if text and not text.endswith("\n"):
-            return previous + newline + block
-        return previous + block + newline
-    match = MANAGED_BLOCK.search(text)
-    if not match or text.count("<!-- codex-harness:") != 2:
-        raise ValueError(
-            "Ambiguous Harness markers in AGENTS.md. Review the file before retrying."
-        )
-    before = text[: match.start()]
-    after = text[match.end() :]
-    ending = match["ending"]
-    if block:
-        return bom + before + block + ending + after
-    if not ending:
-        before = before.removesuffix(newline)
-    return bom + before + after
-
-
-def visible_instructions(text: str) -> str:
-    match = MANAGED_BLOCK.search(text.removeprefix("\ufeff"))
-    return match.group().rstrip("\r\n") + "\n" if match else ""
 
 
 def project_text(
@@ -153,11 +98,8 @@ def configuration_diffs(
     diffs = {}
     for name, new in changes.items():
         old = previous[name] or ""
-        filename = Path(name).name
-        if filename == "hooks.json":
+        if Path(name).name == "hooks.json":
             old, new = visible_hooks(old, scripts), visible_hooks(new, scripts)
-        elif filename == "AGENTS.md":
-            old, new = visible_instructions(old), visible_instructions(new)
         diffs[name] = "".join(
             unified_diff(
                 old.splitlines(True),

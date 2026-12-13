@@ -111,21 +111,11 @@ async function refresh(): Promise<void> {
           icon="i-lucide-triangle-alert"
           :title="t('conflicts')"
           :description="hook.conflicts.join(' · ')"
-          :actions="
-            hook.repairable
-              ? [
-                  {
-                    label: t('fixTimeout'),
-                    to: reviewPath,
-                    color: 'neutral',
-                    variant: 'outline',
-                    class: 'text-left whitespace-normal',
-                  },
-                ]
-              : []
-          "
           class="wrap-anywhere"
         />
+        <p v-else-if="hook.repairable" class="text-muted">
+          {{ t("fixTimeout") }}
+        </p>
       </li>
     </ul>
   </div>

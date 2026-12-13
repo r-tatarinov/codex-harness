@@ -24,7 +24,7 @@ The default origin is `http://127.0.0.1:8765`. If a browser cannot open, follow 
 - The workspace menu in the top right lists **Global**, up to 20 recently opened directories and trusted Codex projects, even before setup. Search by name or path. Switching keeps the section open, asks before discarding edits and changes the active workspace for all tabs. Other tabs must reload. Switching neither grants trust nor changes where hooks run.
 - **Installation**, **Analyzers**, **Profiles**, **Rules** and **Settings** edit a single draft for the selected workspace. Review changes and confirm the target before applying them. Custom starts from Strict. In standalone mode, Python rule edits affect the shared quality configuration and need separate confirmation.
 - Only allow execution for projects you trust. Local analyzer configuration, package installation and Nuxt preparation can run third-party code. Dependency installation may change manifests and lockfiles. Review the resulting policy again before approval. An interrupted or failed installation can leave changes on disk. Reload, inspect the files and generate a new preview before retrying.
-- **Hooks** shows the four events, their registration files and conflicts. Setup can increase an insufficient timeout on an exact local Harness registration. Disabling removes only recognized local registrations, retaining configuration, packages and unrelated hooks. Inherited or customized registrations require manual review. Restart Codex, confirm `/hooks` and start a new request after a policy change.
+- **Hooks** shows the four events, their registration files, pending updates and conflicts. Choose **Review changes** on the dashboard to preview a hook update. Disabling removes only recognized local registrations, retaining configuration, packages and unrelated hooks. Restart Codex, confirm `/hooks` and start a new request after a policy change.
 - **Diagnostics** runs doctor with permission. Global diagnostics inspect installation, shared policy, user hooks and storage, and exercise the hooks in isolation. Select a project for dependency checks and manual file checks. File checks take project-relative paths and report current findings without a baseline comparison. Copying a report includes check names and statuses only.
 - **Settings** offers English and Russian, system/light/dark display and browser installation when supported. An installed app can reopen its static shell offline. Restart `codex-harness ui` on the same origin to resume. After the browser session expires, use a new launch link. Reload when an app update is offered after saving your work.
 
@@ -37,7 +37,7 @@ codex-harness init --global --non-interactive --yes
 
 Use `init --global` for the terminal menu or `init --global --pwa` for the graphical wizard. Review and approve the user hooks and defaults once. Automatic checks run in current and future projects marked `trust_level = "trusted"` in the user Codex `config.toml`. A closer untrusted entry takes precedence. Project tools may execute code. Review trust in Codex and restart it after changing hooks.
 
-Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. Frontend packages stay local. Dependency installation, Nuxt preparation, additional policy files and instructions remain project decisions.
+Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. Frontend packages stay local. Dependency installation, Nuxt preparation and additional policy files remain project decisions.
 
 An inherited project needs no local initialization. Select it in the workspace menu or use `init --cwd PATH` for exceptions. Only differences are saved in `.codex/harness.toml` with `inherit_global = true`. Lists replace the corresponding global list. Rule and limit tables override individual keys, for example `C901` under `[python.tools.ruff.limits]`. **Use global settings** on the project dashboard previews a return to inheritance. An existing configuration keeps its schema and inheritance markers.
 
@@ -53,7 +53,9 @@ codex-harness init --cwd /path/to/project --non-interactive --yes \
   --analyzers ruff,flake8,eslint,prettier,vue-tsc --profile strict
 ```
 
-The wizard detects the stack, preselects languages/analyzers, selects the profile and displays the exact configuration/hook changes before applying them. Optional interactive dependencies are unnecessary for non-interactive use. Existing project choices are retained unless explicitly overridden. Re-running init does not duplicate handlers or replace unrelated hooks. Conflicting duplicate Harness handlers, another installation path, insufficient existing timeouts or asynchronous gates require an explicit configuration correction. Changed files receive `.bak` backups.
+The wizard detects the stack, preselects languages and analyzers, selects the profile and previews configuration and hook changes. Non-interactive use requires no interactive dependencies. Existing project choices are retained unless explicitly overridden.
+
+On first setup and subsequent runs, `init` fills in missing events without duplicating registrations. It raises a short timeout only for a single valid, synchronous Harness handler in its own group in the target `hooks.json`. Longer timeouts, other handler fields and unrelated hooks are preserved. Use `init --global` for user hooks. A project setup cannot rewrite inherited hooks. Resolve ambiguous duplicates, disabled or asynchronous handlers, other installation paths and short timeouts in shared groups manually. Changed files receive `.bak` backups.
 
 Interactive setup uses a main menu. Up/Down moves through choices, Space toggles a checkbox, and Enter keeps the selection in the current draft and returns to the menu. Ctrl+C inside a section discards that section's edits; other draft choices remain. Exit from the main menu asks before discarding unapplied edits. Preview offers a return to the menu or explicit application; `--yes` skips the application confirmation. Successful application returns to the menu, and applying the same settings again in that session does not repeat installation or Nuxt preparation.
 
@@ -65,16 +67,9 @@ Nuxt requires generated project types. `--prepare-nuxt` explicitly authorizes th
 
 ### Project instructions
 
-The terminal menu and the PWA's Environment step leave the project's root `AGENTS.md` unchanged by default. Disabling Harness also leaves it in place. Unattended runs edit it only with an explicit `--instructions` choice.
+After preparing or reusing an approved project's request baseline, [UserPromptSubmit](https://learn.chatgpt.com/docs/hooks#userpromptsubmit) sends the packaged KISS, YAGNI and DRY guidance to Codex. It asks the agent to check contracts and side effects before removing code. For example, a copy can be redundant before a non-mutating sort but essential before an in-place sort. These recommendations guide self-review. Analyzers still decide which findings count toward the quality gates.
 
-```sh
-codex-harness init --cwd /path/to/project --instructions install --dry-run
-codex-harness init --cwd /path/to/project --instructions install --non-interactive --yes
-```
-
-`install` creates the file if missing or updates one English block between `<!-- codex-harness:begin -->` and `<!-- codex-harness:end -->`. Use `remove` in both commands to review and remove only that block. The file stays in place. `keep` skips edits, including updates. Project instructions take priority. The preview shows the block diff without copying surrounding instructions. Ambiguous markers require manual review.
-
-Harness leaves an existing `AGENTS.override.md` and global instructions alone. It skips installation with a warning when a root override is present, creating instructions would hide a configured fallback, or the proposed file exceeds the detected `project_doc_max_bytes` limit. [Codex discovers instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) from the project root down to the working directory. Nested instructions and the combined size limit can affect the final result. Start a new Codex session after changing instructions.
+Harness leaves user and project instruction files untouched, including any block installed by a previous version. No `AGENTS.md` file is required. Remove `--instructions install` and `--instructions remove` from older scripts. Both actions are rejected before setup. A skipped or blocked prompt receives no guidance.
 
 ## Project configuration
 

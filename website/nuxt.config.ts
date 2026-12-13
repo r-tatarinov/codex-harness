@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "smol-toml";
 import { defineNuxtConfig } from "nuxt/config";
@@ -76,6 +76,26 @@ export default defineNuxtConfig({
   },
   image: { provider: "none" },
   hooks: {
+    "modules:before"() {
+      const siteAssets = resolve(import.meta.dirname, "public");
+      const noto = "node_modules/@fontsource/noto-sans";
+      const files = {
+        "harness.svg": "../frontend/public/harness.svg",
+        "nuxt-ui-docs-LICENSE.txt": "LICENSE",
+        "fonts/noto-sans-LICENSE.txt": `${noto}/LICENSE`,
+        "fonts/public-sans-LICENSE.txt":
+          "node_modules/@fontsource-variable/public-sans/LICENSE",
+        "fonts/noto-400.woff": `${noto}/files/noto-sans-cyrillic-400-normal.woff`,
+        "fonts/noto-700.woff": `${noto}/files/noto-sans-cyrillic-700-normal.woff`,
+      };
+      mkdirSync(resolve(siteAssets, "fonts"), { recursive: true });
+      for (const [name, source] of Object.entries(files)) {
+        copyFileSync(
+          resolve(import.meta.dirname, source),
+          resolve(siteAssets, name),
+        );
+      }
+    },
     "build:manifest"(manifest) {
       for (const asset of Object.values(manifest)) {
         if (asset.resourceType === "script") asset.prefetch = false;

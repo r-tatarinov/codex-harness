@@ -50,7 +50,7 @@ def hook_status(
         return HookStatus(event, command, minimum, conflicts=tuple(errors))
     if len(found) > 1:
         errors.append(f"Duplicate {event} Harness hooks; resolve them before init")
-    source, handler = found[0]
+    source, group, handler = found[0]
     local = source == target
     actual = registered_command(handler, command)
     if actual is None:
@@ -60,11 +60,11 @@ def hook_status(
     timeout = handler.get("timeout", 600)
     if type(timeout) not in (int, float):
         timeout = None
-    repairable = False
-    if timeout is not None and timeout < minimum:
-        repairable = local and not errors
+    too_short = timeout is not None and timeout < minimum
+    repairable = too_short and local and not errors and len(group["hooks"]) == 1
+    if too_short and not repairable:
         errors.append(
-            f"Existing {event} timeout must be at least {minimum} seconds; update it before init"
+            f"Existing {event} timeout in {source} must be at least {minimum} seconds"
         )
     return HookStatus(
         event,
@@ -76,7 +76,7 @@ def hook_status(
         local=local,
         conflicts=tuple(errors),
         repairable=repairable,
-        sources=tuple(dict.fromkeys(str(path) for path, _ in found)),
+        sources=tuple(dict.fromkeys(str(path) for path, _, _ in found)),
     )
 
 

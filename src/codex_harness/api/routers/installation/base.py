@@ -37,7 +37,6 @@ class InstallationBaseRouter(Controller):
             python_config=python_text,
             install_deps=draft.install_deps,
             package_manager=draft.package_manager,
-            instructions=draft.instructions,
             disable=draft.disable,
         )
         plan = project.setup.plan(settings, options)
@@ -116,14 +115,13 @@ class InstallationBaseRouter(Controller):
     def _warnings(self, plan: InstallationPlan) -> list[str]:
         if plan.options.disable or plan.options.global_scope:
             return []
-        warnings = [plan.instruction_warning] if plan.instruction_warning else []
         languages = set(plan.settings.languages)
         if any(
             languages.isdisjoint(LANGUAGES.get(name, ("python",)))
             for name in plan.settings.analyzers
         ):
-            warnings.append("stack_mismatch")
-        return warnings
+            return ["stack_mismatch"]
+        return []
 
     def _blockers(self, plan: InstallationPlan, tools: ToolEnvironment) -> list[str]:
         if plan.options.global_scope:

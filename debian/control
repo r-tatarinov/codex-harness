@@ -10,7 +10,7 @@ Build-Depends:
  python3-setuptools (>= 77),
 Standards-Version: 4.7.4
 Rules-Requires-Root: no
-Homepage: https://github.com/r-tatarinov/codex-harness
+Homepage: https://codex-harness.net/
 
 Package: codex-harness
 Architecture: all

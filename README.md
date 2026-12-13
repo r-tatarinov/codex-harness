@@ -66,7 +66,7 @@ Mixed projects use the same regression policy. Harness does not implement its ow
 
 ## Local dashboard and PWA
 
-Run `codex-harness ui` to open the **local configuration dashboard**. In [0.3.1](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.1), the workspace menu lets you switch between global defaults and individual projects while keeping the same section open. Review active analyzers, inspect hook registrations or adjust a rule for one project. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
+Run `codex-harness ui` to open the **local configuration dashboard**. The workspace menu lets you switch between global defaults and individual projects while keeping the same section open. Review active analyzers, inspect hook registrations or adjust a rule for one project. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
 
 <p align="center">
   <picture>
@@ -122,9 +122,7 @@ The `[init]` extra adds Questionary and Rich. The wizard preselects **Strict** f
 
 ### Preview and non-interactive setup
 
-Both installers leave project instructions unchanged by default. Choose **Project instructions** in the terminal or **Environment** in the PWA to add or update a short English block about simplicity, data contracts and self-review. Your instructions take priority. Harness preserves text outside its markers and never edits global instructions.
-
-For automation, add `--instructions install` to both commands below to opt in. Use `--instructions remove` to preview and remove only that block. See [instruction discovery and safeguards](https://codex-harness.net/cli/#project-instructions).
+Once `UserPromptSubmit` has prepared the project baseline, it gives Codex [KISS, YAGNI and DRY guidance](https://codex-harness.net/cli/#project-instructions). The agent is asked to trace data contracts and look for counterexamples before simplifying code. Harness never creates, edits or removes your `AGENTS.md` or `AGENTS.override.md`. Project instructions take priority.
 
 Preview the settings without writing files.
 
@@ -176,7 +174,7 @@ This authorizes preparation during full project checks and, if types are missing
 
 | Event | Scope and behavior |
 | --- | --- |
-| `UserPromptSubmit` | Capture the immutable request baseline using full project checks. |
+| `UserPromptSubmit` | Capture the immutable request baseline using full project checks and pass KISS guidance to Codex. |
 | `PreToolUse` | Capture the baseline for files in an `apply_patch` operation and enforce the file retry limit. |
 | `PostToolUse` | Check changed files and compare them with that operation's baseline. |
 | `Stop` | Compare full project results with the request baseline, including effects in unchanged consumers. |
@@ -245,7 +243,11 @@ python -m pip install --upgrade "codex-harness[init,pwa]"
 codex-harness doctor --cwd /path/to/project
 ```
 
-Without global or project setup, existing Python projects keep their two-hook `apply_patch` flow. Use `init --global` or `init` to enable the project baseline, final gate and frontend analyzers. If existing handlers point to another environment or legacy Python scripts, correct them as reported. Restart Codex and review `/hooks` afterward.
+Upgrading the package leaves Codex settings untouched. Run `codex-harness init --global` for user hooks or `codex-harness init --cwd /path/to/project` for standalone project hooks. Add `--dry-run` to preview or `--pwa` to review in the dashboard.
+
+In [0.3.2](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.2), choose **Review changes** on the dashboard to see which hooks setup can update. On confirmation, setup adds missing hooks and raises short timeouts for matching Harness handlers in their own groups. Longer timeouts and unrelated hooks are preserved.
+
+Existing two-hook Python setups keep their `apply_patch` flow until you enable all four events through setup. Review commands pointing to other environments or legacy scripts manually. Restart Codex and confirm the registrations in `/hooks` after changes.
 
 Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
 
@@ -259,7 +261,7 @@ cd codex-harness
 python -m pip install ".[init]"
 ```
 
-To build the dashboard, run `npm ci` and `npm run build` in `frontend/` **before** installing `.[pwa]` or building distributions. Verify each part with the linked commands.
+To build the dashboard, run `npm ci` and `npm run build` in `frontend/` **before** installing `.[pwa]` or building distributions. The checkout also includes the documentation site in `website/`. It builds separately and is excluded from Python distributions.
 
 - [Python checks](https://codex-harness.net/verification/#python-checks) cover Ruff, Black and MyPy.
 - [JavaScript checks](https://codex-harness.net/verification/#javascript-checks) cover the shipped analyzer runners.

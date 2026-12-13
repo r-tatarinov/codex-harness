@@ -1,4 +1,4 @@
-.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.3.1"
+.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.3.2"
 .SH NAME
 codex-harness, codex-harness-check, codex-harness-ruff, codex-harness-pre-tool, codex-harness-post-tool \- code quality regression gates
 .SH SYNOPSIS
@@ -35,10 +35,12 @@ Node.js is never installed or updated by Harness.
 Use --global to set up user hooks and defaults for trusted Codex projects.
 Harness detects the stack in each project. Use init --cwd DIRECTORY to
 preview and apply local overrides. Global setup never installs dependencies.
+On confirmation, init adds missing hooks and raises short timeouts for
+matching standalone Harness handlers in the target hooks.json.
+Longer timeouts and unrelated hooks are preserved.
 .PP
-Use --instructions install to add or update the Harness recommendations in
-the project's AGENTS.md. Use --instructions remove to remove only that block.
-The default is keep. Review either action with --dry-run before applying.
+UserPromptSubmit provides KISS guidance after preparing a project baseline.
+Harness leaves user and project instruction files untouched.
 .PP
 The Debian package provides the CLI. The optional graphical installer
 (init --pwa) and dashboard (ui) require the upstream wheel with the pwa extra.

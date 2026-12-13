@@ -5,6 +5,9 @@
 .nitro
 .cache
 dist
+/public/fonts/
+/public/harness.svg
+/public/nuxt-ui-docs-LICENSE.txt
 
 # Node dependencies
 node_modules

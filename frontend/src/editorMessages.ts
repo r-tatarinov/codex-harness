@@ -18,35 +18,6 @@ export const editorMessages = {
   wInterpreter: ["Python interpreter", "Интерпретатор Python"],
   wManagers: ["Package managers", "Пакетные менеджеры"],
   wConfiguration: ["Configuration", "Конфигурация"],
-  wInstructions: [
-    "Project instructions · AGENTS.md",
-    "Инструкции проекта · AGENTS.md",
-  ],
-  wInstructionsKeep: ["Leave unchanged", "Оставить без изменений"],
-  wInstructionsInstall: [
-    "Add or update Harness recommendations",
-    "Добавить или обновить рекомендации Harness",
-  ],
-  wInstructionsHint: [
-    "Adds a separate block on simplicity and self-review. Your own instructions take priority.",
-    "Отдельный блок о простоте кода и самопроверке. Ваши инструкции сохраняют приоритет.",
-  ],
-  wInstructionsRemove: [
-    "Remove only the Harness block",
-    "Удалить только блок Harness",
-  ],
-  wInstructionsOverride: [
-    "AGENTS.override.md takes priority. Project instructions will stay unchanged.",
-    "Приоритет у AGENTS.override.md. Инструкции проекта останутся без изменений.",
-  ],
-  wInstructionsFallback: [
-    "AGENTS.md would hide a configured fallback file. Project instructions will stay unchanged.",
-    "AGENTS.md перекрыл бы настроенный резервный файл. Инструкции проекта останутся без изменений.",
-  ],
-  wInstructionsLimit: [
-    "The proposed AGENTS.md exceeds the Codex instruction limit. The file will stay unchanged.",
-    "Новый размер AGENTS.md превышает лимит Codex. Файл останется без изменений.",
-  ],
   wNew: ["New project", "Новый проект"],
   wConfigured: ["Configured", "Настроено"],
   wNodeOptional: [

@@ -11,7 +11,7 @@ icon: i-lucide-workflow
 
 | Codex event | What Harness does |
 | --- | --- |
-| `UserPromptSubmit` | Runs the selected project checks and freezes the request baseline. |
+| `UserPromptSubmit` | Runs the selected project checks, freezes the request baseline and gives Codex [KISS guidance](cli.md#project-instructions). |
 | `PreToolUse` | Captures files about to change through `apply_patch` and checks the retry budget. |
 | `PostToolUse` | Compares changed files against their state immediately before this patch. |
 | `Stop` | Compares the project against the original request baseline, including unchanged consumers. |

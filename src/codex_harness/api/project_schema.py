@@ -10,8 +10,6 @@ from pydantic import (
     TypeAdapter,
 )
 
-from ..installation_schema import InstructionAction
-
 ExplicitConsent = Annotated[
     Literal[True], BeforeValidator(TypeAdapter(StrictBool).validate_python)
 ]
@@ -66,7 +64,6 @@ class Draft(BaseModel):
     settings: ProjectOptions
     python: PythonConfig
     install_deps: bool = False
-    instructions: InstructionAction = "keep"
     package_manager: PackageManager | None = None
     disable: bool = False
 

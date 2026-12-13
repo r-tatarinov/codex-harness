@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
-import type { TableColumn } from "@nuxt/ui";
+import type { AlertProps, TableColumn } from "@nuxt/ui";
 import { dirty, editDraft, reload, reviewPath, run, state } from "../app";
 import { t } from "../i18n";
 import { stackNames } from "../selection";
@@ -31,10 +31,27 @@ const missing = computed(() =>
 const registered = computed(() =>
   state.hooks.filter((hook) => hook.registered),
 );
-const conflicts = computed(() =>
-  state.hooks.some((hook) => hook.conflicts.length),
-);
-const noHooks = computed(() => !registered.value.length && !conflicts.value);
+const hookNotice = computed<AlertProps | null>(() => {
+  if (state.hooks.some((hook) => hook.conflicts.length)) {
+    return {
+      color: "warning",
+      icon: "i-lucide-shield-alert",
+      title: t("hookProblem"),
+      description: t("hookProblemHint"),
+      actions: [{ label: t("hookRepair"), to: "/hooks" }],
+    };
+  }
+  if (!state.project.configured && !registered.value.length) return null;
+  if (state.hooks.every((hook) => hook.registered && !hook.repairable))
+    return null;
+  return {
+    color: "neutral",
+    icon: "i-lucide-git-compare",
+    title: t("hookUpdates"),
+    description: t("hookUpdatesHint"),
+    actions: [{ label: t("review"), to: reviewPath }],
+  };
+});
 const checks = computed(
   () => state.diagnostics?.checks ?? state.project.checks,
 );
@@ -140,25 +157,7 @@ async function inherit(): Promise<void> {
         },
       ]"
     />
-    <UAlert
-      v-if="
-        state.project.configured &&
-        (conflicts || registered.length !== state.hooks.length)
-      "
-      color="warning"
-      variant="subtle"
-      icon="i-lucide-shield-alert"
-      :title="noHooks ? t('noHooks') : t('hookProblem')"
-      :description="noHooks ? t('noHooksHint') : t('trustHint')"
-      :actions="[
-        {
-          label: t('hookRepair'),
-          to: '/hooks',
-          color: 'neutral',
-          variant: 'outline',
-        },
-      ]"
-    />
+    <UAlert v-if="hookNotice" v-bind="hookNotice" variant="subtle" />
     <dl
       class="grid gap-4 rounded-lg bg-elevated/50 p-4 text-sm min-[360px]:grid-cols-2 xl:grid-cols-4"
     >

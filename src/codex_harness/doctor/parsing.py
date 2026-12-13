@@ -131,7 +131,7 @@ def parse_hook_source(path: Path, text: str) -> dict:
 
 def existing_handlers(
     sources: dict[Path, dict], event: str
-) -> tuple[list[tuple[Path, dict]], list[str]]:
+) -> tuple[list[tuple[Path, dict, dict]], list[str]]:
     result = []
     errors = []
     for path, raw in sources.items():
@@ -139,14 +139,20 @@ def existing_handlers(
             errors.append(f"Hooks disabled in {path}")
         for position, group, handler in harness_handlers(raw["hooks"], event):
             errors.extend(handler_errors(group, handler, event))
-            key = f"{path}:{event_key(event)}:{position}"
-            if any(
-                source["hooks"].get("state", {}).get(key, {}).get("enabled") is False
-                for source in sources.values()
-            ):
+            if handler_disabled(sources, path, event, position):
                 errors.append("Harness handler is disabled")
-            result.append((path, handler))
+            result.append((path, group, handler))
     return result, errors
+
+
+def handler_disabled(
+    sources: dict[Path, dict], path: Path, event: str, position: str
+) -> bool:
+    key = f"{path}:{event_key(event)}:{position}"
+    return any(
+        source["hooks"].get("state", {}).get(key, {}).get("enabled") is False
+        for source in sources.values()
+    )
 
 
 def harness_handlers(hooks: dict, event: str) -> Iterator[tuple[str, dict, dict]]:

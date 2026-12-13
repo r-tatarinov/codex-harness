@@ -41,7 +41,6 @@ class SetupMenu:
     def applied(self) -> None:
         self._saved = self._settings
         self._last_applied = self._settings
-        self._options = replace(self._options, instructions="keep")
         self._console.print("Changes applied and policy approved.")
 
     def failed(self, reason: str) -> None:
@@ -72,12 +71,6 @@ class SetupMenu:
             choices.insert(
                 0, choice(f"Languages and frameworks: {languages}", self._languages)
             )
-            choices.append(
-                choice(
-                    f"Project instructions (AGENTS.md): {self._options.instructions}",
-                    self._choose_instructions,
-                )
-            )
         return self._questionary.select(
             "Global setup" if shared else "Project setup",
             choices=[
@@ -89,7 +82,7 @@ class SetupMenu:
         ).ask()
 
     def _can_exit(self) -> bool:
-        if self._settings == self._saved and self._options.instructions == "keep":
+        if self._settings == self._saved:
             return True
         return self._questionary.confirm(
             "Discard unapplied changes and exit?", default=False
@@ -162,21 +155,6 @@ class SetupMenu:
         if value is not None:
             self._update(replace(self._settings, profile=value))
 
-    def _choose_instructions(self) -> None:
-        choice = self._questionary.Choice
-        action = self._questionary.select(
-            "Project AGENTS.md (your own instructions take priority)",
-            choices=[
-                choice("Keep unchanged", "keep"),
-                choice("Install or update Harness recommendations", "install"),
-                choice("Remove only the Harness block", "remove"),
-            ],
-            default=self._options.instructions,
-            use_jk_keys=False,
-        ).ask()
-        if action is not None:
-            self._options = replace(self._options, instructions=action)
-
     def _checkbox(
         self, title: str, choices: dict[str, str], selected: tuple[str, ...]
     ) -> tuple[str, ...] | None:
@@ -202,10 +180,7 @@ class SetupMenu:
         return True
 
     def _preview(self) -> InstallationPlan | None:
-        if (
-            self._settings == self._last_applied
-            and self._options.instructions == "keep"
-        ):
+        if self._settings == self._last_applied:
             self._console.print(
                 "These settings were already applied; nothing to repeat."
             )
