@@ -35,7 +35,6 @@ await yieldToBrowser();
           :key="code"
           :to="switchLocalePath(code)"
           :locale="false"
-          :lang="code"
           :aria-label="code.toUpperCase() + ' · ' + name"
           :aria-current="code === locale ? 'true' : undefined"
           :active="code === locale"
@@ -46,7 +45,7 @@ await yieldToBrowser();
           size="sm"
           class="px-1.5"
         >
-          {{ code.toUpperCase() }}
+          <span :lang="code">{{ code.toUpperCase() }}</span>
         </UButton>
       </nav>
       <LazyUColorModeButton hydrate-on-visible />
