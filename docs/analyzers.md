@@ -1,6 +1,13 @@
+---
+title: "Analyzers and reproducible profiles"
+description: "Choose Ruff, ESLint, TypeScript and Vue checks, compare frontend profiles and inspect the exact numeric limits."
+position: 4
+icon: i-lucide-file-search
+---
+
 # Analyzers and reproducible profiles
 
-The complete effective ESLint configurations, including inherited rules, disabled conflicts and all resolved options, are committed in [Strict](quality/strict-rules.json), [Recommended](quality/recommended-rules.json), and [file/project split](quality/split-rules.json). These machine-readable manifests are the acceptance reference, not just a list of extra rules. The packaged configuration is `checks/analyzers/frontend/assets/config.mjs`.
+The complete effective ESLint configurations, including inherited rules, disabled conflicts and all resolved options, are committed in [Strict](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/strict-rules.json), [Recommended](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/recommended-rules.json), and [file/project split](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/split-rules.json). These machine-readable manifests are the acceptance reference, not just a list of extra rules. The packaged configuration is `checks/analyzers/frontend/assets/config.mjs`.
 
 Strict is the default frontend profile. It combines @eslint/js recommended, typescript-eslint strictTypeChecked and stylisticTypeChecked, Vue flat/recommended, the agreed Clean Code and SonarJS rules. Enabled rules are promoted to error. eslint-config-prettier removes formatting conflicts before mandatory rules are applied. Dynamic import is not prohibited. Custom starts from Strict and permits explicit approved overrides. Recommended uses upstream recommended type-checked presets and Vue recommended with formatting conflicts removed. These profiles do not replace global Python analyzer settings.
 

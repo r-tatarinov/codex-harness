@@ -1,10 +1,17 @@
+---
+title: "Verification and benchmarks"
+description: "Reproduce package checks, review historical hook measurements and distinguish Debian packaging from archive acceptance."
+position: 9
+icon: i-lucide-clipboard-check
+---
+
 # Verification
 
 Use isolated homes and temporary projects. Never point a verification run at a trusted Codex installation or a real project. Keep the operating system, Python, analyzer and Node versions with your results.
 
 ## Development commands
 
-Run these commands from the repository root after installing the checkout. The Python core and JavaScript analyzer runners need separate checks. Follow [AGENTS.md](../AGENTS.md) for additional verification relevant to your changes.
+Run these commands from the repository root after installing the checkout. The Python core and JavaScript analyzer runners need separate checks. Follow [AGENTS.md](https://github.com/r-tatarinov/codex-harness/blob/master/AGENTS.md) for additional verification relevant to your changes.
 
 ### Python checks
 
@@ -50,6 +57,21 @@ codex-harness init --pwa --no-browser --cwd /path/to/temporary/project
 Use the private link in the terminal. Check the preview without applying, change a file externally and confirm that the old plan is rejected. Review again, apply and reload. Check the four hook events, policy digest and doctor results. Stop the process, reload the offline shell and restart `codex-harness ui` on the same port. Verify that only static resources appear in Cache Storage. A Python-only run should also work with Node absent from `PATH`.
 
 Before global setup, check that trusted directories from the temporary Codex configuration appear beside recent projects. Switch between **Global** and two projects with the same name. The current section should stay open, hook sources should match the workspace and switching should leave project files untouched. Check that cancelling a switch preserves edits and that a second tab cannot apply a stale preview.
+
+### Documentation website
+
+The site adapts [Nuxt UI Docs](https://github.com/nuxt-ui-templates/docs) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/website/LICENSE). Use Node.js 24.15 or later in the 24.x line. Start at the repository root. No Python installation is required.
+
+```sh
+cd website
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm run generate
+```
+
+Serve the contents of `.output/public` at `/codex-harness/` on a static server. Dereference symlinks when copying the output. Edit guides in `docs/` and `docs/ru/` and landing pages in `website/content/`.
 
 ### JavaScript checks
 
@@ -121,7 +143,7 @@ No tests directory, test dependencies or permanent ad-hoc audit scripts were add
 
 ## Hook performance
 
-The recorded measurements from the initialization simplification are in [hook-benchmark.json](quality/hook-benchmark.json); they precede the follow-up project-stage and snapshot-validation fixes. Each run launches the installed hook executable with real event JSON and an isolated user state directory; it includes interpreter startup, policy verification, analyzer execution, persistence and response serialization. Each fixture has three sequential request/Pre/Post/Stop cycles. One source file changes between Pre and Post. No analyzer daemon or additional cache is used; ordinary OS filesystem caching is not controlled.
+The recorded measurements from the initialization simplification are in [hook-benchmark.json](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/hook-benchmark.json); they precede the follow-up project-stage and snapshot-validation fixes. Each run launches the installed hook executable with real event JSON and an isolated user state directory; it includes interpreter startup, policy verification, analyzer execution, persistence and response serialization. Each fixture has three sequential request/Pre/Post/Stop cycles. One source file changes between Pre and Post. No analyzer daemon or additional cache is used; ordinary OS filesystem caching is not controlled.
 
 The small fixture contains 20 TypeScript and 10 Vue files; the medium fixture contains 200 TypeScript and 100 Vue files. The Nuxt fixture is a minimal prepared application with one component and generated references; its project passes include explicitly authorized `nuxt prepare`. The fixtures share an already-installed local package tree. Timings are local observations, not performance guarantees or a comparison of equally sized Nuxt/Vue projects.
 

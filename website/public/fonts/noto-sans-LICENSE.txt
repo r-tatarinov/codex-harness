@@ -1,0 +1,1 @@
+../../node_modules/@fontsource/noto-sans/LICENSE

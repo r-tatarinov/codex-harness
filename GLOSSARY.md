@@ -1,3 +1,10 @@
+---
+title: "Glossary"
+description: "Definitions of operation and request baselines, approved policies, regressions and infrastructure failures."
+position: 10
+icon: i-lucide-book-open
+---
+
 # Glossary
 
 **Operation baseline**: The state immediately before one guarded edit.

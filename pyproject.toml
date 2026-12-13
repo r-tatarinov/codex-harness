@@ -5,11 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "codex-harness"
 version = "0.3.1"
-description = "Deterministic code-quality hooks for Codex"
+description = "Deterministic code quality hooks for OpenAI Codex CLI that prevent new violations and complexity regressions."
+authors = [{ name = "Roman Tatarinov" }]
+keywords = [
+    "codex", "codex-harness", "openai-codex", "codex-cli", "codex-hooks",
+    "harness-engineering", "ai-agents", "ai-generated-code", "code-quality",
+    "code-quality-gates", "static-analysis", "linting", "clean-code",
+    "technical-debt", "regression-detection", "python", "javascript",
+    "typescript", "vue", "nuxt", "ruff", "eslint",
+]
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -26,6 +38,7 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://github.com/r-tatarinov/codex-harness"
 Repository = "https://github.com/r-tatarinov/codex-harness"
 Documentation = "https://github.com/r-tatarinov/codex-harness/blob/master/README.md"
 Issues = "https://github.com/r-tatarinov/codex-harness/issues"

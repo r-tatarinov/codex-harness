@@ -1,3 +1,10 @@
+---
+title: "CLI and installation"
+description: "Run the interactive installer, configure local and global hooks, approve policy changes and diagnose a project."
+position: 5
+icon: i-lucide-terminal
+---
+
 # CLI and installation
 
 Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactive use, `codex-harness[init]` for the terminal menu, or `codex-harness[init,pwa]` for both installers. The release wheel includes the dashboard assets. Building the interface from a checkout requires [one extra build step](verification.md#dashboard-and-distribution).
@@ -95,7 +102,7 @@ Global `~/.codex/harness/config/quality.toml` defines Python rules and options. 
 
 ### Python configuration
 
-The [packaged defaults](../src/codex_harness/defaults/quality.toml) list the Python tools, rules and limits. Missing values are merged from those defaults; the repository's `config/quality.toml` is not loaded automatically. Each `[tools.NAME]` section supports `enabled`, `use_project_config` and `timeout_seconds`, with tool-specific `rules`, `limits` and `options`. Unknown settings are rejected. Harness passes configured options to the native tool; `use_project_config = false` isolates that tool from its native project configuration. Mandatory metric passes are always isolated, as described in the [analyzer reference](analyzers.md).
+The [packaged defaults](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/quality.toml) list the Python tools, rules and limits. Missing values are merged from those defaults; the repository's `config/quality.toml` is not loaded automatically. Each `[tools.NAME]` section supports `enabled`, `use_project_config` and `timeout_seconds`, with tool-specific `rules`, `limits` and `options`. Unknown settings are rejected. Harness passes configured options to the native tool; `use_project_config = false` isolates that tool from its native project configuration. Mandatory metric passes are always isolated, as described in the [analyzer reference](analyzers.md).
 
 For example, set `[verification] max_attempts = 3` to allow three consecutive failed file comparisons. A successful comparison resets this counter; infrastructure failures leave the counter and last code diagnostics unchanged. Project Stop continuations have the separate `stop_attempts` setting above.
 

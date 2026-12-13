@@ -1,15 +1,16 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/codex-harness-banner.svg" alt="Codex Harness: AI coding agent changes pass through deterministic guardrails to controlled code quality" width="900">
-</p>
+# Codex Harness — Code Quality Hooks for OpenAI Codex CLI
 
-<h1 align="center">Codex Harness</h1>
+**Deterministic guardrails for AI-generated code.**
 
-<p align="center">Deterministic guardrails for AI-generated code.</p>
+Codex Harness (`codex-harness`) is an independent open-source tool by Roman Tatarinov. It runs static analyzers through OpenAI Codex CLI lifecycle hooks in **Python, JavaScript, TypeScript, Vue 3 and Nuxt** projects.
+
+A linter reports every matching issue. Harness compares findings against a baseline and sends new violations and complexity regressions back to the agent for correction. You can adopt it in a legacy codebase with existing technical debt. No additional LLM is needed to decide whether a check passes.
 
 <p align="center">
   <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="PyPI version"></a>
   <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/pyversions/codex-harness" alt="Python versions"></a>
   <a href="https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE"><img src="https://img.shields.io/pypi/l/codex-harness" alt="License"></a>
+  <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
 </p>
 
 <p align="center">
@@ -17,17 +18,41 @@
   <a href="https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md">Русский</a>
 </p>
 
-Codex Harness checks changes made by Codex in **Python, JavaScript, TypeScript, Vue 3 and Nuxt** projects. It compares analyzer results with a baseline, so you can keep working with existing technical debt. Harness blocks new violations and increases in metrics that already exceed their limits.
+[GitHub](https://github.com/r-tatarinov/codex-harness) · [PyPI](https://pypi.org/project/codex-harness/) · [Releases](https://github.com/r-tatarinov/codex-harness/releases)
 
-Run `codex-harness ui` to open the **local configuration dashboard**. In [0.3.1](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.1), the workspace menu lets you switch between global defaults and individual projects while keeping the same section open. Review active analyzers, inspect hook registrations or adjust a rule for one project. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
+## Quick start
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-en-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/dashboard-en-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png" alt="The storefront demo project inherits the Strict profile and shows five available analyzers and four registered Codex hooks" width="900">
-  </picture>
-</p>
+Run Harness with Python 3.12+ and a Codex client that supports lifecycle hooks. The dashboard and Python checks work without Node.js. Frontend analysis uses your existing Node.js installation and local project dependencies.
+
+### Configure once, manage checks anytime
+
+Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and start the global setup wizard. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
+
+```sh
+python -m pip install --upgrade "codex-harness[pwa]"
+codex-harness init --global --pwa
+```
+
+Choose the analyzers, frontend profile, rules and limits to share. Review the diff and approve the policy. Harness registers user hooks, detects the stack in each trusted Codex project and runs the matching tools. Global setup leaves project files and dependencies untouched.
+
+After setup, restart Codex and confirm hook activation in `/hooks`. The dashboard shows registrations, but only Codex can confirm that the hooks are active. Until then, `doctor` may report trust as `UNKNOWN`.
+
+Run `codex-harness doctor` in a trusted project. Start a new Codex request, ask for a small edit and inspect the hook diagnostics. A passing comparison can still contain baseline findings.
+
+## What counts as a regression?
+
+Ruff reports C901 for `price()` in `pricing.py`. Its complexity is 12 and the limit is 10. Compare each edit with the same baseline.
+
+| Change | Result |
+| --- | --- |
+| 12 → 11 | **Pass** — the function improved and can still be over the limit |
+| 12 → 12 | **Pass** — existing debt is unchanged |
+| 12 → 13 | **Fail** — C901 increased for the same function |
+| 12 → 11 plus an unused `import os` in `export.py` | **Fail** — the new F401 is independent of the improvement |
+
+PostToolUse leaves the edit on disk. Codex receives the diagnostic and can remove the unused import or simplify the function within the retry limit.
+
+## Languages and analyzers
 
 | Project stack | Analyzers |
 | --- | --- |
@@ -39,22 +64,17 @@ Run `codex-harness ui` to open the **local configuration dashboard**. In [0.3.1]
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
-## Quick start
+## Local dashboard and PWA
 
-Run Harness with Python 3.12+ and a Codex client that supports lifecycle hooks. The dashboard and Python checks work without Node.js. Frontend analysis uses your existing Node.js installation and local project dependencies.
+Run `codex-harness ui` to open the **local configuration dashboard**. In [0.3.1](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.1), the workspace menu lets you switch between global defaults and individual projects while keeping the same section open. Review active analyzers, inspect hook registrations or adjust a rule for one project. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
 
-### Configure once, manage checks anytime
-
-Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and start the global setup wizard. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
-
-```sh
-python -m pip install --upgrade "codex-harness[pwa]>=0.3.1"
-codex-harness init --global --pwa
-```
-
-Choose the analyzers, frontend profile, rules and limits to share. Review the diff and approve the policy. Harness registers user hooks, detects the stack in each trusted Codex project and runs the matching tools. Global setup leaves project files and dependencies untouched.
-
-After setup, restart Codex and confirm hook activation in `/hooks`. The dashboard shows registrations, but only Codex can confirm that the hooks are active. Until then, `doctor` may report trust as `UNKNOWN`.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png" alt="The storefront demo project inherits the Strict profile and shows five available analyzers and four registered Codex hooks" width="900">
+  </picture>
+</p>
 
 ### Everyday use
 
@@ -77,8 +97,8 @@ Choose **Global** to edit shared defaults. Choose a project to see its effective
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/workspaces-en-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/workspaces-en-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png">
     <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png" alt="The workspace menu in Rules shows Global and three demo projects while searching for Ruff C901" width="900">
   </picture>
 </p>
@@ -89,7 +109,7 @@ Reopen **Installation** to install missing project dependencies or prepare Nuxt 
 
 Install the PWA from **Settings** or the browser menu where supported. The interface needs the local server to edit settings or run checks. If it stops, run `codex-harness ui` on the same address and port (default `127.0.0.1:8765`). The offline shell reconnects automatically. Use `--no-browser` for a private launch link or `--port` to change ports. See [access and recovery](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#local-interface).
 
-### Terminal setup
+## Terminal setup
 
 ```sh
 python -m pip install --upgrade "codex-harness[init]"
@@ -249,7 +269,7 @@ Follow [AGENTS.md](https://github.com/r-tatarinov/codex-harness/blob/master/AGEN
 
 The [architecture guide](https://github.com/r-tatarinov/codex-harness/blob/master/docs/architecture.md) describes the shared adapters, regression policy, snapshots and hook state. Definitions are in the [glossary](https://github.com/r-tatarinov/codex-harness/blob/master/GLOSSARY.md).
 
-Debian packaging and its archive dependencies are described in [Debian verification](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#debian-packaging). The package is not yet available from the official Debian or Ubuntu archives.
+[Debian Mentors](https://mentors.debian.net/package/codex-harness/) lists the sponsorship request. Debian packaging and its archive dependencies are described in [Debian verification](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#debian-packaging). The package is not yet available from the official Debian or Ubuntu archives.
 
 ## Current limitations
 

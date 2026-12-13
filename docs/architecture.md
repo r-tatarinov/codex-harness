@@ -1,3 +1,10 @@
+---
+title: "Architecture"
+description: "Trace a finding through analyzer adapters, snapshot storage, retry handling and the shared regression policy."
+position: 8
+icon: i-lucide-network
+---
+
 # Architecture
 
 The existing AnalyzerAdapter, AnalyzerOrchestrator, ToolFinding, DefaultRegressionPolicy, SnapshotChecker and SnapshotStore remain the quality-control path. Python adapters keep their execution and normalization. Adapter applicability now declares source suffixes, dependency availability and project-only execution; the orchestrator receives adapters and settings explicitly. No separate frontend regression service exists.
@@ -40,7 +47,7 @@ Under a file lock, the installer rebuilds the plan from the original choices and
 
 The graphical installer stops after installing missing packages. The user must review the new inputs and digest before configuration and approval. A failed operation exposes its last real step. Package managers do not provide a general rollback. Explicit disable removes exact local Harness groups only. Client trust remains a separate Codex decision.
 
-Both installers use the [packaged engineering guidelines](../src/codex_harness/defaults/engineering.txt) for the optional root `AGENTS.md` block, including this repository's copy. Instruction edits participate in the same preview, stale-file checks and atomic writes. They preserve the original bytes outside the block and affect the policy digest only when explicitly listed in `policy_files`.
+Both installers use the [packaged engineering guidelines](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/engineering.txt) for the optional root `AGENTS.md` block, including this repository's copy. Instruction edits participate in the same preview, stale-file checks and atomic writes. They preserve the original bytes outside the block and affect the policy digest only when explicitly listed in `policy_files`.
 
 ## Optional local UI
 

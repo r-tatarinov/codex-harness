@@ -1,15 +1,16 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/codex-harness-banner.svg" alt="Codex Harness: изменения от AI-агента проходят через детерминированные ограничения для контролируемого качества кода" width="900">
-</p>
+# Codex Harness — хуки контроля качества кода для OpenAI Codex CLI
 
-<h1 align="center">Codex Harness</h1>
+**Детерминированные проверки кода, созданного ИИ.**
 
-<p align="center">Детерминированные ограничения качества для кода, созданного AI-агентом.</p>
+Codex Harness (`codex-harness`) — независимый инструмент с открытым кодом. Автор — Roman Tatarinov. Через хуки жизненного цикла OpenAI Codex CLI он запускает статические анализаторы в проектах на **Python, JavaScript, TypeScript, Vue 3 и Nuxt**.
+
+Линтер показывает все найденные нарушения. Harness сравнивает результаты с исходным состоянием (baseline) и передаёт агенту новые нарушения и рост сложности для исправления. Можно подключить проверки к проекту с накопленным техническим долгом. Для принятия решения дополнительная LLM не нужна.
 
 <p align="center">
   <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="Версия PyPI"></a>
   <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/pyversions/codex-harness" alt="Версии Python"></a>
   <a href="https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE"><img src="https://img.shields.io/pypi/l/codex-harness" alt="Лицензия"></a>
+  <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
 </p>
 
 <p align="center">
@@ -17,17 +18,41 @@
   <strong><a href="https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md">Русский</a></strong>
 </p>
 
-Codex Harness проверяет изменения, которые Codex вносит в проекты на **Python, JavaScript, TypeScript, Vue 3 и Nuxt**. Harness сравнивает результаты анализаторов с исходным состоянием. Существующий технический долг допустим. Новые нарушения и рост сложности сверх лимита блокируются.
+[GitHub](https://github.com/r-tatarinov/codex-harness) · [PyPI](https://pypi.org/project/codex-harness/) · [Релизы](https://github.com/r-tatarinov/codex-harness/releases)
 
-Запустите `codex-harness ui`, чтобы открыть **локальный конфигуратор**. В [0.3.1](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.1) меню рабочих пространств позволяет переключаться между общими настройками и отдельными проектами, оставаясь в текущем разделе. Здесь можно посмотреть активные анализаторы, проверить регистрацию хуков или изменить правило для одного проекта. Конфигуратор и CLI используют одни и те же настройки. После закрытия интерфейса хуки Codex продолжают работать.
+## Быстрый старт
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-ru-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/dashboard-ru-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png" alt="Демопроект storefront наследует строгий профиль. В обзоре видны пять доступных анализаторов и четыре зарегистрированных хука Codex" width="900">
-  </picture>
-</p>
+Для запуска Harness нужны Python 3.12+ и клиент Codex с поддержкой хуков. Конфигуратор и проверки Python работают без Node.js. Для анализа фронтенда Harness использует установленный у вас Node.js и локальные зависимости проекта.
+
+### Первая настройка и управление проверками
+
+Установите конфигуратор из [PyPI](https://pypi.org/project/codex-harness/) и запустите мастер глобальной настройки. Готовый интерфейс входит в wheel. Если вам также нужно интерактивное меню в терминале, укажите `[init,pwa]`.
+
+```sh
+python -m pip install --upgrade "codex-harness[pwa]"
+codex-harness init --global --pwa
+```
+
+Выберите общие анализаторы, профиль проверок фронтенда, правила и лимиты. Просмотрите изменения и подтвердите политику. Harness зарегистрирует хуки на уровне пользователя. В каждом доверенном проекте Codex он определит стек и запустит подходящие инструменты. При глобальной настройке файлы и зависимости проектов останутся без изменений.
+
+После настройки перезапустите Codex и подтвердите активацию хуков через `/hooks`. В конфигураторе видно, какие хуки зарегистрированы, но подтвердить их активацию может только клиент Codex. До этого `doctor` может показывать для доверия статус `UNKNOWN`.
+
+В доверенном проекте выполните `codex-harness doctor`. В новом запросе попросите Codex внести небольшую правку и проверьте ответы хуков. При успешном сравнении старые нарушения могут остаться.
+
+## Что считается регрессией?
+
+Ruff сообщает о C901 для функции `price()` в `pricing.py`. Сложность равна 12 при лимите 10. Каждый вариант сравнивается с одним исходным состоянием.
+
+| Изменение | Результат |
+| --- | --- |
+| 12 → 11 | **Допустимо** — функция стала проще, хотя лимит ещё превышен |
+| 12 → 12 | **Допустимо** — существующий долг не вырос |
+| 12 → 13 | **Регрессия** — показатель C901 вырос у той же функции |
+| 12 → 11 и неиспользуемый `import os` в `export.py` | **Регрессия** — новый F401 учитывается независимо от улучшения |
+
+PostToolUse оставляет правку на диске. Codex получает диагностику и может удалить лишний импорт или упростить функцию в пределах лимита попыток.
+
+## Языки и анализаторы
 
 | Стек проекта | Анализаторы |
 | --- | --- |
@@ -39,22 +64,17 @@ Codex Harness проверяет изменения, которые Codex вно
 
 Смешанные проекты используют общую политику регрессий. Harness не реализует собственные правила линтинга или вычислители сложности.
 
-## Быстрый старт
+## Локальная панель и PWA
 
-Для запуска Harness нужны Python 3.12+ и клиент Codex с поддержкой хуков. Конфигуратор и проверки Python работают без Node.js. Для анализа фронтенда Harness использует установленный у вас Node.js и локальные зависимости проекта.
+Запустите `codex-harness ui`, чтобы открыть **локальный конфигуратор**. В [0.3.1](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.1) меню рабочих пространств позволяет переключаться между общими настройками и отдельными проектами, оставаясь в текущем разделе. Здесь можно посмотреть активные анализаторы, проверить регистрацию хуков или изменить правило для одного проекта. Конфигуратор и CLI используют одни и те же настройки. После закрытия интерфейса хуки Codex продолжают работать.
 
-### Первая настройка и управление проверками
-
-Установите конфигуратор из [PyPI](https://pypi.org/project/codex-harness/) и запустите мастер глобальной настройки. Готовый интерфейс входит в wheel. Если вам также нужно интерактивное меню в терминале, укажите `[init,pwa]`.
-
-```sh
-python -m pip install --upgrade "codex-harness[pwa]>=0.3.1"
-codex-harness init --global --pwa
-```
-
-Выберите общие анализаторы, профиль проверок фронтенда, правила и лимиты. Просмотрите изменения и подтвердите политику. Harness зарегистрирует хуки на уровне пользователя. В каждом доверенном проекте Codex он определит стек и запустит подходящие инструменты. При глобальной настройке файлы и зависимости проектов останутся без изменений.
-
-После настройки перезапустите Codex и подтвердите активацию хуков через `/hooks`. В конфигураторе видно, какие хуки зарегистрированы, но подтвердить их активацию может только клиент Codex. До этого `doctor` может показывать для доверия статус `UNKNOWN`.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png" alt="Демопроект storefront наследует строгий профиль. В обзоре видны пять доступных анализаторов и четыре зарегистрированных хука Codex" width="900">
+  </picture>
+</p>
 
 ### Повседневная работа
 
@@ -77,8 +97,8 @@ codex-harness init --global --pwa
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/workspaces-ru-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/workspaces-ru-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png">
     <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png" alt="В разделе «Правила» найдено правило Ruff C901. В меню рабочих пространств доступны глобальные настройки и три демопроекта" width="900">
   </picture>
 </p>
@@ -87,9 +107,9 @@ codex-harness init --global --pwa
 
 Чтобы установить недостающие зависимости проекта или подготовить типы Nuxt, снова откройте раздел **Установка**. Каждое действие требует отдельного разрешения. После изменения зависимостей проверьте политику ещё раз.
 
-Если браузер поддерживает установку PWA, установите приложение через **Настройки** или меню браузера. Для редактирования параметров и запуска проверок через интерфейс нужен локальный сервер. Если сервер остановлен, запустите `codex-harness ui` с тем же адресом и портом (по умолчанию `127.0.0.1:8765`). Офлайн-оболочка подключится автоматически. Флаг `--no-browser` выводит приватную ссылку, а `--port` меняет порт. Подробнее о [доступе и восстановлении](docs/cli.md#local-interface).
+Если браузер поддерживает установку PWA, установите приложение через **Настройки** или меню браузера. Для редактирования параметров и запуска проверок через интерфейс нужен локальный сервер. Если сервер остановлен, запустите `codex-harness ui` с тем же адресом и портом (по умолчанию `127.0.0.1:8765`). Офлайн-оболочка подключится автоматически. Флаг `--no-browser` выводит приватную ссылку, а `--port` меняет порт. Подробнее о [доступе и восстановлении](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#local-interface).
 
-### Настройка через терминал
+## Настройка через терминал
 
 ```sh
 python -m pip install --upgrade "codex-harness[init]"
@@ -104,7 +124,7 @@ codex-harness init --global
 
 Оба установщика по умолчанию сохраняют инструкции проекта без изменений. В разделе **Project instructions** терминального меню или на шаге **Окружение** в PWA можно добавить или обновить короткий блок на английском о простоте кода, контрактах данных и самопроверке. Ваши инструкции имеют приоритет. Harness сохраняет текст вне своих маркеров и не меняет глобальные инструкции.
 
-Для автоматической установки блока добавьте `--instructions install` к обеим командам ниже. Для просмотра и удаления только этого блока используйте `--instructions remove`. Подробнее о [выборе файла и защите инструкций](docs/cli.md#project-instructions).
+Для автоматической установки блока добавьте `--instructions install` к обеим командам ниже. Для просмотра и удаления только этого блока используйте `--instructions remove`. Подробнее о [выборе файла и защите инструкций](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#project-instructions).
 
 Просмотрите изменения без записи файлов.
 
@@ -126,7 +146,7 @@ codex-harness init --cwd /path/to/project --non-interactive --yes \
   --analyzers ruff,flake8,eslint,prettier,vue-tsc --profile strict
 ```
 
-Неинтерактивной установке дополнение `[init]` не требуется. Выбирайте `tsc` для TypeScript или `vue-tsc` для Vue/Nuxt, но не оба одновременно. Все настройки и поведение при ошибках установки описаны в [справочнике CLI](docs/cli.md).
+Неинтерактивной установке дополнение `[init]` не требуется. Выбирайте `tsc` для TypeScript или `vue-tsc` для Vue/Nuxt, но не оба одновременно. Все настройки и поведение при ошибках установки описаны в [справочнике CLI](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md).
 
 ## Зависимости и конфигурации проекта
 
@@ -150,7 +170,7 @@ Nuxt нужны сгенерированные типы. Подготовьте 
 codex-harness init --cwd /path/to/nuxt-project --prepare-nuxt
 ```
 
-Это разрешает подготовку во время полноценных проектных проверок и, если типы отсутствуют, при init. Файловые хуки и doctor не запускают подготовку Nuxt. В [справочнике анализаторов](docs/analyzers.md) зафиксированы проверенные версии пакетов, полные наборы правил и параметры компиляторов.
+Это разрешает подготовку во время полноценных проектных проверок и, если типы отсутствуют, при init. Файловые хуки и doctor не запускают подготовку Nuxt. В [справочнике анализаторов](https://github.com/r-tatarinov/codex-harness/blob/master/docs/analyzers.md) зафиксированы проверенные версии пакетов, полные наборы правил и параметры компиляторов.
 
 ## Как выполняются проверки
 
@@ -182,7 +202,7 @@ codex-harness init --cwd /path/to/nuxt-project --prepare-nuxt
 | `~/.codex/harness/config/quality.toml` | Правила и собственные параметры Python-анализаторов; настройки прежнего Python-сценария |
 | Существующие конфигурации ESLint, Prettier и tsconfig | Настройки проекта, используемые соответствующими анализаторами |
 
-Глобальные проверки учитывают ближайшую запись о проекте в настройках Codex. Если вложенный проект помечен как недоверенный, доверие к родительскому каталогу на него не распространяется. Сам Harness не меняет статус доверия. Ранее настроенные проекты сохраняют свои параметры. При [переходе к общим настройкам](docs/cli.md#global-settings) проверьте и удалите дубли локальных регистраций. Основной источник значений по умолчанию — [шаблон внутри пакета](src/codex_harness/defaults/quality.toml). В репозитории `config/quality.toml` хранится как отдельная копия.
+Глобальные проверки учитывают ближайшую запись о проекте в настройках Codex. Если вложенный проект помечен как недоверенный, доверие к родительскому каталогу на него не распространяется. Сам Harness не меняет статус доверия. Ранее настроенные проекты сохраняют свои параметры. При [переходе к общим настройкам](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#global-settings) проверьте и удалите дубли локальных регистраций. Основной источник значений по умолчанию — [шаблон внутри пакета](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/quality.toml). В репозитории `config/quality.toml` хранится как отдельная копия.
 
 Профили frontend:
 
@@ -192,7 +212,7 @@ codex-harness init --cwd /path/to/nuxt-project --prepare-nuxt
 | Recommended | Рекомендуемые конфигурации готовых инструментов и параметры типизации компилятора из проекта |
 | Custom | Strict как основа с явно одобренными переопределениями правил |
 
-Все профили сравнивают регрессии, не требуя исправлять накопленный долг. В [справочнике анализаторов](docs/analyzers.md) приведены полные правила и сопоставление метрик Python/frontend; результаты алгоритмов разных языков не считаются тождественными.
+Все профили сравнивают регрессии, не требуя исправлять накопленный долг. В [справочнике анализаторов](https://github.com/r-tatarinov/codex-harness/blob/master/docs/analyzers.md) приведены полные правила и сопоставление метрик Python/frontend; результаты алгоритмов разных языков не считаются тождественными.
 
 Измените набор инструментов в разделе **Анализаторы** или повторно запустите `codex-harness init`. Если вы редактируете файлы политики вручную, проверьте её контрольную сумму перед подтверждением.
 
@@ -214,7 +234,7 @@ codex-harness doctor --cwd /path/to/project --json
 
 `codex-harness-check` выводит текущие файловые диагностики и завершается с кодом `1` при нарушениях или ошибках запуска, либо `0`, если их нет. Команда не обходит каталоги, не сравнивает baseline и не выполняет итоговую проектную проверку. Для frontend-проверок нужны глобальная или проектная настройка и локальные зависимости.
 
-`codex-harness-ruff example.py` остаётся доступен для прямой проверки Ruff. Doctor проверяет установку, конфигурацию хуков и применимые зависимости; он не устанавливает пакеты, не подготавливает Nuxt и не одобряет изменения политики. Его коды завершения: `0` — PASS, `1` — FAIL, `2` — UNKNOWN. Результаты хуков и восстановление описаны в [справочнике CLI](docs/cli.md).
+`codex-harness-ruff example.py` остаётся доступен для прямой проверки Ruff. Doctor проверяет установку, конфигурацию хуков и применимые зависимости; он не устанавливает пакеты, не подготавливает Nuxt и не одобряет изменения политики. Его коды завершения: `0` — PASS, `1` — FAIL, `2` — UNKNOWN. Результаты хуков и восстановление описаны в [справочнике CLI](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md).
 
 ## Обновление существующей установки
 
@@ -227,7 +247,7 @@ codex-harness doctor --cwd /path/to/project
 
 Без глобальной или проектной настройки существующие Python-проекты сохраняют свои два хука вокруг `apply_patch`. Для включения baseline проекта, итоговой проверки и frontend-анализаторов выполните `init --global` или `init`. Если существующие обработчики указывают на другое окружение или запускают старые Python-скрипты, исправьте их согласно диагностике. Затем перезапустите Codex и проверьте `/hooks`.
 
-Отсутствующая глобальная конфигурация создаётся из шаблона пакета. Старые настройки `[python.*]` мигрируют атомарно с резервной копией `quality.toml.v0.bak`; версионированные пользовательские настройки сохраняются. Перед изменением существующей политики прочитайте [подробности конфигурации](docs/cli.md).
+Отсутствующая глобальная конфигурация создаётся из шаблона пакета. Старые настройки `[python.*]` мигрируют атомарно с резервной копией `quality.toml.v0.bak`; версионированные пользовательские настройки сохраняются. Перед изменением существующей политики прочитайте [подробности конфигурации](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md).
 
 ## Разработка и проверка
 
@@ -241,15 +261,15 @@ python -m pip install ".[init]"
 
 Для сборки панели выполните `npm ci` и `npm run build` в `frontend/` **до** установки `.[pwa]` или сборки дистрибутивов. Команды проверок приведены в справочнике.
 
-- [Проверки Python](docs/verification.md#python-checks) охватывают Ruff, Black и MyPy.
-- [Проверки JavaScript](docs/verification.md#javascript-checks) охватывают модули запуска анализаторов.
-- [Панель и дистрибутив](docs/verification.md#dashboard-and-distribution) описывает строгие проверки Vue и TypeScript и установку wheel в чистое окружение.
+- [Проверки Python](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#python-checks) охватывают Ruff, Black и MyPy.
+- [Проверки JavaScript](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#javascript-checks) охватывают модули запуска анализаторов.
+- [Панель и дистрибутив](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#dashboard-and-distribution) описывает строгие проверки Vue и TypeScript и установку wheel в чистое окружение.
 
-Соблюдайте [AGENTS.md](AGENTS.md). CLI с Python-настройками по умолчанию не проверяет JavaScript-модули автоматически. Выполненные проверки, замеры хуков и ограничения перечислены в [результатах проверки](docs/verification.md#checks-performed).
+Соблюдайте [AGENTS.md](https://github.com/r-tatarinov/codex-harness/blob/master/AGENTS.md). CLI с Python-настройками по умолчанию не проверяет JavaScript-модули автоматически. Выполненные проверки, замеры хуков и ограничения перечислены в [результатах проверки](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#checks-performed).
 
-[Документация архитектуры](docs/architecture.md) описывает общие адаптеры, политику регрессий, снимки и состояние хуков. Определения терминов находятся в [глоссарии](GLOSSARY.md).
+[Документация архитектуры](https://github.com/r-tatarinov/codex-harness/blob/master/docs/architecture.md) описывает общие адаптеры, политику регрессий, снимки и состояние хуков. Определения терминов находятся в [глоссарии](https://github.com/r-tatarinov/codex-harness/blob/master/GLOSSARY.md).
 
-Debian-упаковка и её зависимости описаны в [разделе проверки Debian](docs/verification.md#debian-packaging). Пакет пока отсутствует в официальных репозиториях Debian и Ubuntu.
+[Заявка на спонсорство](https://mentors.debian.net/package/codex-harness/) опубликована на Debian Mentors. Debian-упаковка и её зависимости описаны в [разделе проверки Debian](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md#debian-packaging). Пакет пока отсутствует в официальных репозиториях Debian и Ubuntu.
 
 ## Текущие ограничения
 
@@ -259,6 +279,6 @@ Debian-упаковка и её зависимости описаны в [раз
 
 ## Лицензия
 
-[Apache License 2.0](LICENSE). Copyright © 2026 Roman Tatarinov.
+[Apache License 2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE). Copyright © 2026 Roman Tatarinov.
 
-За основу интерфейса взят [шаблон Nuxt UI Dashboard Vue](https://github.com/nuxt-ui-templates/dashboard-vue) под [лицензией MIT](frontend/public/dashboard-vue-LICENSE.txt).
+За основу интерфейса взят [шаблон Nuxt UI Dashboard Vue](https://github.com/nuxt-ui-templates/dashboard-vue) под [лицензией MIT](https://github.com/r-tatarinov/codex-harness/blob/master/frontend/public/dashboard-vue-LICENSE.txt).

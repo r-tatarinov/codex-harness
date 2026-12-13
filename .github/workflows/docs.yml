@@ -1,0 +1,78 @@
+name: Documentation
+
+on:
+  push:
+    branches: [master]
+    paths: &inputs
+      - "website/**"
+      - "docs/*.md"
+      - "docs/ru/*.md"
+      - "GLOSSARY.md"
+      - "pyproject.toml"
+      - "assets/screenshots/**"
+      - "frontend/public/harness.svg"
+      - "checks/analyzers/frontend/assets/config.mjs"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NUXT_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: Generate the static site
+        env:
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+        run: |
+          npm run generate
+          mkdir -p "$RUNNER_TEMP/site/codex-harness"
+          cp -RL .output/public/. "$RUNNER_TEMP/site/codex-harness/"
+      - name: Check static links and anchors
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
+        with:
+          args: >-
+            --offline --root-dir "${{ runner.temp }}/site"
+            --index-files index.html --include-fragments
+            '${{ runner.temp }}/site/codex-harness/**/*.html'
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        with:
+          path: ${{ runner.temp }}/site/codex-harness
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/configure-pages@v6
+      - uses: actions/deploy-pages@v5
+        id: deployment
