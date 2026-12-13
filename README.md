@@ -17,9 +17,9 @@
   <a href="https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md">Русский</a>
 </p>
 
-Codex Harness checks code-quality regressions while Codex edits **Python, JavaScript, TypeScript, Vue 3 and Nuxt** projects. It uses existing analyzers, compares results with a baseline, and blocks new violations or worsening complexity while allowing existing technical debt.
+Codex Harness checks changes made by Codex in **Python, JavaScript, TypeScript, Vue 3 and Nuxt** projects. It compares analyzer results with a baseline, so you can keep working with existing technical debt. Harness blocks new violations and increases in metrics that already exceed their limits.
 
-The **`codex-harness init` installer** detects the project stack, preselects analyzers, lets you choose a quality profile, previews configuration changes and registers Codex hooks. It supports both interactive setup and non-interactive use.
+The **local configuration dashboard** in [0.3.0](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.0) lets you set shared defaults for trusted projects. Run `codex-harness ui` whenever you want to adjust a rule, switch projects or investigate a failed check. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
 
 | Project stack | Analyzers |
 | --- | --- |
@@ -31,48 +31,56 @@ The **`codex-harness init` installer** detects the project stack, preselects ana
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
-**New in [0.3.0](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.0)** — configure Harness once for all trusted projects, override individual settings per project and manage checks in a local dashboard.
-
 ## Quick start
 
-Python 3.12+ is required to run Codex Harness itself, regardless of the project's language. JavaScript, TypeScript, Vue and Nuxt checks additionally require your existing Node.js installation and local project dependencies. Python-only checks do not require Node.js. You also need a Codex client with lifecycle hook support.
+Run Harness with Python 3.12+ and a Codex client that supports lifecycle hooks. The dashboard and Python checks work without Node.js. Frontend analysis uses your existing Node.js installation and local project dependencies.
 
-### Terminal installer
+### Configure once, manage checks anytime
 
-```sh
-python -m pip install --upgrade "codex-harness[init]"
-codex-harness init --cwd /path/to/project
-codex-harness doctor --cwd /path/to/project
-```
-
-Install the base CLI with `python -m pip install codex-harness` for non-interactive use.
-
-To set up all trusted Codex projects once, use `codex-harness init --global` instead of running `init` in each repository. Harness registers user hooks, detects the stack in each project and selects matching analyzers. It leaves project files and dependencies alone. Preview with `codex-harness init --global --dry-run`.
-
-The `[init]` extra adds Questionary and Rich for the interactive wizard. The installer lets you review detected languages, selected analyzers and the profile; **Strict** is preselected for a new project. It shows the proposed configuration and hook changes before asking to apply and approve them. Re-running init preserves existing choices and unrelated hooks without duplicating Harness handlers.
-
-The main menu keeps your choices while you edit languages, analyzers and the profile. In selection lists, use Up/Down to move, Space to toggle and Enter to save the selection and return to the menu. Ctrl+C cancels edits in the current section. Only **Preview and apply changes** writes configuration after confirmation; `--yes` skips that confirmation. After applying, the menu remains open until you choose **Exit**.
-
-After setup, restart Codex, review the hooks and confirm their activation with `/hooks`. An initialized project needs all four events: `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop`. Doctor can report unconfirmed client trust as `UNKNOWN`; a successful local check does not establish that Codex is delivering events.
-
-### Graphical installer and dashboard
-
-Install the optional `[pwa]` extra from [PyPI](https://pypi.org/project/codex-harness/). The wheel includes the prebuilt interface.
+Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and open **Global settings**. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
 
 ```sh
 python -m pip install --upgrade "codex-harness[pwa]>=0.3.0"
 codex-harness init --global --pwa
-codex-harness init --pwa --cwd /path/to/project
-codex-harness ui --cwd /path/to/project
 ```
 
-Run one command at a time. `init --pwa` always opens setup with the current choices. `ui` opens the dashboard or offers setup for a new project. Omit `--cwd` to use the current directory. Use `[init,pwa]` for both installers. The prebuilt dashboard needs no Node.js.
+Choose the analyzers, frontend profile, rules and limits to share. Review the diff and approve the policy. Harness registers user hooks, detects the stack in each trusted Codex project and runs the matching tools. Global setup leaves project files and dependencies untouched.
 
-Open **Global settings** to configure your shared profile, analyzers, rules and limits. In **Projects**, select a repository and choose **Customize this project**. Review the diff before applying. Only differences are saved locally. **Use global settings** previews the removal of those overrides. Switching projects changes which configuration you edit. Checks continue in every trusted project.
+After setup, restart Codex and confirm hook activation in `/hooks`. The dashboard shows registrations, but only Codex can confirm that the hooks are active. Until then, `doctor` may report trust as `UNKNOWN`.
 
-Use the project wizard for dependencies and Nuxt type preparation. Each requires explicit permission. Review the new digest after dependency changes. Inspect **Hooks** and run **Diagnostics** in the dashboard.
+### Everyday use
 
-Install the PWA from **Settings** or the browser's install menu where supported. Run `codex-harness ui` again after stopping the server. Keep the same loopback address and port (default `127.0.0.1:8765`). Use `--no-browser` for a private connection link and `--port` to change ports. The offline shell reconnects when the server returns. See the [CLI guide](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#local-interface) for access and recovery.
+| Task | Run |
+| --- | --- |
+| Reopen the dashboard from your project directory | `codex-harness ui` |
+| Manage a specific repository | `codex-harness ui --cwd /path/to/project` |
+| Open the setup wizard for a new or existing project | `codex-harness init --pwa --cwd /path/to/project` |
+| Diagnose the current project from the terminal | `codex-harness doctor` |
+
+For an unconfigured project, `ui` opens the setup wizard. For a project with inherited or standalone settings, it opens the dashboard. With global settings enabled, go to **Projects** and choose **Customize this project** to override defaults or **Use global settings** to preview removing all overrides.
+
+**Example — a stricter complexity limit for one project**
+
+1. Keep Ruff's `C901` limit at 10 in **Global settings**.
+2. In **Projects**, select a Python repository that inherits these settings. Open **Rules**, search for `C901` and set the limit to 8.
+3. Choose **Review changes**. The diff in `.codex/harness.toml` should contain only the override and inheritance metadata. After you apply the change, other projects still inherit 10.
+
+Use **Analyzers** to inspect versions and missing dependencies, and **Profiles** to compare Strict, Recommended and Custom for frontend checks. **Hooks** lists commands, timeouts and conflicts. In **Diagnostics**, run `doctor` or check selected files for current findings without a baseline comparison.
+
+Reopen **Installation** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
+
+Install the PWA from **Settings** or the browser menu where supported. The interface needs the local server to edit settings or run checks. If it stops, run `codex-harness ui` on the same address and port (default `127.0.0.1:8765`). The offline shell reconnects automatically. Use `--no-browser` for a private launch link or `--port` to change ports. See [access and recovery](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#local-interface).
+
+### Terminal setup
+
+```sh
+python -m pip install --upgrade "codex-harness[init]"
+codex-harness init --global
+```
+
+Preview global setup with `codex-harness init --global --dry-run`. To configure one repository, run `codex-harness init --cwd /path/to/project`. For non-interactive use, install the base CLI with `python -m pip install codex-harness`.
+
+The `[init]` extra adds Questionary and Rich. The wizard preselects **Strict** for new projects and preserves existing choices and unrelated hooks on subsequent runs. Use Up/Down to move, Space to toggle and Enter to save a selection and return to the menu. Ctrl+C cancels edits in the current section. Only **Preview and apply changes** writes configuration after confirmation. The `--yes` flag skips that confirmation. Choose **Exit** to leave the menu.
 
 ### Preview and non-interactive setup
 
@@ -156,7 +164,7 @@ File verification permits three consecutive failed attempts by default and reset
 | `~/.codex/harness/config/quality.toml` | Python analyzer rules and native options; defaults for legacy Python use |
 | Existing ESLint, Prettier and tsconfig files | Native project settings reused by the relevant analyzers |
 
-Harness uses the nearest trusted project in Codex settings for automatic checks. It never grants project trust. Existing standalone projects keep their settings. Review the [transition to global settings](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#global-settings) to remove duplicate local registrations. The [packaged defaults](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/quality.toml) are authoritative; the repository's `config/quality.toml` is only a separate copy.
+Global checks use the nearest project entry in Codex settings. An untrusted entry takes precedence over a trusted parent. Harness never grants project trust. Existing standalone projects keep their settings. Review the [transition to global settings](https://github.com/r-tatarinov/codex-harness/blob/master/docs/cli.md#global-settings) to remove duplicate local registrations. The [packaged defaults](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/quality.toml) are authoritative. The repository's `config/quality.toml` is a separate copy.
 
 Frontend profiles:
 
@@ -168,7 +176,7 @@ Frontend profiles:
 
 All profiles use regression comparison rather than requiring existing debt to be fixed. The [analyzer reference](https://github.com/r-tatarinov/codex-harness/blob/master/docs/analyzers.md) contains the full rules and Python/frontend metric mapping; language algorithms are not assumed to produce identical counts.
 
-To change selected analyzers, run init again with your choices. To approve deliberate manual policy changes, inspect the digest first:
+Change the tool selection in **Analyzers** or rerun `codex-harness init`. If you edit policy files manually, inspect the digest before approving it.
 
 ```sh
 codex-harness policy --cwd /path/to/project
@@ -192,10 +200,10 @@ codex-harness doctor --cwd /path/to/project --json
 
 ## Updating an existing installation
 
-Upgrade in the environment that owns the hook commands. Choose the extras you use. Then review the policy for each initialized project.
+Upgrade in the environment that owns the hook commands. This example includes the dashboard and the interactive terminal menu. Choose only the extras you use. The Harness version is part of the policy digest, so review each configured project's policy after upgrading.
 
 ```sh
-python -m pip install --upgrade "codex-harness[init]"
+python -m pip install --upgrade "codex-harness[init,pwa]"
 codex-harness doctor --cwd /path/to/project
 ```
 
