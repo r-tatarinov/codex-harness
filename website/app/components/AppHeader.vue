@@ -30,9 +30,10 @@ await yieldToBrowser();
         class="lg:hidden"
       />
       <nav :aria-label="locale === 'ru' ? 'Язык' : 'Language'" class="flex">
-        <UButton
+        <LazyUButton
           v-for="{ code, name } in locales"
           :key="code"
+          hydrate-on-interaction
           :to="switchLocalePath(code)"
           :locale="false"
           :aria-label="code.toUpperCase() + ' · ' + name"
@@ -46,7 +47,7 @@ await yieldToBrowser();
           class="px-1.5"
         >
           <span :lang="code">{{ code.toUpperCase() }}</span>
-        </UButton>
+        </LazyUButton>
       </nav>
       <LazyUColorModeButton hydrate-on-visible />
       <LazyUButton
