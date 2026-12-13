@@ -21,7 +21,7 @@ const { data: surround } = await useAsyncData(routePath + "-surround", () =>
 );
 usePageMetadata(page.value.title, page.value.description);
 
-if (import.meta.client) await yieldToBrowser();
+await yieldToBrowser();
 
 const UPageLinks = defineAsyncComponent({
   loader: () => import("#ui/components/PageLinks.vue"),

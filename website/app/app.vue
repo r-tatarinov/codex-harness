@@ -53,7 +53,7 @@ const { data: navigation } = await useAsyncData(
   },
 );
 
-if (import.meta.client) await yieldToBrowser();
+await yieldToBrowser();
 
 const { open } = useContentSearch();
 const UContentSearch = defineAsyncComponent(
@@ -92,7 +92,7 @@ useSeoMeta({
 <template>
   <UApp :toaster="null">
     <NuxtLoadingIndicator />
-    <LazyAppHeader hydrate-on-visible />
+    <AppHeader />
     <UMain>
       <NuxtLayout>
         <NuxtPage />

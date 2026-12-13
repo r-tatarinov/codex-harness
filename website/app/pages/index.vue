@@ -11,11 +11,11 @@ const { data: page } = await useAsyncData("landing-" + locale.value, () =>
 if (!page.value) throw createError({ status: 404, fatal: true });
 useHead({ titleTemplate: "%s" });
 usePageMetadata(page.value.title, page.value.description, true);
+await yieldToBrowser();
 </script>
 <template>
-  <LazyContentRenderer
+  <ContentRenderer
     v-if="page"
-    hydrate-on-idle
     :value="page"
     :prose="false"
     :components="landingComponents"

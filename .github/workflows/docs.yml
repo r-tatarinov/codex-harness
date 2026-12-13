@@ -45,19 +45,19 @@ jobs:
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: |
           npm run generate
-          mkdir -p "$RUNNER_TEMP/site/codex-harness"
-          cp -RL .output/public/. "$RUNNER_TEMP/site/codex-harness/"
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -RL .output/public/. "$RUNNER_TEMP/site/"
       - name: Check static links and anchors
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
         with:
           args: >-
             --offline --root-dir "${{ runner.temp }}/site"
             --index-files index.html --include-fragments
-            '${{ runner.temp }}/site/codex-harness/**/*.html'
+            '${{ runner.temp }}/site/**/*.html'
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         with:
-          path: ${{ runner.temp }}/site/codex-harness
+          path: ${{ runner.temp }}/site
 
   deploy:
     needs: build

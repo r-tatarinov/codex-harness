@@ -15,8 +15,8 @@ if (
 )
   throw new Error("Missing project version");
 
-const origin = "https://r-tatarinov.github.io";
-const baseURL = "/codex-harness/";
+const origin = "https://codex-harness.net";
+const baseURL = "/";
 const domain = origin + baseURL;
 const title = "Codex Harness";
 const description =
@@ -76,6 +76,11 @@ export default defineNuxtConfig({
   },
   image: { provider: "none" },
   hooks: {
+    "build:manifest"(manifest) {
+      for (const asset of Object.values(manifest)) {
+        if (asset.resourceType === "script") asset.prefetch = false;
+      }
+    },
     "content:file:beforeParse"({ file, collection }) {
       if (collection.name === "landing") return;
       const base = collection.name === "ru" ? "/ru/" : "/";

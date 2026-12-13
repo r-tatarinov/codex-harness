@@ -6,6 +6,8 @@ const { locale } = useI18n();
 const localePath = useLocalePath();
 const switchLocalePath = useSwitchLocalePath();
 const logo = useRuntimeConfig().app.baseURL + "harness.svg";
+
+await yieldToBrowser();
 </script>
 <template>
   <UHeader :ui="{ center: 'flex-1' }" :to="localePath('/')">
