@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
     defaults:
       run:
         shell: bash
@@ -233,7 +233,7 @@ jobs:
             platform: linux
           - os: windows-latest
             platform: windows
-          - os: macos-15-intel
+          - os: macos-26-intel
             platform: macos
     defaults:
       run:
