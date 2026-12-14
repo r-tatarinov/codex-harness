@@ -1,5 +1,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
+import recommended from "../vendor/eslint-js/recommended.cjs";
+import prettier from "../vendor/eslint-config-prettier/index.cjs";
 import { typedConfiguration } from "./typescript.mjs";
 import { config, coreRules, sonarRules, tsRules } from "./config.mjs";
 import { hasMetrics, metric, symbols } from "./symbols.mjs";
@@ -8,9 +10,9 @@ async function lintDependencies(request, local) {
   const typed = request.options.packages.includes("typescript-eslint");
   const hasVue = request.options.packages.includes("eslint-plugin-vue");
   return {
-    js: await local.load("@eslint/js"),
+    js: { configs: { recommended } },
     sonar: await local.load("eslint-plugin-sonarjs"),
-    prettier: await local.load("eslint-config-prettier"),
+    prettier,
     ts: typed ? await local.load("typescript-eslint") : null,
     vue: hasVue ? await local.load("eslint-plugin-vue") : null,
     vueParser: hasVue ? await local.load("vue-eslint-parser") : null,

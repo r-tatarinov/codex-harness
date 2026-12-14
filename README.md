@@ -24,6 +24,8 @@ A linter reports every matching issue. Harness compares findings against a basel
 
 Run Harness with Python 3.12+ and a Codex client that supports lifecycle hooks. The dashboard and Python checks work without Node.js. Frontend analysis uses your existing Node.js installation and local project dependencies.
 
+On Debian/Ubuntu, the system Python is managed by apt. Install applications in an isolated environment, for example with pipx. The `python -m pip` examples below assume the Python environment that owns your Harness installation; they do not target `/usr/bin/python3`. Do not use `sudo pip` or `--break-system-packages`.
+
 ### Configure once, manage checks anytime
 
 Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and start the global setup wizard. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
@@ -238,6 +240,8 @@ codex-harness doctor --cwd /path/to/project --json
 
 ## Updating an existing installation
 
+Choose the command matching your existing installation. For pipx use `pipx upgrade codex-harness`; for uv use `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. For the managed environment at `~/.local/share/codex-harness/venv`, use `uv pip install --python ~/.local/share/codex-harness/venv/bin/python --upgrade "codex-harness[init,pwa]"`. A pyenv installation uses its selected Python interpreter. Installing system pip does not update a separate Harness environment.
+
 Upgrade in the environment that owns the hook commands. This example includes the dashboard and the interactive terminal menu. Choose only the extras you use. Package updates preserve approval when policy files are unchanged. Legacy approvals remain valid after an exact fingerprint match; changed settings or hooks still require review.
 
 Stop the panel before upgrading. In versions with panel management, use `codex-harness ui --stop`. For 0.3.2 and earlier, stop the foreground process with Ctrl+C or use the service manager that launched it. The new management commands become available after upgrading.
@@ -256,7 +260,7 @@ Existing two-hook Python setups keep their `apply_patch` flow until you enable a
 
 Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
 
-Use the Python interpreter belonging to your installation for upgrades. For a uv-managed environment, run `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Unchanged policies remain approved. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, the next normal Codex request or UI launch registers it. Save drafts before accepting a PWA update. The short version flag is `-V`.
+Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, the next normal Codex request or UI launch registers it. Save drafts before accepting a PWA update. The short version flag is `-V`.
 
 ## Development and verification
 

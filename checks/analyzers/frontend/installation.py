@@ -12,12 +12,10 @@ from .process import NodeProcess
 LOCKFILES = {"pnpm": "pnpm-lock.yaml", "yarn": "yarn.lock", "npm": "package-lock.json"}
 PACKAGE_PINS = {
     "eslint": "10.16.0",
-    "@eslint/js": "10.0.1",
     "typescript-eslint": "8.75.0",
     "eslint-plugin-vue": "10.13.0",
     "vue-eslint-parser": "10.5.1",
     "eslint-plugin-sonarjs": "4.2.3",
-    "eslint-config-prettier": "10.2.0",
     "typescript": "6.0.3",
     "vue-tsc": "3.4.1",
     "prettier": "3.10.2",
@@ -142,9 +140,7 @@ def tool_packages(tool: str, project: ProjectSettings) -> set[str]:
         return names
     names = {
         "eslint",
-        "@eslint/js",
         "eslint-plugin-sonarjs",
-        "eslint-config-prettier",
     }
     stack = set(project.languages)
     if stack & {"typescript", "vue", "nuxt"}:

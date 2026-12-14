@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.3.4"
+version = "0.3.5"
 description = "Deterministic code quality hooks for OpenAI Codex CLI that prevent new violations and complexity regressions."
 authors = [{ name = "Roman Tatarinov" }]
 keywords = [
@@ -107,6 +107,8 @@ codex_harness = ["defaults/*.toml", "defaults/engineering.txt"]
     "vendor/semver/*/*.js",
     "vendor/semver/package.json",
     "vendor/semver/LICENSE",
+    "vendor/eslint-js/*",
+    "vendor/eslint-config-prettier/*",
 ]
 
 [tool.ruff.lint]

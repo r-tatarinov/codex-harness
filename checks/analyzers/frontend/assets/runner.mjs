@@ -64,6 +64,6 @@ try {
   const request = JSON.parse(readFileSync(0, "utf8"));
   console.log(JSON.stringify(await run(request)));
 } catch (error) {
-  console.error(error.stack ?? String(error));
+  console.error(error.message ?? String(error));
   process.exitCode = 2;
 }

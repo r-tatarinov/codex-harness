@@ -1,3 +1,11 @@
+codex-harness (0.3.5-1) UNRELEASED; urgency=medium
+
+  * Bundle upstream ESLint policy configurations with their licenses.
+  * Resolve peer dependencies from their owning project-local packages.
+  * Report missing analyzer packages before execution.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 16:06:10 +0300
+
 codex-harness (0.3.4-1) UNRELEASED; urgency=medium
 
   * Preserve policy approval across package-only upgrades.

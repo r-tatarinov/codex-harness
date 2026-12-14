@@ -53,16 +53,16 @@ Compatibility was exercised with these exact local versions:
 
 | Package | Version |
 | --- | --- |
-| eslint / @eslint/js | 10.16.0 / 10.0.1 |
+| eslint / bundled @eslint/js | 10.16.0 / 10.0.1 |
 | typescript-eslint / typescript | 8.75.0 / 6.0.3 |
 | eslint-plugin-vue / vue-eslint-parser | 10.13.0 / 10.5.1 |
 | eslint-plugin-sonarjs | 4.2.3 |
 | vue-tsc | 3.4.1 |
-| prettier / eslint-config-prettier | 3.10.2 / 10.2.0 |
+| prettier / bundled eslint-config-prettier | 3.10.2 / 10.2.0 |
 | semver | 7.8.6 |
 | Vue / Nuxt | 3.5.47 / 4.7.1 |
 
-The installer pins missing tooling to these versions and retains existing declarations. Keep the project's package-manager lockfile under version control. Doctor checks selected packages, peer requirements and Node engine ranges of required transitive dependencies using semver. It also checks effective rule and configuration loading. Harness has no fixed Node version. Local checks used Node 24.22.1 and 26.13.1. Rerun doctor and gates after dependency changes.
+The installer pins missing project tools to these versions and retains existing declarations; bundled configurations ship with Harness. Keep the project's package-manager lockfile under version control. Doctor checks selected packages, peer requirements and Node engine ranges of required transitive dependencies using semver. It also checks effective rule and configuration loading. Harness has no fixed Node version. Local checks used Node 24.22.1 and 26.13.1. Rerun doctor and gates after dependency changes.
 
 Upstream references: [ESLint configuration](https://eslint.org/docs/latest/use/configure/configuration-files), [typescript-eslint configurations](https://typescript-eslint.io/users/configs), [Vue flat configuration](https://eslint.vuejs.org/user-guide/), [SonarJS](https://github.com/SonarSource/SonarJS), [TypeScript options](https://www.typescriptlang.org/tsconfig/), [Vue language tools](https://github.com/vuejs/language-tools), [Nuxt type checking](https://nuxt.com/docs/4.x/guide/concepts/typescript), [Prettier configuration](https://prettier.io/docs/configuration).
 
@@ -71,3 +71,5 @@ Upstream references: [ESLint configuration](https://eslint.org/docs/latest/use/c
 Single-project compiler passes set `noEmit: true`; reference graphs use the upstream build mode with `emitDeclarationOnly: true`, `declaration: true`, `noEmitOnError: false` and output/declaration directories under the temporary overlay directory. No JavaScript or declarations are written into the project. Every compiler pass sets `noCheck: false`, uses English non-pretty diagnostics and keeps build-info temporary. Explicit rootDir is preserved; composite defaults retain the original configuration directory, while other declaration builds use the selected project root. Temporary output-path prefixes in diagnostics are normalized. Strict and Custom enable every `strictFlag` option declared by the installed TypeScript compiler. With TypeScript 6.0.3 these are `noImplicitAny`, `strictNullChecks`, `strictFunctionTypes`, `strictBindCallApply`, `strictPropertyInitialization`, `strictBuiltinIteratorReturn`, `noImplicitThis` and `useUnknownInCatchVariables`. They also set `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns` and `noFallthroughCasesInSwitch` to true. Vue additionally sets `strictTemplates: true`. Recommended retains the project's typing flags. Referenced composite projects retain their effective rootDir. Existing target, module, resolution, library and path-alias settings are inherited.
 
 Prettier calls `resolveConfig` with EditorConfig support, respects `.prettierignore`, infers the parser from the source path and calls `check` without writing. Harness does not impose a separate formatting style. All upstream style options remain those of the selected local Prettier version and project configuration. A previously unformatted file remains ordinary baseline debt; formatting is a per-file finding, not a count of individual whitespace edits.
+
+The mandatory ESLint pass ships the unmodified `@eslint/js` 10.0.1 recommended configuration and `eslint-config-prettier` 10.2.0 configuration with their MIT licenses. These are Harness policy resources and are not required as project dependencies. Existing project ESLint configurations may still import their own copies. ESLint, SonarJS, TypeScript/Vue plugins and compilers, and Prettier remain project-local tools. Global initialization does not install these tools into projects: review and approve missing dependencies in the project Installation screen before using its gates. Missing packages are reported together; peers resolve from the package that declares them, including pnpm layouts.
