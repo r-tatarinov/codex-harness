@@ -299,6 +299,10 @@ Harness поддерживает один корень проекта с вну�
 
 Проверки выполнялись на Linux с Python 3.12–3.15 и Node.js 24 и 26. CI включает проверки установщиков для Linux, Windows и macOS. WSL, интерактивная установка и работа браузера в Windows и macOS остаются непроверенными. Совместимость с Node.js определяют анализаторы. `project_timeout` задаёт время на всю проверку проекта каждым анализатором. Большим проектам может потребоваться больше времени.
 
+## Контакты
+
+[r.tatarinov@codex-harness.net](mailto:r.tatarinov@codex-harness.net)
+
 ## Лицензия
 
 [Apache License 2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE). Copyright © 2026 Roman Tatarinov.

@@ -1,5 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: codex-harness
+Upstream-Contact: Roman Tatarinov <r.tatarinov@codex-harness.net>
 Source: https://github.com/r-tatarinov/codex-harness
 
 Files: *

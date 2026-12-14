@@ -299,6 +299,10 @@ Harness supports one project root with internal TypeScript references. External 
 
 Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI includes installer checks for Linux, Windows and macOS. WSL and interactive installation and browser use on Windows and macOS remain unverified. Analyzer requirements determine Node compatibility. `project_timeout` gives each analyzer a budget for its entire project pass. Large projects may need more time.
 
+## Contact
+
+[r.tatarinov@codex-harness.net](mailto:r.tatarinov@codex-harness.net)
+
 ## License
 
 [Apache License 2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE). Copyright © 2026 Roman Tatarinov.

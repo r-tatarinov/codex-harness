@@ -78,10 +78,14 @@ function pageSchema({
   url: string;
   root: string;
 }): object[] {
-  const { repository, pypi } = useAppConfig();
+  const { repository, pypi, contact } = useAppConfig();
   const { domain, version } = useRuntimeConfig().public;
   const name = "Codex Harness";
-  const author = { "@type": "Person", name: "Roman Tatarinov" };
+  const author = {
+    "@type": "Person",
+    name: "Roman Tatarinov",
+    email: contact,
+  };
   const website = {
     "@type": "WebSite",
     "@id": domain + "#website",
