@@ -7,6 +7,8 @@ import { launchCommand } from "../pwa";
 
 const failure = computed(() => {
   switch (connection.value) {
+    case "stopped":
+      return { title: t("panelStopped"), body: t("panelStoppedBody") };
     case "offline":
       return { title: t("offline"), body: t("offlineBody") };
     case "login":
@@ -60,7 +62,7 @@ function retry(): void {
           class="wrap-anywhere"
         />
         <code
-          v-if="connection === 'offline' || connection === 'login'"
+          v-if="connection === 'offline'"
           class="block rounded-md bg-elevated px-3 py-2 text-sm"
           >{{ launchCommand }}</code
         >
@@ -71,6 +73,7 @@ function retry(): void {
           >
         </template>
         <UButton
+          v-if="connection !== 'stopped'"
           icon="i-lucide-refresh-cw"
           :label="connection === 'changed' ? t('refresh') : t('retry')"
           @click="retry"

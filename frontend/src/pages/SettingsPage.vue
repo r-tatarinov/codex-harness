@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, toRaw } from "vue";
+import { computed, ref, toRaw, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { prepareNuxt, reviewPath, sharedPython, state } from "../app";
+import {
+  prepareNuxt,
+  reviewPath,
+  sharedPython,
+  state,
+  run,
+  dirty,
+  stopPanel,
+} from "../app";
+import { request } from "../api";
 import { locale, t } from "../i18n";
 import {
   canInstall,
@@ -15,6 +24,37 @@ import PythonToolFields from "../components/PythonToolFields.vue";
 
 const router = useRouter();
 const resetOpen = ref(false);
+const panelAction = ref<"install" | "remove" | "stop">();
+const launcher = ref<{ installed: boolean; path: string }>();
+const panelActionTitle = computed(() => {
+  if (panelAction.value === "stop") return t("stopPanel");
+  return panelAction.value === "remove"
+    ? t("removeLauncher")
+    : t("installLauncher");
+});
+const panelActionBody = computed(() =>
+  panelAction.value === "stop" ? t("stopPanelBody") : t("launcherBody"),
+);
+onMounted(async () => {
+  await run(async () => {
+    launcher.value = await request("/application/launcher", undefined);
+  });
+});
+
+async function confirmPanelAction(): Promise<void> {
+  const action = panelAction.value;
+  if (!action) return;
+  const completed =
+    action === "stop"
+      ? await stopPanel()
+      : await run(async () => {
+          launcher.value = await request("/application/launcher", {
+            action,
+            confirmed: true,
+          });
+        });
+  if (completed) panelAction.value = undefined;
+}
 const settings = computed(() => state.draft.settings);
 const languages = [
   { value: "en" as const, label: "English" },
@@ -95,6 +135,46 @@ async function review(): Promise<void> {
               :label="t('installApp')"
               @click="install"
             />
+            <section class="space-y-3 border-t border-default pt-4">
+              <h3 class="font-semibold">{{ t("desktopLauncher") }}</h3>
+              <p class="max-w-prose text-muted">{{ t("launcherBody") }}</p>
+              <code
+                v-if="launcher?.installed"
+                class="block text-muted wrap-anywhere"
+                >{{ launcher.path }}</code
+              >
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  icon="i-lucide-monitor"
+                  :label="
+                    launcher?.installed
+                      ? t('removeLauncher')
+                      : t('installLauncher')
+                  "
+                  :disabled="
+                    !launcher ||
+                    state.busy ||
+                    state.checking ||
+                    state.operation.status === 'running'
+                  "
+                  @click="
+                    panelAction = launcher?.installed ? 'remove' : 'install'
+                  "
+                />
+                <UButton
+                  icon="i-lucide-power"
+                  color="neutral"
+                  variant="outline"
+                  :label="t('stopPanel')"
+                  :disabled="
+                    state.busy ||
+                    state.checking ||
+                    state.operation.status === 'running'
+                  "
+                  @click="panelAction = 'stop'"
+                />
+              </div>
+            </section>
           </div>
         </section>
       </template>
@@ -232,5 +312,38 @@ async function review(): Promise<void> {
         </section>
       </template>
     </UTabs>
+    <UModal
+      :open="!!panelAction"
+      :title="panelActionTitle"
+      :description="panelActionBody"
+      @update:open="
+        (value) => {
+          if (!value) panelAction = undefined;
+        }
+      "
+    >
+      <template v-if="panelAction === 'stop' && dirty" #body>
+        <UAlert
+          color="warning"
+          variant="subtle"
+          :title="t('unsaved')"
+          :description="t('stopPanelUnsaved')"
+        />
+      </template>
+      <template #footer>
+        <UButton
+          :label="t('cancel')"
+          color="neutral"
+          variant="outline"
+          :disabled="state.busy"
+          @click="panelAction = undefined"
+        />
+        <UButton
+          :label="panelActionTitle"
+          :loading="state.busy"
+          @click="confirmPanelAction"
+        />
+      </template>
+    </UModal>
   </div>
 </template>

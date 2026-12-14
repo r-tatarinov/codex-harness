@@ -54,6 +54,8 @@ npm run generate
 
 ## Ранее выполненные проверки
 
+В пакете находятся неизменённые исходники node-semver 7.8.6 и лицензия ISC в `checks/analyzers/frontend/vendor/semver`. Обновляйте их из зафиксированного пакета `frontend/node_modules/semver`, сохраняя `classes/`, `functions/`, `internal/`, `ranges/`, `index.js`, `package.json` и `LICENSE`. Debian-пакет использует вместо этой копии ссылку на системный пакет `node-semver`. Для Python-only проектов Node.js по-прежнему не требуется.
+
 Для 0.3.0 проверяли Linux, Python 3.12–3.15, установку и интерфейс, проекты Python, JavaScript, TypeScript, Vue, Nuxt и смешанные проекты. В Chromium проверялись оба языка, мобильная вёрстка, автономная оболочка и восстановление соединения. Активацию хуков требуется подтвердить в Codex.
 
 ## Время работы хуков

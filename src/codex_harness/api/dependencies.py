@@ -5,14 +5,24 @@ from litestar.datastructures import State
 from litestar.di import NamedDependency
 from litestar.exceptions import HTTPException
 
+from ..desktop import DesktopLauncher
 from .access import BrowserSession
 from .context import ProjectContext
+from .panel_control import PanelControl
 from .routers.rules.catalog import RuleCatalog
 from .workspace import Workspace
 
 
 def browser_session(state: State) -> BrowserSession:
     return state.session
+
+
+def panel_control(state: State) -> PanelControl:
+    return state.panel
+
+
+def desktop_launcher(panel: NamedDependency[PanelControl]) -> DesktopLauncher:
+    return DesktopLauncher(panel.instance.port)
 
 
 def workspace(state: State) -> Workspace:
@@ -35,19 +45,14 @@ def current(request: Request, space: NamedDependency[Workspace]) -> ProjectConte
 def exclusive(
     project: NamedDependency[ProjectContext],
     space: NamedDependency[Workspace],
+    panel: NamedDependency[PanelControl],
 ) -> Iterator[Workspace]:
-    if not space.changes.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail="Another operation is in progress")
-    try:
+    with space.idle():
+        if panel.stopping:
+            raise HTTPException(status_code=409, detail="Panel is stopping")
         if space.current is not project:
             raise HTTPException(
                 status_code=409,
                 detail="Active workspace changed. Reload the interface.",
             )
-        if project.operation.status == "running":
-            raise HTTPException(
-                status_code=409, detail="An installation is in progress"
-            )
         yield space
-    finally:
-        space.changes.release()

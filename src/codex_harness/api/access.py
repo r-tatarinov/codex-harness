@@ -36,10 +36,21 @@ class BrowserSession:
                     detail="Reopen the link printed by Harness"
                 )
             self.token = ""
-        expires = str(int(time.time()) + 8 * 60 * 60)
+        self.renew(response)
+
+    def launch_url(self) -> str:
+        with self._lock:
+            self.token = secrets.token_urlsafe(32)
+            return f"http://{self.host}/index.html#/?token={self.token}"
+
+    def renew(self, response: Response) -> None:
+        lifetime = 30 * 24 * 60 * 60
+        expires = str(int(time.time()) + lifetime)
         response.set_cookie(
             self.cookie,
             f"{expires}.{self._signature(expires)}",
+            max_age=lifetime,
+            path="/",
             httponly=True,
             samesite="strict",
         )

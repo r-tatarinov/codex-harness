@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.3.2"
+version = "0.3.3"
 description = "Deterministic code quality hooks for OpenAI Codex CLI that prevent new violations and complexity regressions."
 authors = [{ name = "Roman Tatarinov" }]
 keywords = [
@@ -65,6 +65,7 @@ packages = [
     "codex_harness",
     "codex_harness.api",
     "codex_harness.api.routers",
+    "codex_harness.api.routers.application",
     "codex_harness.api.routers.analyzers",
     "codex_harness.api.routers.diagnostics",
     "codex_harness.api.routers.hooks",
@@ -100,7 +101,13 @@ codex_harness = "src/codex_harness"
 codex_harness = ["defaults/*.toml", "defaults/engineering.txt"]
 "codex_harness.api" = ["static/*", "static/assets/*"]
 "codex_harness.quality" = ["recommended-rules.json", "strict-rules.json"]
-"codex_harness.checks.analyzers.frontend" = ["assets/*.mjs"]
+"codex_harness.checks.analyzers.frontend" = [
+    "assets/*.mjs",
+    "vendor/semver/*.js",
+    "vendor/semver/*/*.js",
+    "vendor/semver/package.json",
+    "vendor/semver/LICENSE",
+]
 
 [tool.ruff.lint]
 extend-select = ["PLC0415", "C414", "SIM114", "RUF034"]

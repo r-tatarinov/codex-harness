@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from . import __version__
 from .errors import OPERATION_ERRORS
 
 
@@ -39,6 +40,9 @@ def configure_server(parser: argparse.ArgumentParser) -> None:
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="codex-harness")
+    parser.add_argument(
+        "--version", "-V", action="version", version=f"codex-harness {__version__}"
+    )
     subcommands = parser.add_subparsers(dest="command", required=True)
     doctor = subcommands.add_parser(
         "doctor", help="Inspect installation and safely exercise both hooks"
@@ -52,6 +56,22 @@ def parse_arguments() -> argparse.Namespace:
     ui = subcommands.add_parser("ui", help="Open the local Harness dashboard")
     ui.add_argument("--cwd", type=Path, help="Open a specific project directory")
     configure_server(ui)
+    operations = ui.add_mutually_exclusive_group()
+    operations.add_argument(
+        "--background", action="store_true", help="Start or reopen the desktop panel"
+    )
+    operations.add_argument(
+        "--stop", action="store_true", help="Stop only the panel backend"
+    )
+    operations.add_argument(
+        "--install-app", action="store_true", help="Install a user desktop launcher"
+    )
+    operations.add_argument(
+        "--uninstall-app",
+        action="store_true",
+        help="Remove the Harness desktop launcher",
+    )
+    ui.add_argument("--background-child", action="store_true", help=argparse.SUPPRESS)
     policy = subcommands.add_parser(
         "policy", help="Inspect or explicitly approve a project policy"
     )
@@ -61,10 +81,26 @@ def parse_arguments() -> argparse.Namespace:
     arguments = parser.parse_args()
     if arguments.command == "init":
         validate_init(parser, arguments)
+    if arguments.command == "ui":
+        validate_ui(parser, arguments)
     port = getattr(arguments, "port", None)
     if port is not None and not 1 <= port <= 65535:
         parser.error("--port must be between 1 and 65535")
     return arguments
+
+
+def validate_ui(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> None:
+    if (arguments.stop or arguments.install_app or arguments.uninstall_app) and (
+        arguments.cwd is not None or arguments.no_browser
+    ):
+        parser.error("--cwd and --no-browser apply to launching the panel")
+    if arguments.background_child and (
+        arguments.background
+        or arguments.stop
+        or arguments.install_app
+        or arguments.uninstall_app
+    ):
+        parser.error("Invalid internal panel launch")
 
 
 def validate_init(
@@ -122,6 +158,8 @@ def run_command(arguments: argparse.Namespace) -> int:
 
 
 def run_ui(arguments: argparse.Namespace) -> int:
+    if arguments.command == "ui" and (arguments.stop or arguments.uninstall_app):
+        return run_panel_action(arguments)
     try:
         server = importlib.import_module("codex_harness.api.server")
     except ModuleNotFoundError as exc:
@@ -129,15 +167,41 @@ def run_ui(arguments: argparse.Namespace) -> int:
             'Install the optional UI with python -m pip install "codex-harness[pwa]"'
         ) from exc
     mode = "global" if getattr(arguments, "global_scope", False) else arguments.command
+    if arguments.command == "ui" and (arguments.install_app or arguments.background):
+        return run_panel_action(arguments)
     try:
-        return server.serve(
+        panel = server.PanelServer(
             arguments.cwd,
             mode,
             arguments.port or 8765,
-            arguments.no_browser,
+        )
+        return panel.run(
+            no_browser=arguments.no_browser,
+            background_child=getattr(arguments, "background_child", False),
         )
     except KeyboardInterrupt:
         return 0
+
+
+def run_panel_action(arguments: argparse.Namespace) -> int:
+    if arguments.install_app or arguments.uninstall_app:
+        desktop = importlib.import_module("codex_harness.desktop")
+        launcher = desktop.DesktopLauncher(arguments.port or 8765)
+        path = launcher.uninstall() if arguments.uninstall_app else launcher.install()
+        print(f"Desktop launcher: {path}")
+        return 0
+    client = importlib.import_module("codex_harness.ui_client")
+    panel = client.PanelClient(arguments.port or 8765)
+    if arguments.stop:
+        panel.stop()
+        print("Panel stopped. Codex hooks remain active.")
+        return 0
+    url = panel.start(arguments.cwd, no_browser=arguments.no_browser)
+    if not arguments.no_browser:
+        browser = importlib.import_module("codex_harness.ui_browser")
+        if not browser.PanelBrowser().open(url, app_window=True):
+            print(f"Open this private link in a local browser: {url}")
+    return 0
 
 
 def run_doctor(arguments: argparse.Namespace) -> int:

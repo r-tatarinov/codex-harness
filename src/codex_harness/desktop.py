@@ -1,0 +1,194 @@
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from . import __version__
+from .checks.config import HARNESS_ROOT
+from .checks.locking import FileLock
+from .checks.storage import AtomicFile
+from .desktop_values import (
+    desktop_entry,
+    mac_icon,
+    mac_launcher,
+    mac_metadata,
+    windows_icon,
+    windows_shortcut,
+)
+from .ui_schema import LauncherStatus
+
+
+class DesktopLauncher:
+    def __init__(self, port: int = 8765) -> None:
+        self.port = port
+        self.directory = HARNESS_ROOT / "ui"
+        self.receipt = AtomicFile(self.directory / "desktop.json")
+        self._static = Path(__file__).parent / "api/static"
+        self._paths = self._destinations()
+        self.target = self._paths[0]
+
+    def status(self) -> LauncherStatus:
+        return {
+            "installed": self.receipt.path.exists() and self._owned(),
+            "path": str(self.target),
+        }
+
+    def install(self) -> Path:
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with FileLock(self.directory / "desktop.lock").held():
+            return self._install()
+
+    def uninstall(self) -> Path:
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with FileLock(self.directory / "desktop.lock").held():
+            if not self.receipt.path.exists():
+                return self.target
+            if not self._owned():
+                raise ValueError(
+                    "Desktop launcher changed; keep it or remove it manually"
+                )
+            for path in self._paths:
+                path.unlink(missing_ok=True)
+            self.receipt.path.unlink()
+            if sys.platform == "darwin":
+                for directory in (
+                    "Contents/MacOS",
+                    "Contents/Resources",
+                    "Contents",
+                    "",
+                ):
+                    folder = self.target.parent.parent.parent / directory
+                    if folder.is_dir() and not any(folder.iterdir()):
+                        folder.rmdir()
+        return self.target
+
+    def _install(self) -> Path:
+        command = self._command()
+        if self.receipt.path.exists():
+            if not self._owned():
+                raise ValueError(
+                    "Desktop launcher changed; review it before reinstalling"
+                )
+            record = self.receipt.read_json()
+            if record["command"] == command and record["version"] == __version__:
+                return self.target
+        elif any(path.exists() or path.is_symlink() for path in self._paths):
+            raise ValueError(
+                f"Existing launcher files would be replaced: {self.target}"
+            )
+        for path in self._paths:
+            if path.resolve() != path:
+                raise ValueError(f"Symlinked launcher path is unsupported: {path}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+        self._write(command)
+        self.receipt.write_json(
+            {"command": command, "version": __version__, "files": self._fingerprints()}
+        )
+        return self.target
+
+    def _destinations(self) -> tuple[Path, ...]:
+        if sys.platform == "darwin":
+            bundle = Path.home().resolve() / "Applications/Codex Harness.app/Contents"
+            return (
+                bundle / "MacOS/codex-harness",
+                bundle / "Info.plist",
+                bundle / "Resources/harness.icns",
+            )
+        if os.name == "nt":
+            programs = (
+                Path(os.environ["APPDATA"]).resolve()
+                / "Microsoft/Windows/Start Menu/Programs"
+            )
+            icons = Path(os.environ["LOCALAPPDATA"]).resolve() / "codex-harness"
+            return programs / "Codex Harness.lnk", icons / "harness.ico"
+        applications = Path(
+            os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")
+        ).resolve()
+        return (
+            applications / "applications/codex-harness.desktop",
+            applications / "icons/hicolor/192x192/apps/codex-harness.png",
+        )
+
+    def _command(self) -> list[str]:
+        executable = Path(sys.executable)
+        if os.name == "nt":
+            windowed = executable.with_name("pythonw.exe")
+            if windowed.is_file():
+                executable = windowed
+        return [
+            str(executable),
+            "-c",
+            "from codex_harness.cli import main; raise SystemExit(main())",
+            "ui",
+            "--background",
+            "--port",
+            str(self.port),
+        ]
+
+    def _write(self, command: list[str]) -> None:
+        with tempfile.TemporaryDirectory(dir=self.directory) as temporary:
+            staged = tuple(Path(temporary) / path.name for path in self._paths)
+            self._prepare(command, staged)
+            if self.receipt.path.exists():
+                if not self._owned():
+                    raise ValueError("Desktop launcher changed during installation")
+            elif any(path.exists() or path.is_symlink() for path in self._paths):
+                raise ValueError("Launcher files appeared during installation")
+            for source, target in zip(staged, self._paths, strict=True):
+                AtomicFile(target).write_bytes(source.read_bytes())
+            if os.name != "nt":
+                self.target.chmod(0o755)
+
+    def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
+        if sys.platform == "darwin":
+            AtomicFile(staged[0]).write_text(mac_launcher(command))
+            staged[1].write_bytes(mac_metadata())
+            staged[2].write_bytes(
+                mac_icon((self._static / "icon-512.png").read_bytes())
+            )
+            return
+        if os.name == "nt":
+            staged[1].write_bytes(
+                windows_icon((self._static / "icon-192.png").read_bytes())
+            )
+            self._write_windows(command, staged[0])
+            return
+        AtomicFile(staged[0]).write_text(desktop_entry(command, self._paths[1]))
+        shutil.copyfile(self._static / "icon-192.png", staged[1])
+
+    def _write_windows(self, command: list[str], target: Path) -> None:
+        script = windows_shortcut(target, command, self._paths[1])
+        subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-NonInteractive",
+                "-EncodedCommand",
+                script,
+            ],
+            check=True,
+            timeout=20,
+            stdout=subprocess.DEVNULL,
+        )
+
+    def _owned(self) -> bool:
+        record = self.receipt.read_json()
+        if not isinstance(record, dict) or set(record) != {
+            "command",
+            "version",
+            "files",
+        }:
+            raise ValueError("Invalid launcher receipt")
+        return record["files"] == self._fingerprints()
+
+    def _fingerprints(self) -> dict[str, str | None]:
+        result = {}
+        for path in self._paths:
+            digest = None
+            if path.is_file() and path.resolve() == path:
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            result[str(path)] = digest
+        return result

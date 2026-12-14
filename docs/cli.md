@@ -11,6 +11,8 @@ Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactiv
 
 ## Local interface
 
+`codex-harness --version` or `codex-harness -V` prints the installed version without starting diagnostics or reading configuration.
+
 ```sh
 python -m pip install "codex-harness[pwa]"
 codex-harness init --pwa --cwd /path/to/project
@@ -42,6 +44,27 @@ Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the us
 An inherited project needs no local initialization. Select it in the workspace menu or use `init --cwd PATH` for exceptions. Only differences are saved in `.codex/harness.toml` with `inherit_global = true`. Lists replace the corresponding global list. Rule and limit tables override individual keys, for example `C901` under `[python.tools.ruff.limits]`. **Use global settings** on the project dashboard previews a return to inheritance. An existing configuration keeps its schema and inheritance markers.
 
 Global setup leaves standalone configurations and project hook files untouched. If a project already registered hooks, review `init --cwd PATH --dry-run` and apply the project plan once. It converts the settings to differences and removes exact local duplicates. Check customized registrations manually. Select **Global** or rerun `init --global` to review changes to shared policy.
+
+## Desktop launcher
+
+```sh
+codex-harness ui --install-app
+codex-harness ui --background
+codex-harness ui --stop
+codex-harness ui --uninstall-app
+```
+
+The user launcher starts the backend on demand. Linux uses a desktop entry, Windows a Start menu shortcut, and macOS an application in `~/Applications`. Chrome, Chromium and Edge open a separate window when available. Other browsers open a tab. No login autostart is installed.
+
+`--background` reuses a running panel or starts one without keeping a terminal open. It accepts `--cwd`, `--port` and `--no-browser`. Reopening it issues a fresh private link without restarting the server. An occupied foreign port is an error. `--stop` stops only the panel on the selected port and succeeds if it is already stopped. Installation or other active operations prevent shutdown. Codex hooks continue working.
+
+The install/remove commands accept `--port`; they reject `--cwd` and `--no-browser`. Repeated installation is idempotent. Removal preserves the package, projects and browser PWA. Modified launcher files require manual review.
+
+## Upgrade
+
+For 0.3.2 and earlier, stop the foreground panel with Ctrl+C or use its existing service manager. Those versions do not have `ui --stop`. The commands below apply after installing a version with panel management.
+
+Stop the panel before upgrading in its original Python environment. Run `python -m pip install --upgrade "codex-harness[init,pwa]"`, or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`, review the global or project policy with `init`, then open the launcher. If the environment moved, repeat `ui --install-app`. Save drafts before accepting a frontend update.
 
 ## Initialize
 

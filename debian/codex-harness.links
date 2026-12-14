@@ -2,3 +2,4 @@ usr/share/man/man1/codex-harness.1.gz usr/share/man/man1/codex-harness-check.1.g
 usr/share/man/man1/codex-harness.1.gz usr/share/man/man1/codex-harness-ruff.1.gz
 usr/share/man/man1/codex-harness.1.gz usr/share/man/man1/codex-harness-pre-tool.1.gz
 usr/share/man/man1/codex-harness.1.gz usr/share/man/man1/codex-harness-post-tool.1.gz
+usr/share/nodejs/semver usr/lib/python3/dist-packages/codex_harness/checks/analyzers/frontend/vendor/semver

@@ -44,6 +44,12 @@ class LocalRequests:
     def authorize(self, connection: ASGIConnection, handler: BaseRouteHandler) -> None:
         if connection.headers.getall("x-harness", []) != ["1"]:
             raise PermissionDeniedException(detail="Use the local Harness interface")
+        if connection.url.path in {
+            "/application",
+            "/application/open",
+            "/application/stop",
+        } and connection.app.state.panel.authorized(connection.headers):
+            return
         if (
             connection.scope.get("method") == "POST"
             and connection.url.path == "/session"

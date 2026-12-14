@@ -17,17 +17,24 @@ from ..doctor.service import HarnessDoctor
 from ..hook_registration import HookRegistration
 from .access import BrowserSession
 from .context import ProjectContext
+from .panel_control import PanelControl
 from .routers.routes import includes_routes
 from .routers.rules.catalog import RuleCatalog
 from .security import LocalRequests
 from .workspace import Workspace
 
 
-def create_app(root: Path | None, session: BrowserSession, static: Path) -> Litestar:
+def create_app(
+    root: Path | None,
+    session: BrowserSession,
+    static: Path,
+    control: PanelControl | None = None,
+) -> Litestar:
     local = LocalRequests(session.host)
     state = State(
         {
             "session": session,
+            "panel": control or PanelControl(session),
             "catalog": RuleCatalog(),
             "workspace": Workspace(
                 root,

@@ -1,64 +1,86 @@
 import socket
 import threading
-import webbrowser
+from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
 
 import uvicorn
 
 from ..checks.config import HARNESS_ROOT
+from ..checks.storage import AtomicFile
+from ..ui_browser import PanelBrowser
 from .access import BrowserSession
 from .application import create_app
+from .panel_control import PanelControl
 
 
-def serve(
-    cwd: Path | None, mode: Literal["init", "ui", "global"], port: int, no_browser: bool
-) -> int:
-    static = Path(__file__).with_name("static")
-    if not (static / "index.html").is_file():
-        raise RuntimeError(
-            "Missing UI bundle. Install the release wheel with [pwa] or run "
-            "npm ci and npm run build in frontend/ before building the package."
+class PanelServer:
+    def __init__(
+        self,
+        cwd: Path | None,
+        mode: Literal["init", "ui", "global"],
+        port: int,
+    ) -> None:
+        self.port = port
+        self.session = BrowserSession(HARNESS_ROOT / "ui", port, mode)
+        self.control = PanelControl(self.session, self._stop)
+        self._record = AtomicFile(self.session.directory / f"server-{port}.json")
+        static = Path(__file__).with_name("static")
+        if not (static / "index.html").is_file():
+            raise RuntimeError(
+                "Missing UI bundle. Install the release wheel with [pwa] or build frontend/ first."
+            )
+        self._server = uvicorn.Server(
+            uvicorn.Config(
+                create_app(cwd, self.session, static, self.control),
+                access_log=False,
+                proxy_headers=False,
+                log_level="warning",
+                host="127.0.0.1",
+                port=port,
+            )
         )
-    with listen(port) as listener:
-        session = BrowserSession(HARNESS_ROOT / "ui", port, mode)
-        app = create_app(cwd, session, static)
-        announce(session, no_browser)
-        config = uvicorn.Config(
-            app,
-            access_log=False,
-            proxy_headers=False,
-            log_level="warning",
-            host="127.0.0.1",
-            port=port,
+
+    def run(self, *, no_browser: bool, background_child: bool = False) -> int:
+        with self._listen() as listener:
+            self._record.write_json(asdict(self.control.instance))
+            try:
+                if not background_child:
+                    self._announce(no_browser)
+                self._server.run(sockets=[listener])
+            finally:
+                self._clear_record()
+        return 0
+
+    def _listen(self) -> socket.socket:
+        try:
+            return socket.create_server(("127.0.0.1", self.port))
+        except OSError as exc:
+            raise RuntimeError(
+                f"Cannot listen on 127.0.0.1:{self.port}. Stop the other server or choose --port ({exc})."
+            ) from exc
+
+    def _announce(self, no_browser: bool) -> None:
+        url = self.session.launch_url()
+        print(
+            f"Codex Harness · http://{self.session.host}/ · Ctrl+C to stop", flush=True
         )
-        uvicorn.Server(config).run(sockets=[listener])
-    return 0
-
-
-def listen(port: int) -> socket.socket:
-    try:
-        return socket.create_server(("127.0.0.1", port))
-    except OSError as exc:
-        raise RuntimeError(
-            f"Cannot listen on 127.0.0.1:{port}. Close the other server "
-            f"or select another --port ({exc})."
-        ) from exc
-
-
-def announce(session: BrowserSession, no_browser: bool) -> None:
-    url = f"http://{session.host}/index.html#/?token={session.token}"
-    print(f"Codex Harness · http://{session.host}/ · Ctrl+C to stop", flush=True)
-    if no_browser:
-        print(f"Open this private link in a local browser: {url}", flush=True)
-        return
-    threading.Thread(target=open_browser, args=(url,), daemon=True).start()
-
-
-def open_browser(url: str) -> None:
-    try:
-        if webbrowser.open(url):
+        if no_browser:
+            print(f"Open this private link in a local browser: {url}", flush=True)
             return
-    except (OSError, webbrowser.Error):
-        pass
-    print(f"Open this private link in a local browser: {url}", flush=True)
+        threading.Thread(target=self._open_browser, args=(url,), daemon=True).start()
+
+    def _open_browser(self, url: str) -> None:
+        if not PanelBrowser().open(url):
+            print(f"Open this private link in a local browser: {url}", flush=True)
+
+    def _clear_record(self) -> None:
+        if (
+            self._record.path.exists()
+            and self._record.read_json().get("identity")
+            == self.control.instance.identity
+        ):
+            self._record.path.unlink()
+
+    def _stop(self) -> None:
+        self._server.should_exit = True

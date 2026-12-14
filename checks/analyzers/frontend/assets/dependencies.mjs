@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import semver from "../vendor/semver/index.js";
 
 export function resolver(root) {
   const require = createRequire(path.join(root, "package.json"));
@@ -28,7 +29,7 @@ export function resolver(root) {
 }
 
 function checkPeers(name, manifest, context) {
-  const { request, local, semver } = context;
+  const { request, local } = context;
   for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
     const exists = fs.existsSync(
       path.join(request.root, "node_modules", peer, "package.json"),
@@ -42,7 +43,7 @@ function checkPeers(name, manifest, context) {
   }
 }
 
-function engine(manifest, semver) {
+function engine(manifest) {
   if (
     manifest.engines?.node &&
     !semver.satisfies(process.version, manifest.engines.node)
@@ -60,28 +61,27 @@ function dependencyManifest(require, name) {
   return fs.realpathSync(filename);
 }
 
-function dependencyEngines(filename, semver, seen) {
+function dependencyEngines(filename, seen) {
   if (seen.has(filename)) return;
   seen.add(filename);
   const manifest = JSON.parse(fs.readFileSync(filename, "utf8"));
-  engine(manifest, semver);
+  engine(manifest);
   const require = createRequire(filename);
   for (const name of Object.keys(manifest.dependencies ?? {})) {
     if (name in (manifest.optionalDependencies ?? {})) continue;
-    dependencyEngines(dependencyManifest(require, name), semver, seen);
+    dependencyEngines(dependencyManifest(require, name), seen);
   }
 }
 
-export async function dependencies(request) {
+export function dependencies(request) {
   const local = resolver(request.root);
-  const semver = await local.load("semver");
   const seen = new Set();
   for (const name of request.options.packages) {
     const manifest = local.manifest(name);
-    engine(manifest, semver);
-    checkPeers(name, manifest, { request, local, semver });
+    engine(manifest);
+    checkPeers(name, manifest, { request, local });
     if (request.options.probe)
-      dependencyEngines(dependencyManifest(local.require, name), semver, seen);
+      dependencyEngines(dependencyManifest(local.require, name), seen);
   }
   return local;
 }

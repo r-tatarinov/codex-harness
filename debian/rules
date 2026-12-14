@@ -7,5 +7,9 @@ export PYBUILD_TEST_ARGS={interpreter} -c 'from codex_harness import __version__
 %:
 	dh $@ --buildsystem=pybuild
 
+override_dh_auto_install:
+	dh_auto_install
+	rm -r debian/codex-harness/usr/lib/python3/dist-packages/codex_harness/checks/analyzers/frontend/vendor/semver
+
 override_dh_python3:
 	dh_python3 -V 3.12- --recommends-section=init

@@ -16,7 +16,7 @@ Package: codex-harness
 Architecture: all
 Depends: ${misc:Depends}, ${python3:Depends}
 Recommends: ${python3:Recommends}
-Suggests: nodejs
+Suggests: nodejs, node-semver (>= 7)
 Description: code quality regression gates for Codex agents
  Codex Harness compares analyzer findings before and after changes, allowing
  existing technical debt while rejecting new violations and worsening metrics.

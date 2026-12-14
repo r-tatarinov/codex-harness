@@ -1,6 +1,9 @@
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+
+from litestar.exceptions import HTTPException
 
 from ..checks.config import HARNESS_ROOT
 from ..checks.locking import FileLock
@@ -62,6 +65,27 @@ class Workspace:
         if self._locator.find(root) not in (root, None):
             raise ValueError("Project root changed. Reopen with --cwd.")
         return self._connect(root)
+
+    def open_local(self, root: Path) -> None:
+        root = root.resolve()
+        if not root.is_dir():
+            raise ValueError("Project directory does not exist")
+        self.activate(self._connect(self._initial_root(root)))
+
+    @contextmanager
+    def idle(self) -> Iterator[None]:
+        if not self.changes.acquire(blocking=False):
+            raise HTTPException(
+                status_code=409, detail="Another operation is in progress"
+            )
+        try:
+            if self.current.operation.status == "running":
+                raise HTTPException(
+                    status_code=409, detail="An installation is in progress"
+                )
+            yield
+        finally:
+            self.changes.release()
 
     def activate(self, project: ProjectContext) -> None:
         if project.global_scope:

@@ -109,7 +109,28 @@ const messages = {
     "These settings apply to Python checks across all projects for this user.",
     "Эти настройки действуют на проверки Python во всех проектах пользователя.",
   ],
-  installApp: ["Install app", "Установить приложение"],
+  installApp: ["Install browser PWA", "Установить PWA через браузер"],
+  desktopLauncher: ["Harness desktop launcher", "Системный ярлык Harness"],
+  installLauncher: ["Create Harness launcher", "Создать ярлык Harness"],
+  removeLauncher: ["Remove Harness launcher", "Удалить ярлык Harness"],
+  launcherBody: [
+    "The Harness icon starts the local panel when needed and opens it. Removing the icon keeps Harness and its settings installed. The browser's PWA icon connects to an already running server.",
+    "Иконка Harness запускает локальную панель при необходимости и открывает её. Удаление ярлыка сохраняет Harness и настройки. Иконка PWA, установленной браузером, подключается к уже работающему серверу.",
+  ],
+  stopPanel: ["Turn off panel", "Выключить панель"],
+  stopPanelBody: [
+    "Stop the panel backend for all open windows until the next launch from the Harness icon or CLI. Codex hooks and quality checks continue working.",
+    "Остановить backend панели для всех открытых окон до следующего запуска через иконку Harness или CLI. Хуки Codex и проверки качества продолжат работать.",
+  ],
+  stopPanelUnsaved: [
+    "Unsaved edits will be lost when you leave. Applied configuration and hooks remain in place.",
+    "Несохранённые изменения будут потеряны при выходе. Применённые настройки и хуки сохранятся.",
+  ],
+  panelStopped: ["Panel is turned off", "Панель выключена"],
+  panelStoppedBody: [
+    "Codex hooks remain active. Open the Harness desktop icon to start the panel again, or run codex-harness ui --background.",
+    "Хуки Codex продолжают работать. Для повторного запуска панели откройте системную иконку Harness или выполните codex-harness ui --background.",
+  ],
   requestFailed: ["Request failed", "Ошибка запроса"],
   configRecovery: [
     "Run diagnostics from the project directory. Check the configuration and retry.",
@@ -137,8 +158,8 @@ const messages = {
   ],
   login: ["Open the link from the terminal", "Откройте ссылку из терминала"],
   loginBody: [
-    "Open the full private URL printed by Harness in this browser. Restart the server for a new one-time link.",
-    "Откройте в этом браузере полную приватную ссылку из терминала. Для новой одноразовой ссылки перезапустите сервер.",
+    "This browser has no valid sign-in. Open the private link from Harness in the same browser profile. Sign-in is remembered for 30 days and renewed while you use the app. A new link requires restarting the local server.",
+    "В этом браузере нет действующего входа. Откройте приватную ссылку Harness в том же профиле браузера. Вход сохраняется на 30 дней и продлевается при использовании приложения. Для новой ссылки требуется перезапуск локального сервера.",
   ],
   changed: ["Workspace changed", "Рабочее пространство изменилось"],
   changedBody: [

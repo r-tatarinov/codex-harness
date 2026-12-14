@@ -67,6 +67,7 @@ export const updateApp = registerSW({
   },
   onRegisteredSW(...args) {
     offlineReady.value = !!args[1]?.active;
+    if (args[1]?.waiting) updateAvailable.value = true;
   },
   onRegisterError() {
     registrationFailed.value = true;

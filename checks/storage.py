@@ -20,13 +20,16 @@ class AtomicFile:
         self.write_text(json.dumps(value, ensure_ascii=False))
 
     def write_text(self, text: str, *, exclusive: bool = False) -> None:
+        self.write_bytes(self.encoded(text), exclusive=exclusive)
+
+    def write_bytes(self, content: bytes, *, exclusive: bool = False) -> None:
         temporary: Path | None = None
         try:
             with tempfile.NamedTemporaryFile(
                 dir=self.path.parent, delete=False
             ) as file:
                 temporary = Path(file.name)
-                file.write(self.encoded(text))
+                file.write(content)
                 file.flush()
                 os.fsync(file.fileno())
             self._commit(temporary, exclusive)

@@ -16,8 +16,10 @@ class SessionRouter(SessionBaseRouter):
         self,
         browser: NamedDependency[BrowserSession],
         space: NamedDependency[Workspace],
-    ) -> SessionInfo:
-        return self.get_session(browser, space)
+    ) -> Response[SessionInfo]:
+        response = Response(content=self.get_session(browser, space), status_code=200)
+        browser.renew(response)
+        return response
 
     @post(status_code=200, sync_to_thread=False)
     def post(

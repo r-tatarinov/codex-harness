@@ -34,7 +34,7 @@ async function formattingFinding(prettier, doc, options) {
 }
 
 async function run(request) {
-  const local = await dependencies(request);
+  const local = dependencies(request);
   if (request.tool === "eslint") return lint(request, local);
   if (request.tool === "tsc" || request.tool === "vue-tsc")
     return compile(request, local);

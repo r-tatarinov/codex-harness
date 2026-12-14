@@ -7,6 +7,8 @@ icon: i-lucide-file-search
 
 # Анализаторы и профили
 
+Harness поставляет node-semver 7.8.6 для собственной проверки совместимости зависимостей. Проекту нужны только выбранные анализаторы и плагины. Объявлять `semver` ради Harness не требуется. Анализаторы могут включать собственные копии этой библиотеки в свои зависимости.
+
 Полные списки правил, унаследованные параметры и отключённые конфликты доступны в файлах [Strict](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/strict-rules.json), [Recommended](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/recommended-rules.json) и [разделения по этапам](https://github.com/r-tatarinov/codex-harness/blob/master/docs/quality/split-rules.json).
 
 ## Python

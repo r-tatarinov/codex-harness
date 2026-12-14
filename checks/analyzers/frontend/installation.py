@@ -21,7 +21,6 @@ PACKAGE_PINS = {
     "typescript": "6.0.3",
     "vue-tsc": "3.4.1",
     "prettier": "3.10.2",
-    "semver": "7.8.6",
 }
 
 
@@ -133,16 +132,15 @@ def required_packages(settings: ProjectSettings) -> tuple[str, ...]:
 
 def tool_packages(tool: str, project: ProjectSettings) -> set[str]:
     if tool == "prettier":
-        return {"semver", "prettier"}
+        return {"prettier"}
     if tool in {"tsc", "vue-tsc"}:
-        names = {"semver", "typescript"}
+        names = {"typescript"}
         if tool == "vue-tsc":
             names.add(tool)
         if project.allows_nuxt_preparation:
             names.add("nuxt")
         return names
     names = {
-        "semver",
         "eslint",
         "@eslint/js",
         "eslint-plugin-sonarjs",

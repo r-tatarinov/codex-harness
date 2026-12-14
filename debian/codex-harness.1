@@ -1,4 +1,4 @@
-.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.3.2"
+.TH CODEX-HARNESS 1 "December 2026" "Codex Harness 0.3.3"
 .SH NAME
 codex-harness, codex-harness-check, codex-harness-ruff, codex-harness-pre-tool, codex-harness-post-tool \- code quality regression gates
 .SH SYNOPSIS
@@ -20,6 +20,9 @@ Codex Harness runs existing analyzers and compares findings with operation and
 request baselines. Existing debt is allowed; new violations and increasing
 over-limit metrics are regressions. Installation never registers hooks.
 .SH COMMANDS
+.TP
+.B --version, -V
+Print the installed version without diagnostics or configuration changes.
 .TP
 .B init
 Detect the project stack, preview settings and explicitly register Codex hooks.
@@ -44,6 +47,13 @@ Harness leaves user and project instruction files untouched.
 .PP
 The Debian package provides the CLI. The optional graphical installer
 (init --pwa) and dashboard (ui) require the upstream wheel with the pwa extra.
+.PP
+With the pwa extra, ui --install-app creates a user desktop launcher on
+Linux, Windows or macOS. Its icon starts the backend when needed.
+ui --background starts or reopens the panel; --no-browser prints a private
+launch link. ui --stop stops only the panel, leaving Codex hooks active.
+ui --uninstall-app removes only the Harness launcher.
+No operating-system login autostart is installed.
 .TP
 .B doctor
 Inspect installation, dependencies, configuration and isolated hook operation.

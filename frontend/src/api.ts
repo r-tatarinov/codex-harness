@@ -21,6 +21,8 @@ interface Session {
 }
 
 interface Routes {
+  "/application/stop": { status: "stopped" };
+  "/application/launcher": { installed: boolean; path: string };
   "/session": Session;
   "/projects": ProjectRef[];
   "/projects/current": Project;
@@ -40,6 +42,9 @@ interface Routes {
 }
 
 interface Payloads {
+  "/application/stop": { confirmed: true };
+  "/application/launcher":
+    { action: "install" | "remove"; confirmed: true } | undefined;
   "/session": { token: string } | undefined;
   "/projects/select": { id: string };
   "/analyzers": Draft & { use_recommended?: boolean };
@@ -58,7 +63,13 @@ interface Payloads {
 }
 
 type Connection =
-  "connecting" | "ready" | "offline" | "login" | "changed" | "error";
+  | "connecting"
+  | "ready"
+  | "offline"
+  | "login"
+  | "changed"
+  | "error"
+  | "stopped";
 export const connection = ref<Connection>("connecting");
 let currentProject = "";
 
@@ -107,7 +118,7 @@ async function fetchLocal(path: string, body?: unknown): Promise<Response> {
   try {
     return await fetch(path, init);
   } catch (error) {
-    connection.value = "offline";
+    if (connection.value !== "stopped") connection.value = "offline";
     throw error;
   }
 }
@@ -118,7 +129,7 @@ export function request<T extends keyof Routes>(
 ): Promise<Routes[T]>;
 export async function request(path: string, body?: unknown): Promise<unknown> {
   const response = await fetchLocal(path, body);
-  if (response.status === 401) {
+  if (response.status === 401 && connection.value !== "stopped") {
     token = null;
     connection.value = "login";
   }

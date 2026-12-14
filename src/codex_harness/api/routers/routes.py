@@ -1,10 +1,24 @@
 from litestar import Router
 from litestar.di import Provide
 
-from ..dependencies import browser_session, catalog, current, exclusive, workspace
+from ..dependencies import (
+    browser_session,
+    catalog,
+    current,
+    desktop_launcher,
+    exclusive,
+    panel_control,
+    workspace,
+)
 from ..environment import ToolEnvironment
 from ..security import LocalRequests
 from .analyzers import AnalyzersRouter
+from .application import (
+    ApplicationRouter,
+    LauncherRouter,
+    OpenApplicationRouter,
+    StopApplicationRouter,
+)
 from .diagnostics import CheckFilesRouter, DiagnosticsRouter, RunDiagnosticsRouter
 from .hooks import HooksRouter
 from .installation import (
@@ -24,6 +38,10 @@ def includes_routes(local: LocalRequests) -> Router:
         path="/",
         route_handlers=[
             SessionRouter,
+            ApplicationRouter,
+            OpenApplicationRouter,
+            StopApplicationRouter,
+            LauncherRouter,
             ProjectsRouter,
             CurrentProjectRouter,
             SelectProjectRouter,
@@ -43,6 +61,8 @@ def includes_routes(local: LocalRequests) -> Router:
         guards=[local.authorize],
         dependencies={
             "browser": Provide(browser_session, sync_to_thread=False),
+            "panel": Provide(panel_control, sync_to_thread=False),
+            "launcher": Provide(desktop_launcher, sync_to_thread=False),
             "space": Provide(workspace, sync_to_thread=False),
             "project": Provide(current, sync_to_thread=False),
             "locked": Provide(exclusive),

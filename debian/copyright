@@ -6,6 +6,12 @@ Files: *
 Copyright: 2026 Roman Tatarinov
 License: Apache-2.0
 
+Files: checks/analyzers/frontend/vendor/semver/*
+Copyright: Isaac Z. Schlueter and Contributors
+License: ISC
+Comment: Unmodified runtime sources from npm node-semver 7.8.6.
+ The Debian binary uses the system node-semver package.
+
 Files: frontend/src/components/WorkspaceLayout.vue frontend/src/main.css
 Copyright: 2025 Nuxt UI Templates
            2026 Roman Tatarinov

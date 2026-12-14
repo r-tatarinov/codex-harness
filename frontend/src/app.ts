@@ -254,7 +254,7 @@ function pollOperation(): void {
 }
 
 function failed(error: unknown): void {
-  if (connection.value === "offline" || connection.value === "login") return;
+  if (["offline", "login", "stopped"].includes(connection.value)) return;
   problem.value = errorText(error);
   connection.value = "error";
 }
@@ -271,6 +271,7 @@ function preserveDraft(operation: Operation): boolean {
 
 async function synchronize(): Promise<void> {
   const { mode, project_id } = await session();
+  if (connection.value === "stopped") return;
   if (started.value && state.project.id !== project_id && !state.busy) {
     connection.value = "changed";
     return;
@@ -291,7 +292,7 @@ async function synchronize(): Promise<void> {
   }
   initialPage.value = defaultPage(mode, operation);
   resuming.value = false;
-  connection.value = "ready";
+  if (!["stopped"].includes(connection.value)) connection.value = "ready";
 }
 
 function defaultPage(mode: string, operation: Operation): string {
@@ -306,7 +307,12 @@ function pollInterval(): number {
 }
 
 export async function connect(): Promise<void> {
-  if (connecting || connection.value === "changed") return;
+  if (
+    connecting ||
+    connection.value === "changed" ||
+    connection.value === "stopped"
+  )
+    return;
   window.clearTimeout(heartbeat);
   connecting = true;
   try {
@@ -315,7 +321,7 @@ export async function connect(): Promise<void> {
     failed(error);
   } finally {
     connecting = false;
-    if (connection.value !== "error" && !document.hidden) {
+    if (!["error", "stopped"].includes(connection.value) && !document.hidden) {
       heartbeat = window.setTimeout(() => {
         connect().catch(failed);
       }, pollInterval());
@@ -326,6 +332,14 @@ export async function connect(): Promise<void> {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) connect().catch(failed);
 });
+
+export async function stopPanel(): Promise<boolean> {
+  return run(async () => {
+    await request("/application/stop", { confirmed: true });
+    window.clearTimeout(heartbeat);
+    connection.value = "stopped";
+  });
+}
 
 function warnOnClose(event: BeforeUnloadEvent): void {
   if (state.operation.status !== "running") event.preventDefault();

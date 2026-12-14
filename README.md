@@ -111,6 +111,8 @@ Install the PWA from **Settings** or the browser menu where supported. The inter
 
 ## Terminal setup
 
+For an icon that starts the backend automatically, choose **Settings → Create Harness launcher** or run `codex-harness ui --install-app`. The user launcher supports Linux, Windows and macOS. It reuses a running panel or starts one on demand. **Turn off panel** stops only the UI backend until the next launch. Hooks remain active. No OS login autostart is installed.
+
 ```sh
 python -m pip install --upgrade "codex-harness[init]"
 codex-harness init --global
@@ -238,8 +240,11 @@ codex-harness doctor --cwd /path/to/project --json
 
 Upgrade in the environment that owns the hook commands. This example includes the dashboard and the interactive terminal menu. Choose only the extras you use. The Harness version is part of the policy digest, so review each configured project's policy after upgrading.
 
+Stop the panel before upgrading. In versions with panel management, use `codex-harness ui --stop`. For 0.3.2 and earlier, stop the foreground process with Ctrl+C or use the service manager that launched it. The new management commands become available after upgrading.
+
 ```sh
 python -m pip install --upgrade "codex-harness[init,pwa]"
+codex-harness --version
 codex-harness doctor --cwd /path/to/project
 ```
 
@@ -250,6 +255,8 @@ In [0.3.2](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.2), ch
 Existing two-hook Python setups keep their `apply_patch` flow until you enable all four events through setup. Review commands pointing to other environments or legacy scripts manually. Restart Codex and confirm the registrations in `/hooks` after changes.
 
 Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
+
+Use the Python interpreter belonging to your installation for upgrades. For a uv-managed environment, run `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Restart with the Harness icon or `codex-harness ui --background`. If the environment moved, repeat `ui --install-app`. Save drafts before accepting a PWA update. The short version flag is `-V`.
 
 ## Development and verification
 
@@ -277,7 +284,7 @@ The [architecture guide](https://codex-harness.net/architecture/) describes the 
 
 One explicit project root is supported, including in-root TypeScript references. External project references and symlinked source trees are unsupported. Additional imported policy files must be listed in `policy_files`. Hook coverage depends on Codex trust, event delivery and stable session/cwd/turn identifiers; a shared subagent retry budget is not implemented.
 
-Linux verification used Python 3.12–3.15 and Node.js 24 and 26. Native Windows, WSL and macOS remain unverified. Analyzer requirements determine Node compatibility. Large projects may need higher timeouts. Additional architectural analyzers are outside this release.
+Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI exercises desktop launchers and backend lifecycle on Linux, Windows and macOS. WSL and native browser interaction on Windows/macOS remain unverified. Analyzer requirements determine Node compatibility. Large projects may need higher timeouts. Additional architectural analyzers are outside this release.
 
 ## License
 
@@ -286,3 +293,5 @@ Linux verification used Python 3.12–3.15 and Node.js 24 and 26. Native Windows
 The UI adapts the [Nuxt UI Dashboard Vue template](https://github.com/nuxt-ui-templates/dashboard-vue) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/frontend/public/dashboard-vue-LICENSE.txt).
 
 The documentation site uses the [Nuxt UI Docs template](https://github.com/nuxt-ui-templates/docs) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/website/LICENSE).
+
+Dependency compatibility checks use the bundled [node-semver](https://github.com/npm/node-semver) runtime, with its [ISC license](https://github.com/r-tatarinov/codex-harness/blob/master/checks/analyzers/frontend/vendor/semver/LICENSE). The Debian binary uses the system package.

@@ -1,3 +1,12 @@
+codex-harness (0.3.3-1) UNRELEASED; urgency=medium
+
+  * Add on-demand desktop launchers and independent panel shutdown.
+  * Persist browser authentication and report pending PWA updates.
+  * Add --version and -V and document the upgrade workflow.
+  * Use system node-semver for frontend dependency compatibility checks.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 13:21:44 +0300
+
 codex-harness (0.3.2-1) UNRELEASED; urgency=medium
 
   * Add missing Codex hooks and raise short timeouts on matching
