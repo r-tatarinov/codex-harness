@@ -1,9 +1,8 @@
 from ...config.schema import ToolConfig
-from ..deadline import AnalyzerDeadline
 from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
-from .parsing import parse_output
-from .runner import run_check
+from .parsing import parse_output, project_findings
+from .runner import run_check, run_project_check
 
 
 class PylintAdapter(PythonAnalyzer):
@@ -17,11 +16,10 @@ class PylintAdapter(PythonAnalyzer):
         baseline: bool,
         project: bool = False,
     ) -> list[ToolFinding]:
-        deadline = AnalyzerDeadline(config) if project else None
+        if project and documents:
+            return project_findings(run_project_check(documents, config), documents)
         findings: list[ToolFinding] = []
         for document in documents:
-            current = deadline.configuration() if deadline else config
-            findings.extend(
-                parse_output(run_check(document, current), str(document.path))
-            )
+            output = run_check(document, config)
+            findings.extend(parse_output(output, str(document.path)))
         return findings

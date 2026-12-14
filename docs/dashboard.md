@@ -18,7 +18,9 @@ python -m pip install "codex-harness[pwa]"
 codex-harness init --global --pwa
 ```
 
-Review selected analyzers and the configuration diff. Only authorize dependency installation or Nuxt type preparation in trusted projects. Review the new plan after installing dependencies. Restart Codex and check `/hooks`.
+Without Node.js, first global setup suggests Python tools only. Existing selections are preserved. For frontend checks, open **Dependencies**, review the shared directory, package versions and SonarJS terms, then authorize installation if needed. Harness uses your npm and verifies the selected tools before saving. A failed check leaves the proposed policy unapproved.
+
+Review the diff, confirm the global settings, restart Codex and check `/hooks`. In a project, installing local packages and preparing Nuxt types require separate permission. Review the new plan after project dependency changes.
 
 ## Manage a workspace
 
@@ -32,6 +34,8 @@ Use the top-right menu to switch between **Global**, recent directories and trus
 ![Workspace menu with a project rule override](https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png)
 
 Inspect **Analyzers**, **Profiles**, **Rules** and **Hooks**. Use **Diagnostics** for doctor or a current file check. **Use global settings** previews removal of project overrides. Closing the dashboard leaves the hooks active.
+
+If a hook reports `CHECK_UNAVAILABLE`, select the project in **Diagnostics** and run `doctor`. Work can continue with incomplete coverage. After fixing the tool, start a new request to capture a complete baseline.
 
 When hook updates are available, choose **Review changes** to preview missing registrations and timeout increases. If the dashboard reports a conflict, open **Hooks** to check the affected command and its configuration file. [Setup rules](cli.md#initialize) explain which registrations need manual review.
 

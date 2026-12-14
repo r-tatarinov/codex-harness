@@ -43,8 +43,8 @@ const messages = {
     "Настройте проверки один раз для всех доверенных проектов Codex.",
   ],
   globalTools: [
-    "Choose the tools to use when their stack is detected. TypeScript uses tsc, Vue and Nuxt use vue-tsc. Frontend packages stay local to each project.",
-    "Выберите инструменты для обнаруженных технологий. TypeScript использует tsc, Vue и Nuxt используют vue-tsc. Frontend-зависимости остаются локальными для каждого проекта.",
+    "Choose tools for each detected stack. TypeScript uses tsc, Vue and Nuxt use vue-tsc. Harness checks for its shared tools first.",
+    "Выберите инструменты для обнаруженных технологий. TypeScript использует tsc, Vue и Nuxt используют vue-tsc. Сначала Harness ищет инструменты в своём общем каталоге.",
   ],
   globalPreview: [
     "This updates your user configuration and Codex hooks. No project files or dependencies will change.",
@@ -265,8 +265,8 @@ const messages = {
     "Проверка установки, хуков, хранилища и зависимостей может запустить код проекта и его локальных инструментов.",
   ],
   globalDoctorHint: [
-    "Check the Harness installation, shared settings, user hooks and storage. Run the hook checks in an isolated temporary project.",
-    "Проверка установки Harness, общих настроек, пользовательских хуков и хранилища. Хуки запускаются в изолированном временном проекте.",
+    "Check Harness, shared settings, user hooks and storage. Run selected shared frontend tools and hooks in temporary projects.",
+    "Проверить Harness, общие настройки, пользовательские хуки и хранилище. Выбранные общие frontend-инструменты и хуки запускаются во временных проектах.",
   ],
   approveGlobalDoctor: [
     "Run the installed Harness tools for this diagnostic check.",

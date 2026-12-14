@@ -11,7 +11,7 @@ Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactiv
 
 ## Local interface
 
-For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates the detected Harness environment or creates a per-user environment using installed Python 3.12+. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `./codex-harness-0.3.8-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
+For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `./codex-harness-0.3.9-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
 
 For a manual pip installation use the commands below.
 
@@ -37,13 +37,15 @@ The default origin is `http://127.0.0.1:8765`. If a browser cannot open, follow 
 ## Global settings
 
 ```sh
-codex-harness init --global --dry-run
-codex-harness init --global --non-interactive --yes
+codex-harness init --global --install-deps --dry-run
+codex-harness init --global --install-deps --non-interactive --yes
 ```
+
+Review the first command's plan before running the second. With frontend checks selected, `--install-deps` authorizes npm to install or update eight pinned packages in `~/.codex/harness/tools/frontend/`. No project dependencies change. Global setup probes the selected tools before saving. Without Node.js, first setup proposes Python analyzers only. Existing choices are preserved.
 
 Use `init --global` for the terminal menu or `init --global --pwa` for the graphical wizard. Review and approve the user hooks and defaults once. Automatic checks run in current and future projects marked `trust_level = "trusted"` in the user Codex `config.toml`. A closer untrusted entry takes precedence. Project tools may execute code. Review trust in Codex and restart it after changing hooks.
 
-Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. Each frontend analyzer prefers a complete project installation and falls back to a complete shared set. Nuxt always comes from the project. Dependency installation, Nuxt preparation and additional policy files remain project decisions.
+Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. An analyzer uses the shared set when all its required packages are present. Otherwise it uses the project installation. Nuxt always comes from the project. Project dependencies, Nuxt preparation and additional policy files remain project decisions.
 
 An inherited project needs no local initialization. Select it in the workspace menu or use `init --cwd PATH` for exceptions. Only differences are saved in `.codex/harness.toml` with `inherit_global = true`. Lists replace the corresponding global list. Rule and limit tables override individual keys, for example `C901` under `[python.tools.ruff.limits]`. **Use global settings** on the project dashboard previews a return to inheritance. An existing configuration keeps its schema and inheritance markers.
 
@@ -88,7 +90,7 @@ Interactive setup uses a main menu. Up/Down moves through choices, Space toggles
 
 For new projects, changing languages updates suggested analyzers until you edit the analyzer selection yourself. Existing configurations and explicit `--analyzers` values are preserved. **Select defaults for chosen languages** deliberately replaces the selection and re-enables automatic suggestions. Invalid selections can be corrected without restarting; custom rule overrides are never silently removed when changing profiles. Changes remain in memory until application. An application failure may leave configuration files or dependencies changed, as reported by the installer; correct the issue and retry or run doctor.
 
-Use `--install-deps` only when you intend to install missing project development dependencies. `--package-manager npm|pnpm|yarn` overrides packageManager/lockfile detection. Multiple conflicting lockfiles require an explicit choice. Node and the package manager must already be installed; Harness never installs either. Existing dependencies are retained. Harness checks the proposed settings before writing configuration. A failed validation leaves the policy unapproved. Check the project for changes made by package managers or Nuxt before retrying.
+Without `--global`, `--install-deps` authorizes installation of missing development dependencies in the project. `--package-manager npm|pnpm|yarn` overrides packageManager/lockfile detection. Multiple conflicting lockfiles require an explicit choice. Node and the package manager must already be installed; Harness never installs either. Existing dependencies are retained. Harness checks the proposed settings before writing configuration. A failed validation leaves the policy unapproved. Check the project for changes made by package managers or Nuxt before retrying.
 
 Nuxt requires generated project types. `--prepare-nuxt` explicitly authorizes the installed local Nuxt CLI to prepare types during each full project check. If generated types are initially absent, init also uses the authorized full compiler pass to prepare them before validation. Otherwise prepare types yourself. No Nuxt command runs in file hooks or diagnostic doctor. Explicit repairs retain the project’s existing Nuxt preparation consent. Both modes use vue-tsc, including template checking. `--no-prepare-nuxt` removes that consent.
 
@@ -118,7 +120,11 @@ stop_attempts = 3
 "complexity" = 10
 ```
 
-Save this as `.codex/harness.toml`. Source exclusions use project-relative fnmatch patterns. Generated/build/dependency directories are excluded from source collection. Compilers still check the entire TypeScript project graph, including consumers outside file-lint exclusions. List additional policy imports in `policy_files`. `rules` overrides require profile `custom` and accept ESLint rule values, including arrays and option tables; thresholds in `limits` retain the rule's other approved options. Use `max-params` to change both the JS and TypeScript limits. Select tsc or vue-tsc, never both. `file_timeout` covers frontend file checks. Python file checks use each tool's `timeout_seconds`. Each analyzer gets one `project_timeout` for its full pass, shared by all files and batches. User hooks reserve time for the full analyzer catalog so projects can add tools. If a custom project timeout exceeds that budget, raise the corresponding global timeout and review both plans.
+Save this as `.codex/harness.toml`. Source exclusions use project-relative fnmatch patterns. Harness skips build outputs, dependencies, `.tox`, `.nox`, `.pytest_cache`, `.playwright-mcp`, `playwright-report` and `test-results` during source collection. The patch hooks ignore paths outside the project. Files under the project's own `tmp/` remain eligible. Source exclusions do not waive policy checks.
+
+Compilers still check the entire TypeScript project graph, including consumers outside file-lint exclusions. List additional policy imports in `policy_files`. `rules` overrides require profile `custom` and accept ESLint rule values, including arrays and option tables; thresholds in `limits` retain the rule's other approved options. Use `max-params` to change both the JS and TypeScript limits. Select tsc or vue-tsc, never both.
+
+`file_timeout` covers frontend file checks. Python file checks use each tool's `timeout_seconds`. Each analyzer gets one `project_timeout` for its full pass, shared by all files and batches. User hooks reserve time for the full analyzer catalog so projects can add tools. If a custom project timeout exceeds that budget, raise the corresponding global timeout and review both plans.
 
 Global `~/.codex/harness/config/quality.toml` defines Python rules and options. With both global and project setup absent, Harness retains the previous Python behavior. No Node command is started for Python-only checks.
 
@@ -161,8 +167,11 @@ Desktop setup and eligible repairs offer shared tools. After approval, your exis
 | --- | --- |
 | `PREPARED` | Baseline captured; the operation or request may proceed. |
 | `PASS` | Comparison found no regressions. Existing baseline debt may remain. |
-| `CHECK_FAILED` | Fix the reported new debt within the correction limit. PostToolUse does not undo the edit. |
-| `HARNESS_ERROR` | Resolve the dependency, configuration, policy or state error; this is not a successful check and does not spend a code-correction attempt. |
+| `CHECK_FAILED` | Fix confirmed regressions within the correction limit. They still block completion if another analyzer is unavailable. PostToolUse leaves edits on disk. |
+| `CHECK_UNAVAILABLE` | An analyzer could not complete its check. The agent can continue. This advisory never counts as `PASS` or consumes a correction attempt. |
+| `HARNESS_ERROR` | A policy or protocol violation blocks the operation. Check the approved inputs and hook event data. |
 | `NOT_APPLICABLE` | No applicable check for this event or operation; it does not establish project-wide quality. |
 
-If doctor reports conflicting handlers, remove only the obsolete Harness registration or correct its command, matcher, synchronous mode and timeout before repeating init. Keep unrelated hooks. Review hooks again in Codex after registration changes; doctor cannot confirm live event delivery from configuration alone. Replayed PostToolUse events do not spend another attempt. Stop compares against the original request baseline and stops rather than repeatedly continuing on unchanged failing input or after the configured continuation limit.
+For missing tools, analyzer failures or timeouts, run `codex-harness doctor --cwd PATH` and inspect the affected tool. After edits, Harness never replaces an incomplete baseline with the edited state. Start a new request after recovery.
+
+For conflicting handlers, correct only the affected Harness command, matcher, mode or timeout and repeat initialization. Keep unrelated hooks. Review `/hooks` in Codex. Replayed PostToolUse events do not spend another attempt. Stop limits repeated continuations on unchanged input.

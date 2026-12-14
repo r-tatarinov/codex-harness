@@ -190,6 +190,14 @@ class SetupMenu:
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             self._console.print(str(exc), markup=False)
             return None
+        if plan.shared_tools and plan.packages and not plan.options.install_deps:
+            self._console.print_json(data=plan.shared_tools)
+            if not self._questionary.confirm(
+                "Install the listed shared tools with npm in the Harness directory?",
+                default=False,
+            ).ask():
+                return None
+            plan = replace(plan, options=replace(self._options, install_deps=True))
         self._console.print_json(data=plan.summary)
         return plan if self._confirm_apply() else None
 

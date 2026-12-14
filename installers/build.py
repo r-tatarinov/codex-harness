@@ -11,15 +11,16 @@ def main() -> int:
         description="Build a desktop installer from a release wheel"
     )
     parser.add_argument("--wheel", type=Path, required=True)
+    parser.add_argument("--pip-wheel", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--platform", choices=("payload", "linux", "windows", "macos"), required=True
     )
     arguments = parser.parse_args()
     try:
-        result = InstallerBuilder(arguments.wheel, arguments.output).build(
-            arguments.platform
-        )
+        result = InstallerBuilder(
+            arguments.wheel, arguments.output, arguments.pip_wheel
+        ).build(arguments.platform)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(f"Installer build failed: {error}", file=sys.stderr)
         return 1

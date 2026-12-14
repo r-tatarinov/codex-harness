@@ -28,7 +28,7 @@ On Debian/Ubuntu, the system Python is managed by apt. Install applications in a
 
 ### Configure once, manage checks anytime
 
-For the dashboard, download the installer for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`) from [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python environment, port and optional shared frontend tools before confirming. The installer updates the detected Harness environment or creates a per-user environment using your existing Python. It leaves projects and Codex hooks untouched.
+For the dashboard, choose Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`) in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the environment, PWA port and optional shared tools. The installer uses your Python 3.12+ to update Harness or create a per-user environment. Starting with 0.3.9, setup runs a temporary copy of pip. The target needs no pip, `ensurepip` or uv. Setup leaves projects and Codex hooks untouched.
 
 Open the existing PWA icon or the local address shown by setup. Select **Global → Installation**. To use [PyPI](https://pypi.org/project/codex-harness/) instead, install the dashboard and open the same wizard from the terminal.
 
@@ -111,7 +111,7 @@ Use **Analyzers** to inspect versions and missing dependencies, and **Profiles**
 
 Reopen **Installation** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
 
-Install the PWA from **Settings** or the browser menu. The desktop installer starts a small per-user listener immediately and registers it for login. Open your existing PWA icon to start the backend on demand. The listener adds no second icon and runs no analyzers. Keep the same port (default `http://127.0.0.1:8765`). See [access and recovery](https://codex-harness.net/cli/#local-interface).
+Install the PWA from **Settings** or the browser menu. Unless you disabled activation, the desktop installer starts a small per-user listener immediately and registers it for login. Open your existing PWA icon to start the backend on demand. The listener adds no second icon and runs no analyzers. Keep the same port (default `http://127.0.0.1:8765`). See [access and recovery](https://codex-harness.net/cli/#local-interface).
 
 **Turn off panel** stops the UI backend until the next opening; Codex hooks keep working. **Settings → Start from the existing PWA icon** controls the listener and its OS login registration. CLI equivalents are `codex-harness ui --disable-autostart` and `--enable-autostart`. If activation is disabled, start the panel with `codex-harness ui`. An optional separate system launcher remains available through `ui --install-app`.
 
@@ -156,11 +156,11 @@ Non-interactive setup does not require the `[init]` extra. Select `tsc` for Type
 
 Installing the Python package installs its Python analyzer dependencies. Only selected analyzers run. **Python-only use does not require Node.js.**
 
-For each frontend analyzer, Harness prefers a complete set of project packages. If any are missing, it can use the complete shared set in `~/.codex/harness/tools/frontend/`. Nuxt itself stays in the project. `doctor` checks compatibility with your Node.js version. Harness never bundles, installs or upgrades Node.js.
+For each frontend analyzer, Harness first looks for all required packages in `~/.codex/harness/tools/frontend/`. If that set is incomplete, it uses project packages. Nuxt always comes from the project. `doctor` checks compatibility with your Node.js version. Harness never bundles, installs or upgrades Node.js.
 
 Harness reuses local ESLint, Prettier and TypeScript configurations. Mandatory ESLint rules also run in an isolated pass with `noInlineConfig: true`; existing settings cannot silently disable them. Formatting is checked without rewriting source files, and strict compiler settings use temporary configurations without overwriting `tsconfig.json`.
 
-To share tools across projects, opt in during desktop setup or review `codex-harness doctor --fix --dry-run` in a configured project. With your approval, npm installs the pinned tools in Harness storage without changing project dependencies. Review [SonarJS licensing](#license) before enabling the shared set.
+On first global setup without Node.js, Harness proposes Python tools only. Existing selections are preserved. For frontend checks, review [SonarJS licensing](#license) and the shared tools under **Global → Installation → Dependencies** or run `codex-harness init --global --install-deps --dry-run`. After reviewing the plan, replace `--dry-run` with `--non-interactive --yes` to apply it. With approval, npm installs eight pinned packages in Harness storage. Harness verifies the selected tools before approving the policy. Project dependencies stay unchanged.
 
 To install dependencies in the project instead, use the project wizard or run
 
@@ -189,12 +189,15 @@ This authorizes preparation during full project checks and, if types are missing
 
 File checks use untyped ESLint, SonarJS, Prettier and selected Python analyzers. Project checks use typed ESLint, the applicable TypeScript compiler, Prettier and selected Python analyzers. Type checking is kept out of each patch operation. Stop also detects regressions caused by changes made outside `apply_patch`, provided the request baseline and Stop events were delivered.
 
+File checks cover physical source files inside the selected project. They skip paths outside the root, source symlinks and generated test reports. Files in the project's own `tmp/` directory remain eligible.
+
 ### Regression policy
 
 - Existing violations are allowed; new occurrences are blocked. Debt in another file or analyzer cannot offset a new violation.
 - An existing over-limit metric may stay equal or decrease. A new over-limit metric or an increase is a regression: for example, 82 → 81 lines is allowed, but 82 → 83 is blocked.
 - Moving lines does not itself create a regression. Verified SonarJS messages have embedded line references normalized.
-- Formatting gates never fix files. Infrastructure failures, including missing dependencies and timeouts, are reported as failures and do not spend code-correction attempts.
+- Formatting checks leave files unchanged. Confirmed regressions block completion within the retry limits. Policy and hook protocol violations remain blocking.
+- If an analyzer is unavailable or times out, `CHECK_UNAVAILABLE` lets the agent continue without claiming `PASS` or spending a correction attempt. Confirmed regressions from other tools still count. Harness keeps an incomplete baseline unchanged after edits. Fix the cause and start a new request for full coverage.
 
 File verification permits three consecutive failed attempts by default and resets the counter after a successful comparison. Stop permits up to three correction continuations by default against the original request baseline; unchanged failed input does not trigger another continuation. Replayed events do not count the same file check twice. PostToolUse cannot undo an edit that has already occurred.
 
@@ -292,7 +295,7 @@ The [architecture guide](https://codex-harness.net/architecture/) describes the 
 
 ## Current limitations
 
-One explicit project root is supported, including in-root TypeScript references. External project references and symlinked source trees are unsupported. Additional imported policy files must be listed in `policy_files`. Hook coverage depends on Codex trust, event delivery and stable session/cwd/turn identifiers; a shared subagent retry budget is not implemented.
+Harness supports one project root with internal TypeScript references. External project references are unsupported. Harness rejects symlinks for automatically discovered policy files. Additional imports in `policy_files` must resolve inside the project. Coverage depends on Codex trust, event delivery and stable session, directory and turn identifiers. Independent subagents have separate retry limits.
 
 Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI includes installer checks for Linux, Windows and macOS. WSL and interactive installation and browser use on Windows and macOS remain unverified. Analyzer requirements determine Node compatibility. `project_timeout` gives each analyzer a budget for its entire project pass. Large projects may need more time.
 

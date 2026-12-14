@@ -21,6 +21,12 @@ EXCLUDED_DIRECTORIES = frozenset(
         "__pycache__",
         ".mypy_cache",
         ".ruff_cache",
+        ".pytest_cache",
+        ".tox",
+        ".nox",
+        ".playwright-mcp",
+        "playwright-report",
+        "test-results",
     }
 )
 
@@ -58,6 +64,7 @@ POLICY_PREFIXES = (
     "prettier.config",
     "nuxt.config",
 )
+PROTECTED_INPUT_FILES = POLICY_FILES | {"tox.ini", "pylintrc.toml", ".pylintrc.toml"}
 
 
 class ProjectLocator:
@@ -114,7 +121,7 @@ class ProjectFiles:
         pending = proposed or {}
         paths = {
             str(path.relative_to(self._settings.path)): path
-            for path in (*self.inputs(), *pending)
+            for path in (*self.inputs(policy_only=True), *pending)
             if path.name in POLICY_FILES or path.name.startswith(POLICY_PREFIXES)
         }
         for name in self._settings.policy_files:
@@ -129,20 +136,32 @@ class ProjectFiles:
             for name, path in paths.items()
         }
 
-    def inputs(self) -> tuple[Path, ...]:
+    def inputs(self, *, policy_only: bool = False) -> tuple[Path, ...]:
         files = []
         for parent, directories, names in os.walk(
             self._settings.path, followlinks=False
         ):
             directory = Path(parent)
-            directories[:] = sorted(set(directories) - EXCLUDED_DIRECTORIES)
-            if any((directory / name).is_symlink() for name in directories):
-                raise ValueError(f"Symlinked source directory is unsupported: {parent}")
+            directories[:] = sorted(
+                name
+                for name in set(directories) - EXCLUDED_DIRECTORIES
+                if not (directory / name).is_symlink()
+            )
             for name in sorted(names):
                 path = directory / name
-                if self._suffixes is not None and path.suffix not in self._suffixes:
+                if policy_only and not (
+                    name in PROTECTED_INPUT_FILES or name.startswith(POLICY_PREFIXES)
+                ):
+                    continue
+                if (
+                    not policy_only
+                    and self._suffixes is not None
+                    and path.suffix not in self._suffixes
+                ):
                     continue
                 if path.is_symlink():
+                    if not policy_only:
+                        continue
                     raise ValueError(
                         f"Symlinked project input is not supported: {path}"
                     )
@@ -150,6 +169,8 @@ class ProjectFiles:
         return tuple(files)
 
     def excluded(self, path: Path) -> bool:
+        if not path.is_relative_to(self._settings.path):
+            return True
         relative = path.relative_to(self._settings.path)
         return bool(set(relative.parts) & EXCLUDED_DIRECTORIES) or any(
             fnmatch.fnmatch(relative.as_posix(), pattern)

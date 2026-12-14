@@ -29,11 +29,9 @@ class InstallationOptions:
     global_scope: bool = False
 
     def __post_init__(self) -> None:
-        if self.global_scope and (
-            self.disable or self.install_deps or self.package_manager
-        ):
+        if self.global_scope and (self.disable or self.package_manager):
             raise ValueError(
-                "Global setup cannot change project files or install dependencies"
+                "Global setup cannot disable project hooks or choose a project package manager"
             )
         if self.disable and (self.install_deps or self.python_config is not None):
             raise ValueError(
@@ -51,6 +49,7 @@ class InstallationPlan:
     digest: str | None
     packages: tuple[str, ...]
     package_manager: str | None
+    shared_tools: dict[str, object] | None = None
 
     @property
     def installs_packages(self) -> bool:
@@ -64,6 +63,9 @@ class InstallationPlan:
                 "execution": "Run selected local tools in trusted Codex projects. Review /hooks after installation.",
                 "changes": self.diffs,
                 "digest": self.digest,
+                "packages": self.packages,
+                "install_shared_tools": self.installs_packages,
+                "shared_tools": self.shared_tools,
             }
         files = {
             name: text

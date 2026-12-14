@@ -25,9 +25,7 @@ const tools = computed(() =>
     settings.value.analyzers.includes(id),
   ),
 );
-const missing = computed(() =>
-  global.value ? [] : tools.value.filter((tool) => !tool.available),
-);
+const missing = computed(() => tools.value.filter((tool) => !tool.available));
 const registered = computed(() =>
   state.hooks.filter((hook) => hook.registered),
 );
@@ -238,12 +236,15 @@ async function inherit(): Promise<void> {
       ]"
     />
     <UAlert
-      v-if="missing.length"
+      v-if="missing.length || (global && state.savedCatalog.packages.length)"
       icon="i-lucide-package-x"
       color="warning"
       variant="subtle"
-      :title="missing.map((tool) => tool.name).join(', ')"
-      :description="t('dependenciesHint')"
+      :title="missing.map((tool) => tool.name).join(', ') || t('dependencies')"
+      :description="global ? t('wSharedHelp') : t('dependenciesHint')"
+      :actions="[
+        { label: t('dependencies'), to: '/installation?step=dependencies' },
+      ]"
     />
     <div class="grid gap-7 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section class="min-w-0 space-y-3">

@@ -34,4 +34,6 @@ Metrics match by file, analyzer, rule and qualified symbol. Crossing a limit for
 
 PostToolUse leaves the edit on disk and returns the regression to Codex. The agent can remove the unused import or simplify the function. No additional language model decides the result.
 
-The default file limit is three consecutive failures. A successful comparison resets it. Stop can request up to three continuations against the same request baseline. Unchanged failing input stops repeated continuations. Replayed file events do not consume another attempt. Infrastructure errors fail the check without spending a correction attempt.
+The default file limit is three consecutive failures. A successful comparison resets it. Stop can request up to three continuations against the same request baseline. Unchanged failing input stops repeated continuations. Replayed file events do not consume another attempt.
+
+If an analyzer fails or times out, `CHECK_UNAVAILABLE` lets the agent continue without `PASS` or spending a correction attempt. Confirmed regressions still block completion, and policy or protocol violations remain blocking. An incomplete baseline is never rebuilt from edited files. Start a new request after restoring the tool.

@@ -60,13 +60,12 @@ const groups = computed(() => {
       icon: "i-lucide-git-compare",
       to: reviewPath,
     },
-  ];
-  if (!state.draft.global_scope)
-    actions.push({
+    {
       label: t("dependencies"),
       icon: "i-lucide-package-check",
       to: "/installation?step=dependencies",
-    });
+    },
+  ];
   return [
     sections,
     {

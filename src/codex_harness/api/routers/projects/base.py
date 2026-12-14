@@ -39,7 +39,7 @@ class ProjectsBaseRouter(Controller):
         if project.global_scope:
             detected: tuple[str, ...] = ()
             local = {}
-            settings = defaults.initial(project.root, global_python)
+            settings = project.setup.global_settings(python=global_python)
         else:
             detected = project.detector.detect(project.root)
             local = project.policy.local_values()

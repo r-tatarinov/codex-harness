@@ -1,6 +1,7 @@
 from dataclasses import replace
 from pathlib import Path
 
+from ..checks.analyzers.errors import AnalyzerExecutionError
 from ..checks.analyzers.schema import ToolFinding
 from ..checks.config.schema import QualityConfig
 from ..checks.snapshots import SnapshotChecker, SnapshotStore
@@ -43,7 +44,7 @@ class PostToolHook:
             if replay is not None:
                 return replay
             result = previous.result
-            if result.status != HookStatus.NOT_APPLICABLE:
+            if result.status == HookStatus.PREPARED:
                 state, result = self._verify(
                     current, state, operations.snapshot_path, previous.files
                 )
@@ -65,16 +66,24 @@ class PostToolHook:
                 return state, HookResult(
                     HookStatus.CHECK_FAILED, failure_reason(state, maximum)
                 )
-            regressions = self._checker.check(snapshot, current)
+            warnings: list[str] = []
+            try:
+                regressions = self._checker.check(
+                    snapshot, current, on_unavailable=warnings.append
+                )
+            except AnalyzerExecutionError as exc:
+                return state, HookResult(HookStatus.CHECK_UNAVAILABLE, str(exc))
             if regressions is None:
                 return state, HookResult(
                     HookStatus.NOT_APPLICABLE, "No checked file content changed"
                 )
-        return self._outcome(state, regressions)
+        return self._outcome(state, regressions, warnings)
 
     def _outcome(
-        self, state: AttemptState, regressions: list[ToolFinding]
+        self, state: AttemptState, regressions: list[ToolFinding], warnings: list[str]
     ) -> tuple[AttemptState, HookResult]:
+        if warnings and not regressions:
+            return state, HookResult(HookStatus.CHECK_UNAVAILABLE, "\n".join(warnings))
         if not regressions:
             return replace(
                 state, consecutive_failed_attempts=0, last_failure=None
@@ -84,7 +93,7 @@ class PostToolHook:
         updated = replace(
             state,
             consecutive_failed_attempts=state.consecutive_failed_attempts + 1,
-            last_failure=build_reason(regressions),
+            last_failure="\n".join((build_reason(regressions), *warnings)),
         )
         return updated, HookResult(
             HookStatus.CHECK_FAILED,

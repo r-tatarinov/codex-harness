@@ -2,15 +2,17 @@ from dataclasses import asdict
 from functools import partial
 
 from ..checks.analyzers.orchestrator import AnalyzerOrchestrator
+from ..checks.analyzers.schema import ToolFinding
 from ..checks.config.schema import QualityConfig
 from ..checks.contracts import RegressionPolicy
 from ..checks.projects.files import ProjectFiles
 from ..checks.projects.schema import ProjectSettings
 from ..checks.storage import AtomicFile
-from .parsing import capture_input, request_findings
+from .parsing import capture_input, request_findings, validate_request_policy
 from .presentation import build_reason
 from .retry_state import RetryScope, RetryStore
 from .schema import HookResult, HookStatus
+from .validation import identifier
 
 
 class RequestGate:
@@ -35,31 +37,48 @@ class RequestGate:
         scope = self._retries.scope(event)
         with scope.locked():
             file = AtomicFile(scope.path / "request.json")
-            if event_name == "UserPromptSubmit":
+            if not self._settings.enabled_tools:
+                if file.path.exists():
+                    validate_request_policy(
+                        file.read_json(), self._settings.policy_identity
+                    )
+                return HookResult(
+                    HookStatus.NOT_APPLICABLE, "No enabled project check applies"
+                )
+            if event_name == "UserPromptSubmit" and not file.path.exists():
                 return self._prepare(project, file)
-            return self._verify(project, file, scope)
+            state = file.read_json()
+            if state["status"] != "prepared":
+                return self._incomplete(file, state)
+            before = request_findings(
+                state, self._settings.policy_identity, project.stop_attempts
+            )
+            if event_name == "Stop":
+                return self._verify(project, file, scope, state, before)
+            return HookResult(HookStatus.PREPARED, "Existing request baseline retained")
 
     def _prepare(self, project: ProjectSettings, file: AtomicFile) -> HookResult:
-        state = self._pending(project, file)
-        if state is None:
-            return HookResult(HookStatus.PREPARED, "Existing request baseline retained")
+        state = {
+            "schema_version": 1,
+            "policy": self._settings.policy_identity,
+            "status": "processing",
+            "continuations": 0,
+        }
+        file.write_json(state)
         files = ProjectFiles(project, self._orchestrator.input_suffixes)
         paths, fingerprint = files.snapshot()
-        if (
-            "input" in state
-            and capture_input(state, self._settings.policy_identity) != fingerprint
-        ):
-            raise ValueError(
-                "Project changed since interrupted capture; start a new Codex request"
-            )
         state["input"] = fingerprint
         file.write_json(state)
+        warnings: list[str] = []
         findings = self._orchestrator.analyze_files(
             paths,
             cwd=project.path,
             progress=partial(self._record_analyzer, file, state),
+            on_unavailable=warnings.append,
         )
         files.verify_unchanged(fingerprint, "request baseline capture")
+        if warnings:
+            return self._unavailable(file, state, "\n".join(warnings))
         file.write_json(
             {
                 **state,
@@ -69,36 +88,35 @@ class RequestGate:
         )
         return HookResult(HookStatus.PREPARED, "Immutable request baseline captured")
 
-    def _pending(self, project: ProjectSettings, file: AtomicFile) -> dict | None:
-        if file.path.exists():
-            state = file.read_json()
-            if state.get("status") == "prepared":
-                request_findings(
-                    state, self._settings.policy_identity, project.stop_attempts
-                )
-                return None
-            capture_input(state, self._settings.policy_identity)
-            return state
-        state = {
-            "schema_version": 1,
-            "policy": self._settings.policy_identity,
-            "status": "processing",
-            "continuations": 0,
-        }
-        file.write_json(state)
-        return state
+    def _incomplete(self, file: AtomicFile, state: dict) -> HookResult:
+        capture_input(state, self._settings.policy_identity)
+        if state["status"] == "unavailable":
+            return HookResult(
+                HookStatus.CHECK_UNAVAILABLE,
+                identifier(state.get("reason"), "analyzer failure"),
+            )
+        analyzer = identifier(state.get("analyzer", "startup"), "analyzer")
+        return self._unavailable(
+            file, state, f"Request baseline capture was interrupted during {analyzer}."
+        )
+
+    def _unavailable(self, file: AtomicFile, state: dict, detail: str) -> HookResult:
+        reason = f"{detail}\nNo request baseline. Start a new request to retry."
+        file.write_json({**state, "status": "unavailable", "reason": reason})
+        return HookResult(HookStatus.CHECK_UNAVAILABLE, reason)
 
     def _record_analyzer(self, file: AtomicFile, state: dict, name: str) -> None:
         state["analyzer"] = name
         file.write_json(state)
 
     def _verify(
-        self, project: ProjectSettings, file: AtomicFile, scope: RetryScope
+        self,
+        project: ProjectSettings,
+        file: AtomicFile,
+        scope: RetryScope,
+        state: dict,
+        before: list[ToolFinding],
     ) -> HookResult:
-        state = file.read_json()
-        before = request_findings(
-            state, self._settings.policy_identity, project.stop_attempts
-        )
         files = ProjectFiles(project, self._orchestrator.input_suffixes)
         paths, fingerprint = files.snapshot()
         if state.get("last_failed_input") == fingerprint:
@@ -106,15 +124,20 @@ class RequestGate:
                 HookStatus.CHECK_FAILED,
                 "Project is unchanged since the last failed Stop; automatic correction stopped",
             )
-        after = self._orchestrator.analyze_files(paths, cwd=project.path)
+        warnings: list[str] = []
+        after = self._orchestrator.analyze_files(
+            paths, cwd=project.path, on_unavailable=warnings.append
+        )
         regressions = self._policy.compare(before, after)
         files.verify_unchanged(fingerprint, "final verification")
+        if warnings and not regressions:
+            return HookResult(HookStatus.CHECK_UNAVAILABLE, "\n".join(warnings))
         if not regressions:
             return HookResult(
                 HookStatus.PASS,
                 "Project has no regressions against the request baseline",
             )
-        reason = build_reason(regressions)
+        reason = "\n".join((build_reason(regressions), *warnings))
         if state["continuations"] >= project.stop_attempts:
             return HookResult(
                 HookStatus.CHECK_FAILED, "Stop correction limit reached\n" + reason

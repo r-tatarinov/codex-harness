@@ -23,7 +23,11 @@ def configure_init(parser: argparse.ArgumentParser) -> None:
         "--prepare-nuxt", action=argparse.BooleanOptionalAction, default=None
     )
     parser.add_argument("--package-manager", choices=["npm", "pnpm", "yarn"])
-    parser.add_argument("--install-deps", action="store_true")
+    parser.add_argument(
+        "--install-deps",
+        action="store_true",
+        help="Install missing project dependencies, or shared Harness tools with --global",
+    )
     parser.add_argument("--instructions", choices=["keep"], help=argparse.SUPPRESS)
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -175,11 +179,10 @@ def validate_init(
     if arguments.global_scope and (
         arguments.languages
         or arguments.prepare_nuxt is not None
-        or arguments.install_deps
         or arguments.package_manager
     ):
         parser.error(
-            "--global detects languages automatically. Configure dependencies and Nuxt preparation per project."
+            "--global detects languages automatically. Choose a package manager and Nuxt preparation per project."
         )
     if not arguments.pwa:
         return

@@ -36,6 +36,7 @@ from .setup_parsing import (
     override_text,
     project_text,
 )
+from .toolchain import SharedToolchain
 
 
 class ProjectSetup:
@@ -59,6 +60,7 @@ class ProjectSetup:
         self._process = process or NodeProcess()
         self._loader = loader or ConfigurationLoader(policy.configuration)
         self._project = policy.project_config
+        self.shared = SharedToolchain()
 
     def settings(
         self, overrides: dict | None = None, *, detected: tuple[str, ...] = ()
@@ -75,6 +77,8 @@ class ProjectSetup:
     def recommended(
         self, languages: tuple[str, ...], *, global_scope: bool = False
     ) -> tuple[str, ...]:
+        if global_scope and not self.shared.environment.executable("node"):
+            return selected_analyzers(("python",))
         if global_scope:
             return RECOMMENDED_ANALYZERS
         if self._defaults.enabled:
@@ -83,8 +87,14 @@ class ProjectSetup:
             )
         return selected_analyzers(languages)
 
-    def global_settings(self, overrides: dict | None = None) -> ProjectSettings:
-        settings = self._defaults.initial(self.root, self._loader.merged_values())
+    def global_settings(
+        self, overrides: dict | None = None, *, python: dict | None = None
+    ) -> ProjectSettings:
+        settings = self._defaults.initial(
+            self.root,
+            self._loader.merged_values() if python is None else python,
+            frontend=bool(self.shared.environment.executable("node")),
+        )
         if not overrides:
             return settings
         values = project_values(settings) | overrides
@@ -119,11 +129,23 @@ class ProjectSetup:
     ) -> InstallationPlan | None:
         if self.plan(plan.settings, plan.options) != plan:
             raise ValueError("Installation changed after preview; inspect it again")
+        if plan.shared_tools is not None:
+            return self._prepare_shared(plan, progress, quiet=not approve_installed)
         if not plan.installs_packages:
             return plan
         progress("dependencies")
         updated = self._install(plan, quiet=not approve_installed)
         return updated if approve_installed else None
+
+    def _prepare_shared(
+        self, plan: InstallationPlan, progress: Callable[[str], None], *, quiet: bool
+    ) -> InstallationPlan:
+        if not plan.installs_packages:
+            self.shared.verify(plan.settings)
+            return plan
+        progress("dependencies")
+        self.shared.install(quiet=quiet, settings=plan.settings)
+        return replace(plan, packages=())
 
     def _install(self, plan: InstallationPlan, *, quiet: bool) -> InstallationPlan:
         assert plan.package_manager is not None
@@ -150,8 +172,8 @@ class ProjectSetup:
 
     def _check_tools(self, plan: InstallationPlan) -> None:
         settings = self._tool_settings(plan)
+        self._check_availability(plan)
         if not plan.options.global_scope:
-            self._check_availability(settings)
             prepare_nuxt(self._process, settings)
             for name in plan.settings.frontend_analyzers:
                 probe(self._process, settings.tools[name])
@@ -187,9 +209,10 @@ class ProjectSetup:
                 if tool is not None and tool != original.tools[cls.name]:
                     cls().analyze((document,), tool, baseline=False)
 
-    def _check_availability(self, settings: QualityConfig) -> None:
+    def _check_availability(self, plan: InstallationPlan) -> None:
+        root = self.shared.root if plan.options.global_scope else self.root
         for cls in BUILTIN_ANALYZERS:
-            if settings.tools[cls.name].enabled and not cls().available(self.root):
+            if cls.name in plan.settings.analyzers and not cls().available(root):
                 raise RuntimeError(
                     f"Missing local dependency for {cls.name}; run doctor"
                 )
@@ -256,6 +279,7 @@ class ProjectSetup:
         }
         files.update(hooks.changes(settings, hooks.sources(), disable=False))
         changes = {name: text for name, text in files.items() if previous[name] != text}
+        manager, packages = self.shared.dependencies(settings)
         return InstallationPlan(
             settings=settings,
             options=options,
@@ -263,8 +287,9 @@ class ProjectSetup:
             previous=previous,
             diffs=configuration_diffs(previous, changes, hooks.scripts),
             digest=self._defaults.identity(self._encoded_changes(changes)),
-            packages=(),
-            package_manager=None,
+            packages=packages,
+            package_manager=manager,
+            shared_tools=self.shared.plan() if manager else None,
         )
 
     def _configuration(

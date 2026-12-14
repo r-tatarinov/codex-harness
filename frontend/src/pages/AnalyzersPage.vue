@@ -13,12 +13,8 @@ const statuses = computed(() => [
   { value: "all", label: t("wAllStates") },
   { value: "selected", label: t("selected") },
   { value: "active", label: t("active") },
-  ...(state.draft.global_scope
-    ? []
-    : [
-        { value: "available", label: t("available") },
-        { value: "missing", label: t("missing") },
-      ]),
+  { value: "available", label: t("available") },
+  { value: "missing", label: t("missing") },
   { value: "recommended", label: t("recommended") },
 ]);
 
@@ -87,7 +83,6 @@ const tools = computed(() => {
     </div>
     <AnalyzerSelection :tools="tools" />
     <UButton
-      v-if="!state.draft.global_scope"
       icon="i-lucide-package-check"
       color="neutral"
       variant="outline"

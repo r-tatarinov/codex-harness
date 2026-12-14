@@ -15,9 +15,13 @@ Registration alone cannot confirm live event delivery. Restart Codex and review 
 
 `codex-harness-check` lists current findings on explicit paths. A hook reports regressions against its baseline. PREPARED confirms capture, PASS means no regressions, CHECK_FAILED calls for a correction, and NOT_APPLICABLE indicates no matching check.
 
+## What does CHECK_UNAVAILABLE mean?
+
+A tool could not complete its check. The agent may continue without a pass or a spent correction attempt. Run `codex-harness doctor --json`, fix missing dependencies or timeouts and start a new request. An incomplete baseline stays unchanged after edits. Hooks never fetch packages. For Nuxt, generate types locally or explicitly authorize preparation.
+
 ## How do I resolve HARNESS_ERROR?
 
-Run `codex-harness doctor --json`. Review tool availability, approved policy, project root and timeouts. Fix the infrastructure and retry. A missing dependency or timeout does not consume an attempt. Hooks never fetch packages. For Nuxt, generate types locally or explicitly authorize preparation.
+Review the reported policy or protocol violation before retrying. Check the project root, approved configuration and hook registration. Only approve intentional changes after reviewing the diff.
 
 ## Can I use Harness without a separate AI service?
 

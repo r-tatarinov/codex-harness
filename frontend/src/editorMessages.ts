@@ -179,8 +179,25 @@ export const editorMessages = {
   wSwitchProfile: ["Switch to Custom", "Выбрать свой профиль"],
   wSaveDraft: ["Update draft", "Обновить черновик"],
   wDependenciesReady: [
-    "All selected tools are available. The final check will verify the configuration.",
-    "Все выбранные инструменты доступны. Итоговая проверка подтвердит корректность настроек.",
+    "The selected packages were found. Harness will verify the tools before saving.",
+    "Выбранные пакеты найдены. Harness проверит инструменты перед сохранением.",
+  ],
+  wSharedHelp: [
+    "Harness uses one set of pinned frontend tools for all projects. Node.js and project dependencies stay unchanged.",
+    "Harness использует один набор frontend-инструментов фиксированных версий для всех проектов. Node.js и зависимости проектов останутся без изменений.",
+  ],
+  wAllowShared: [
+    "Install or update these shared tools in the Harness directory",
+    "Установить или обновить эти общие инструменты в каталоге Harness",
+  ],
+  wSharedPermission: [
+    "npm will download the listed packages and may run third-party scripts. Review the SonarJS license before enabling it with AI agents.",
+    "npm скачает указанные пакеты и может выполнить сторонние скрипты. Ознакомьтесь с лицензией SonarJS перед использованием с ИИ-агентами.",
+  ],
+  wSonarTerms: ["SonarJS license terms", "Условия лицензии SonarJS"],
+  wBlockShared: [
+    "Open Dependencies to prepare shared tools, or select only Python analyzers.",
+    "Разрешите установку общих инструментов в разделе зависимостей или выберите только Python-анализаторы.",
   ],
   wMissingDependencies: ["Missing dependencies", "Недостающие зависимости"],
   wInstallHelp: [

@@ -1,10 +1,12 @@
 import json
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 from .checks.analyzers.catalog import frontend_tools
 from .checks.analyzers.frontend.environment import FrontendEnvironment
 from .checks.analyzers.frontend.installation import (
+    PACKAGE_PINS,
     install_dependencies,
     probe,
     required_packages,
@@ -17,24 +19,40 @@ from .checks.storage import AtomicFile
 
 class SharedToolchain:
     def __init__(self) -> None:
-        self.root = FrontendEnvironment(Path.home()).shared
+        self.environment = FrontendEnvironment(Path.home())
+        self.root = self.environment.shared
         self.settings = ProjectSettings(
             str(self.root), languages=LANGUAGES, analyzers=FRONTEND_ANALYZERS
         )
+        self.packages = required_packages(self.settings)
+
+    def dependencies(
+        self, settings: ProjectSettings
+    ) -> tuple[str | None, tuple[str, ...]]:
+        if not settings.frontend_analyzers:
+            return None, ()
+        return "npm", self._pending()
+
+    def _pending(self) -> tuple[str, ...]:
+        for name, version in PACKAGE_PINS.items():
+            if self.environment.version(self.root, name) != version:
+                return self.packages
+        return ()
 
     def plan(self) -> dict[str, object]:
-        environment = FrontendEnvironment(self.root)
         return {
             "root": str(self.root),
-            "packages": required_packages(self.settings),
+            "packages": self.packages,
             "manager": "npm",
-            "node": environment.executable("node"),
-            "npm": environment.executable("npm"),
+            "node": self.environment.executable("node"),
+            "npm": self.environment.executable("npm"),
             "execution": "Download and run upstream npm tools in the Harness directory. Projects and Node.js are not modified.",
             "licenses": "Upstream packages retain their own licenses. SonarJS includes Sonar Source-Available terms: https://www.sonarsource.com/license/ssal/",
         }
 
-    def install(self) -> None:
+    def install(
+        self, *, quiet: bool = False, settings: ProjectSettings | None = None
+    ) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         if self.root.resolve() != self.root:
             raise ValueError("Symlinked shared tool directory is unsupported")
@@ -45,24 +63,30 @@ class SharedToolchain:
                     json.dumps({"name": "codex-harness-tools", "private": True}) + "\n",
                     exclusive=True,
                 )
-            install_dependencies(
-                self.root, "npm", required_packages(self.settings), quiet=False
-            )
-            self.verify()
-            environment = FrontendEnvironment(self.root)
+            install_dependencies(self.root, "npm", self.packages, quiet=quiet)
+            self.verify(settings)
             AtomicFile(self.root / "runtime.json").write_json(
-                {name: environment.executable(name) for name in ("node", "npm")}
+                {name: self.environment.executable(name) for name in ("node", "npm")}
             )
 
-    def verify(self) -> None:
+    def verify(self, settings: ProjectSettings | None = None) -> None:
+        if not self.environment.executable("node"):
+            raise RuntimeError(
+                "The selected frontend analyzers need Node.js. Install it separately or select Python tools only."
+            )
+        if self._pending():
+            raise RuntimeError(
+                "Shared frontend tools are missing or outdated. Approve their installation in Global settings "
+                "or run codex-harness init --global --install-deps."
+            )
         with tempfile.TemporaryDirectory(prefix="harness-tools-probe-") as temporary:
             root = Path(temporary).resolve()
             (root / "probe.ts").write_text("export {};\n", encoding="utf-8")
             (root / "tsconfig.json").write_text(
                 '{"files":["probe.ts"]}\n', encoding="utf-8"
             )
-            settings = ProjectSettings(
-                str(root), languages=LANGUAGES, analyzers=FRONTEND_ANALYZERS
-            )
-            for tool in frontend_tools(settings, project_eslint=False).values():
-                probe(NodeProcess(), tool)
+            sample = replace(settings or self.settings, root=str(root))
+            process = NodeProcess()
+            for tool in frontend_tools(sample, project_eslint=False).values():
+                if tool.enabled:
+                    probe(process, tool)

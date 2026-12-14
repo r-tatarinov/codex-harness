@@ -15,6 +15,7 @@ const confirmGlobal = ref(false);
 const messages: Record<string, Message> = {
   stack_mismatch: "wMismatchWarning",
   missing_dependencies: "wBlockDependencies",
+  missing_shared_tools: "wBlockShared",
   no_local_hooks: "wNoLocalHooks",
   missing_node: "wBlockNode",
   missing_manager: "wManagerMissing",
@@ -90,7 +91,11 @@ async function apply(): Promise<void> {
         {{ plan.packages.join(", ") }}
       </p>
       <p v-if="state.draft.install_deps" class="text-sm text-muted">
-        {{ t("wInstallPermission") }}
+        {{
+          state.draft.global_scope
+            ? t("wSharedPermission")
+            : t("wInstallPermission")
+        }}
       </p>
       <UButton
         v-else
@@ -124,7 +129,9 @@ async function apply(): Promise<void> {
         v-if="plan.package_files.length"
         class="space-y-2 text-sm text-muted"
       >
-        <p>{{ t("wManagedFiles") }}</p>
+        <p>
+          {{ state.draft.global_scope ? t("wSharedHelp") : t("wManagedFiles") }}
+        </p>
         <ul class="space-y-1">
           <li
             v-for="file in plan.package_files"

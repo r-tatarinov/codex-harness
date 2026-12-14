@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 from ..analyzers.orchestrator import AnalyzerOrchestrator
@@ -22,7 +23,13 @@ class SnapshotChecker:
     def applicable(self, path: Path) -> bool:
         return self._orchestrator.applicable(path)
 
-    def check(self, snapshot: Snapshot, current: Snapshot) -> list[ToolFinding] | None:
+    def check(
+        self,
+        snapshot: Snapshot,
+        current: Snapshot,
+        *,
+        on_unavailable: Callable[[str], None] | None = None,
+    ) -> list[ToolFinding] | None:
         changed = self._snapshots.changed_paths(snapshot, current)
         if not changed:
             return None
@@ -30,7 +37,9 @@ class SnapshotChecker:
         before = self._baseline(
             snapshot, {str(document.path) for document in documents}
         )
-        after = self._orchestrator.analyze_documents(documents)
+        after = self._orchestrator.analyze_documents(
+            documents, on_unavailable=on_unavailable
+        )
         return self._regression_policy.compare(before, after)
 
     def _baseline(self, snapshot: Snapshot, surviving: set[str]) -> list[ToolFinding]:

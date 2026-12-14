@@ -5,13 +5,9 @@ from .validation import identifier
 
 def request_findings(state: dict, policy: str, maximum: int) -> list[ToolFinding]:
     validate_request_policy(state, policy)
-    if state.get("status") != "prepared":
-        analyzer = state.get("analyzer", "file discovery")
-        raise ValueError(
-            f"Request baseline capture was interrupted during {analyzer}; no complete baseline exists. Start a new Codex request."
-        )
     if (
-        not isinstance(state.get("findings"), list)
+        state.get("status") != "prepared"
+        or not isinstance(state.get("findings"), list)
         or type(state.get("continuations")) is not int
         or not 0 <= state["continuations"] <= maximum
     ):
@@ -31,7 +27,7 @@ def capture_input(state: dict, policy: str) -> str:
     validate_request_policy(state, policy)
     value = state.get("input")
     if (
-        state.get("status") != "processing"
+        state.get("status") not in ("processing", "unavailable")
         or value is None
         or "findings" in state
         or type(state.get("continuations")) is not int

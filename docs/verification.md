@@ -45,7 +45,7 @@ Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict con
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.3.5-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.3.9-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
 python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
@@ -57,6 +57,19 @@ codex-harness init --pwa --no-browser --cwd /path/to/temporary/project
 Use the private link in the terminal. Check the preview without applying, change a file externally and confirm that the old plan is rejected. Review again, apply and reload. Check the four hook events, policy digest and doctor results. Stop the process, reload the offline shell and restart `codex-harness ui` on the same port. Verify that only static resources appear in Cache Storage. A Python-only run should also work with Node absent from `PATH`.
 
 Before global setup, check that trusted directories from the temporary Codex configuration appear beside recent projects. Switch between **Global** and two projects with the same name. The current section should stay open, hook sources should match the workspace and switching should leave project files untouched. Check that cancelling a switch preserves edits and that a second tab cannot apply a stale preview.
+
+### Desktop installers
+
+From the repository root, build the installer from a clean release wheel and the unchanged upstream pip wheel. For Linux, install `makeself` on the build machine and run
+
+```sh
+python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
+python installers/build.py --wheel dist/codex_harness-0.3.9-py3-none-any.whl \
+  --pip-wheel installer-dependencies/pip-26.3.1-py3-none-any.whl \
+  --platform linux --output native-dist
+```
+
+Use `windows` with Inno Setup, `macos` with hdiutil, or `payload` for the portable archive. Check fresh installation and upgrade in an isolated home with pip and `ensurepip` unavailable in the target. Confirm that pip remains absent, the old PWA port responds after setup and project files stay unchanged.
 
 ### Documentation website
 
@@ -159,7 +172,7 @@ Median seconds, with observed minimum–maximum in parentheses (three runs per f
 
 All 36 hook invocations in this series completed successfully. Fixtures ran sequentially without concurrent verification workloads. Previous medians and ranges are retained in the raw report. Small/medium medians decreased; Nuxt file-hook and Stop medians increased by about 8–11%, remaining within the previous observed ranges. The initialization refactor does not change the hook execution path. These uncontrolled local samples do not establish a speedup or a sustained slowdown.
 
-The split keeps type checking out of each patch operation. Complete project checking remains noticeably more expensive and runs at the request boundary and Stop. Hook execution remains synchronous. Increase configured timeouts for larger real projects rather than silently skipping analyzers.
+The split keeps type checking out of each patch operation. Complete project checking remains noticeably more expensive and runs at the request boundary and Stop. Hook execution remains synchronous. Under load, a cold Black or Pylint run on a large project can exceed the default 120 seconds per analyzer. Check that `CHECK_UNAVAILABLE` permits work without reporting `PASS` or spending retries. Verify that a regression confirmed by another analyzer still blocks and that edits cannot replace the incomplete baseline.
 
 A sandbox-specific nested-pipe issue initially caused vue-tsc to return a failure code without diagnostics. A comparison outside the sandbox confirmed normal compiler output. Compiler output now uses an ephemeral file removed after execution, and the negative cross-file/template scenarios passed inside the sandbox. This does not introduce a cache or service.
 
@@ -185,7 +198,7 @@ The agent reviewed these responsibilities separately from numeric lint threshold
 
 - Approval is a workflow guard, not a sandbox. Installed analyzer code, executable project configurations and generated dependency/type artifacts remain trusted. Additional imported policy files must be listed in policy_files. A process with access to the user's external approval/state directories can modify them.
 - Reference checking was verified with source imports and Nuxt's generated graph. Package entry points that require prebuilt workspace artifacts still require those artifacts; Harness does not build arbitrary package scripts or rewrite package exports.
-- One explicit root remains the supported scope. External project references and symlinked source trees are rejected. Yarn PnP, Stylelint and additional architecture analyzers remain deferred.
+- One explicit root remains the supported scope. External project references are unsupported. Verify that source symlinks are skipped, symlinked auto-discovered configurations are rejected and explicit policy imports resolve inside the root. Yarn PnP, Stylelint and additional architecture analyzers remain deferred.
 
 ## Debian packaging
 

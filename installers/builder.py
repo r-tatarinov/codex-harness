@@ -13,11 +13,13 @@ from pathlib import Path
 
 
 class InstallerBuilder:
-    def __init__(self, wheel: Path, output: Path) -> None:
+    def __init__(self, wheel: Path, output: Path, pip_wheel: Path) -> None:
         self.wheel = wheel.resolve(strict=True)
+        self.pip_wheel = pip_wheel.resolve(strict=True)
         self.output = output.resolve()
         self.sources = Path(__file__).parent
-        self.version = self._version()
+        self.version = self._version(self.wheel, "codex-harness")
+        self.pip_version = self._version(self.pip_wheel, "pip")
 
     def build(self, platform: str) -> Path:
         self.output.mkdir(parents=True, exist_ok=True)
@@ -38,8 +40,8 @@ class InstallerBuilder:
                 return self._macos(root, payload)
             raise ValueError("Unsupported installer platform")
 
-    def _version(self) -> str:
-        with zipfile.ZipFile(self.wheel) as archive:
+    def _version(self, wheel: Path, expected: str) -> str:
+        with zipfile.ZipFile(wheel) as archive:
             names = [
                 name
                 for name in archive.namelist()
@@ -48,8 +50,8 @@ class InstallerBuilder:
             if len(names) != 1:
                 raise ValueError("Expected one wheel distribution")
             metadata = BytesParser().parsebytes(archive.read(names[0]))
-        if metadata.get("Name", "").lower().replace("_", "-") != "codex-harness":
-            raise ValueError("Expected a codex-harness wheel")
+        if metadata.get("Name", "").lower().replace("_", "-") != expected:
+            raise ValueError(f"Expected a {expected} wheel")
         version = metadata.get("Version", "")
         if not re.fullmatch(r"[0-9][A-Za-z0-9.!+-]*", version):
             raise ValueError("Invalid release version")
@@ -61,6 +63,7 @@ class InstallerBuilder:
             for path in (self.sources / "bootstrap").glob("*.py")
         }
         entries[self.wheel.name] = self.wheel.read_bytes()
+        entries[self.pip_wheel.name] = self.pip_wheel.read_bytes()
         entries["LICENSE"] = (self.sources.parent / "LICENSE").read_bytes()
         with zipfile.ZipFile(self.wheel) as archive:
             entries["locking.py"] = archive.read("codex_harness/checks/locking.py")
@@ -70,6 +73,11 @@ class InstallerBuilder:
             "wheel": self.wheel.name,
             "sha256": hashlib.sha256(entries[self.wheel.name]).hexdigest(),
             "frontend_packages": self._frontend_packages(),
+            "pip": {
+                "version": self.pip_version,
+                "wheel": self.pip_wheel.name,
+                "sha256": hashlib.sha256(entries[self.pip_wheel.name]).hexdigest(),
+            },
         }
         entries["release.json"] = (json.dumps(release, sort_keys=True) + "\n").encode()
         payload = root / "setup.pyz"

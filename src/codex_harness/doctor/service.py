@@ -4,6 +4,7 @@ from pathlib import Path
 from ..checks.analyzers.frontend.process import NodeProcess
 from ..checks.config import CONFIG_PATH, HARNESS_ROOT
 from ..checks.projects.global_policy import GlobalPolicy
+from ..toolchain import SharedToolchain
 from .configuration import HookConfigurationInspector, QualityConfigurationInspector
 from .installation import InstallationInspector
 from .project import ProjectInspector
@@ -16,7 +17,7 @@ class HarnessDoctor:
         installation, checks = InstallationInspector().inspect()
         quality_check, quality = QualityConfigurationInspector().inspect(CONFIG_PATH)
         if cwd is None:
-            checks.append(self._check_global_policy())
+            checks.extend(self._global_checks())
         elif quality is not None:
             checks.extend(ProjectInspector(NodeProcess()).inspect(cwd, quality))
         checks.extend(HookConfigurationInspector(cwd, installation).inspect())
@@ -25,17 +26,26 @@ class HarnessDoctor:
         checks.extend(self._check_runtime(installation, checks))
         return Report(tuple(checks))
 
-    def _check_global_policy(self) -> Check:
+    def _global_checks(self) -> list[Check]:
         policy = GlobalPolicy(HARNESS_ROOT)
         if not policy.enabled:
-            return Check(
-                "Global policy", "UNKNOWN", "Global setup has not been applied"
-            )
+            return [
+                Check("Global policy", "UNKNOWN", "Global setup has not been applied")
+            ]
         try:
-            policy.load(Path.home())
-            return Check("Global policy", "PASS", policy.verify())
+            settings = policy.load(Path.home())
+            checks = [Check("Global policy", "PASS", policy.verify())]
         except (OSError, ValueError, TypeError, KeyError) as exc:
-            return Check("Global policy", "FAIL", str(exc))
+            return [Check("Global policy", "FAIL", str(exc))]
+        if not settings.frontend_analyzers:
+            return checks
+        try:
+            tools = SharedToolchain()
+            tools.verify(settings)
+            checks.append(Check("Shared frontend tools", "PASS", str(tools.root)))
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
+            checks.append(Check("Shared frontend tools", "FAIL", str(exc)))
+        return checks
 
     def _check_storage(self) -> Check:
         try:

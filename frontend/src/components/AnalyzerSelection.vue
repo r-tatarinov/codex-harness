@@ -80,7 +80,7 @@ async function recommend(): Promise<void> {
                   tool.name
                 }}</span>
                 <span
-                  v-if="tool.version && !state.draft.global_scope"
+                  v-if="tool.version"
                   class="font-mono text-xs font-normal text-muted"
                   >{{ tool.version }}</span
                 >
@@ -106,7 +106,6 @@ async function recommend(): Promise<void> {
             </template>
           </UCheckbox>
           <UBadge
-            v-if="!state.draft.global_scope"
             variant="soft"
             :icon="
               tool.available ? 'i-lucide-check' : 'i-lucide-triangle-alert'
@@ -146,7 +145,7 @@ async function recommend(): Promise<void> {
           </template>
           <template #content>
             <div class="space-y-3 py-3 text-sm">
-              <div v-if="!state.draft.global_scope" class="space-y-1">
+              <div class="space-y-1">
                 <h3 class="font-medium">{{ t("dependencies") }}</h3>
                 <dl class="max-w-lg divide-y divide-default font-mono text-xs">
                   <div
@@ -159,10 +158,7 @@ async function recommend(): Promise<void> {
                   </div>
                 </dl>
               </div>
-              <p
-                v-if="!state.draft.global_scope && tool.missing.length"
-                class="text-warning wrap-anywhere"
-              >
+              <p v-if="tool.missing.length" class="text-warning wrap-anywhere">
                 {{ t("missing") }} <code>{{ tool.missing.join(", ") }}</code>
               </p>
               <template v-if="props.tools && state.draft.python.tools[tool.id]">

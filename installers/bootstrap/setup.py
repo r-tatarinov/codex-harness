@@ -49,6 +49,7 @@ class DesktopInstall:
             )
         return {
             "release": self.release["version"],
+            "installer_pip": self.release["pip"]["version"],
             "target": asdict(self.target),
             "destination": str(self.destination),
             "create_environment": self.create,
@@ -78,16 +79,19 @@ class DesktopInstall:
                 ]
             )
         with tempfile.TemporaryDirectory(prefix="harness-desktop-update-") as temporary:
-            wheel = self._wheel(Path(temporary))
+            directory = Path(temporary)
+            wheel = self._wheel(directory, self.release)
+            pip_wheel = self._wheel(directory, self.release["pip"])
+            pip_directory = directory / "pip-runtime"
+            with zipfile.ZipFile(pip_wheel) as archive:
+                archive.extractall(pip_directory)
             self._stop_panel(wheel, port)
             executable = self._environment()
-            self._pip(executable)
             self._run(
                 [
                     executable,
                     "-I",
-                    "-m",
-                    "pip",
+                    str(pip_directory / "pip"),
                     "--disable-pip-version-check",
                     "install",
                     "--no-input",
@@ -111,7 +115,7 @@ class DesktopInstall:
 
     def _integration_preview(self, frontend: bool, port: int | None) -> dict:
         with tempfile.TemporaryDirectory(prefix="harness-port-preview-") as temporary:
-            wheel = self._wheel(Path(temporary))
+            wheel = self._wheel(Path(temporary), self.release)
             script = "import json,sys; sys.path.insert(0, sys.argv[1]); from codex_harness.desktop_setup import DesktopSetup; print(json.dumps(DesktopSetup(int(sys.argv[2]) if sys.argv[2] else None).plan(frontend=sys.argv[3]=='1')))"
             result = subprocess.run(
                 [
@@ -137,13 +141,13 @@ class DesktopInstall:
             return Path(os.environ["LOCALAPPDATA"]) / "codex-harness/venv"
         return Path.home() / ".local/share/codex-harness/venv"
 
-    def _wheel(self, directory: Path) -> Path:
-        filename = self.release["wheel"]
+    def _wheel(self, directory: Path, release: dict) -> Path:
+        filename = release["wheel"]
         if Path(filename).name != filename or not filename.endswith(".whl"):
             raise ValueError("Invalid installer wheel name")
         with zipfile.ZipFile(self.archive) as payload:
             data = payload.read(filename)
-        if hashlib.sha256(data).hexdigest() != self.release["sha256"]:
+        if hashlib.sha256(data).hexdigest() != release["sha256"]:
             raise ValueError("Installer wheel checksum does not match")
         target = directory / filename
         target.write_bytes(data)
@@ -181,25 +185,20 @@ if importlib.util.find_spec('codex_harness.ui_client') is not None:
             raise ValueError(
                 f"An existing directory will not be overwritten: {self.destination}"
             )
-        self._run([self.target.executable, "-I", "-m", "venv", str(self.destination)])
+        self._run(
+            [
+                self.target.executable,
+                "-I",
+                "-m",
+                "venv",
+                "--without-pip",
+                str(self.destination),
+            ]
+        )
         return str(
             self.destination
             / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         )
-
-    def _pip(self, executable: str) -> None:
-        result = subprocess.run(
-            [
-                executable,
-                "-I",
-                "-c",
-                "import importlib.util; raise SystemExit(0 if importlib.util.find_spec('pip') else 1)",
-            ],
-            check=False,
-            timeout=10,
-        )
-        if result.returncode:
-            self._run([executable, "-I", "-m", "ensurepip", "--upgrade"])
 
     def _run(self, command: list[str]) -> None:
         subprocess.run(

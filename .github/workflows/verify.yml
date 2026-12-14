@@ -90,6 +90,94 @@ jobs:
               assert client.post("/installation/preview", json=draft).status_code == 200
               assert not (root / ".codex").exists()
           PY
+      - name: Check registered hooks with unavailable analyzers
+        run: |
+          home=$(mktemp -d)
+          trap 'rm -rf -- "$home"' EXIT
+          export HOME="$home" CODEX_HOME="$home/.codex"
+          mkdir "$home/project"
+          cd "$home/project"
+          echo 'value = 1' > probe.py
+          codex-harness init --languages python --analyzers ruff,flake8,black --non-interactive --yes
+          python -I - <<'PY'
+          import json
+          import runpy
+          import shlex
+          from contextlib import redirect_stdout
+          from io import StringIO
+          from pathlib import Path
+          from unittest.mock import patch
+          from codex_harness.checks.analyzers.black.adapter import BlackAdapter
+          from codex_harness.checks.analyzers.flake8.adapter import Flake8Adapter
+          from codex_harness.checks.config import HARNESS_ROOT
+          from codex_harness.hooks.retry_state import RetryStore
+
+          hooks = json.loads(Path(".codex/hooks.json").read_text())["hooks"]
+          retries = RetryStore(HARNESS_ROOT / "state", {})
+          source = Path("probe.py")
+          event = {
+              "cwd": str(Path.cwd()), "session_id": "ci", "turn_id": "unavailable",
+              "tool_name": "apply_patch", "tool_use_id": "edit",
+              "tool_input": {"command": "*** Begin Patch\n*** Update File: probe.py\n@@\n-value = 1\n+value = 2\n*** End Patch"},
+          }
+
+          def invoke(name, expected):
+              command, = shlex.split(hooks[name][0]["hooks"][0]["command"])
+              payload = json.dumps({**event, "hook_event_name": name})
+              output = StringIO()
+              with patch("sys.stdin", StringIO(payload)), redirect_stdout(output):
+                  try:
+                      runpy.run_path(command, run_name="__main__")
+                  except SystemExit as result:
+                      assert result.code == 0, result
+              response = json.loads(output.getvalue())
+              specific = response.get("hookSpecificOutput", {})
+              message = response.get("reason") or response.get("systemMessage") or specific["additionalContext"]
+              blocked = (specific.get("permissionDecision") == "deny"
+                         or response.get("decision") == "block" or response.get("continue") is False)
+              assert message.startswith(expected + ": ") and blocked == (expected == "CHECK_FAILED"), response
+              return message
+
+          def unavailable(name, expected="CHECK_UNAVAILABLE"):
+              with (
+                  patch.object(Flake8Adapter, "analyze", side_effect=TimeoutError("timeout")),
+                  patch.object(BlackAdapter, "analyze", side_effect=ModuleNotFoundError("missing")),
+              ):
+                  message = invoke(name, expected)
+              assert "TimeoutError" in message and "ModuleNotFoundError" in message, message
+              if expected == "CHECK_FAILED":
+                  assert "F401" in message, message
+
+          unavailable("UserPromptSubmit")
+          unavailable("PreToolUse")
+          source.write_text("value = 2\n")
+          unavailable("PostToolUse")
+          unavailable("PostToolUse")
+          invoke("Stop", "CHECK_UNAVAILABLE")
+          request = retries.scope(event).path / "request.json"
+          interrupted = json.loads(request.read_text())
+          interrupted.pop("reason")
+          request.write_text(json.dumps({**interrupted, "status": "processing"}))
+          assert "interrupted" in invoke("Stop", "CHECK_UNAVAILABLE")
+          invoke("UserPromptSubmit", "CHECK_UNAVAILABLE")
+          assert json.loads(request.read_text())["input"] == interrupted["input"]
+          assert retries.scope(event).load().consecutive_failed_attempts == 0
+
+          event["turn_id"] = "prepared"
+          invoke("UserPromptSubmit", "PREPARED")
+          invoke("PreToolUse", "PREPARED")
+          source.write_text("value = 3\n")
+          unavailable("PostToolUse")
+          unavailable("Stop")
+          assert retries.scope(event).load().consecutive_failed_attempts == 0
+          event["tool_use_id"] = "regression"
+          invoke("PreToolUse", "PREPARED")
+          source.write_text("import os\n")
+          unavailable("PostToolUse", "CHECK_FAILED")
+          unavailable("PostToolUse", "CHECK_FAILED")
+          unavailable("Stop", "CHECK_FAILED")
+          assert retries.scope(event).load().consecutive_failed_attempts == 1
+          PY
       - name: Check lint, formatting, and installed package types
         run: |
           python -m ruff check checks hooks src
@@ -269,8 +357,10 @@ jobs:
           INSTALLER_PLATFORM: ${{ matrix.platform }}
         run: |
           wheel=(dist/*.whl)
-          python installers/build.py --wheel "${wheel[0]}" --platform "$INSTALLER_PLATFORM" --output native-dist
-          python installers/build.py --wheel "${wheel[0]}" --platform payload --output native-dist
+          python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
+          pip_wheel=(installer-dependencies/pip-*.whl)
+          python installers/build.py --wheel "${wheel[0]}" --pip-wheel "${pip_wheel[0]}" --platform "$INSTALLER_PLATFORM" --output native-dist
+          python installers/build.py --wheel "${wheel[0]}" --pip-wheel "${pip_wheel[0]}" --platform payload --output native-dist
       - name: Upgrade a stopped 0.3.3 installation and activate its original origin
         env:
           INSTALLER_PLATFORM: ${{ matrix.platform }}
@@ -329,6 +419,13 @@ jobs:
               state = ui / f"server-{port}.json"
               assert not state.exists()
               assert not list(ui.glob("activation-*.json"))
+              run([str(python), "-I", "-m", "pip", "uninstall", "--yes", "pip"])
+              site = Path(run([str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"]).stdout.strip())
+              guard = "import importlib.abc,sys\nclass EnsurepipUnavailable(importlib.abc.MetaPathFinder):\n    def find_spec(self, fullname, path=None, target=None):\n        if fullname == 'ensurepip' or fullname.startswith('ensurepip.'):\n            raise ModuleNotFoundError('ensurepip deliberately unavailable', name=fullname)\nsys.meta_path.insert(0, EnsurepipUnavailable())\n"
+              (site / "harness_no_ensurepip.py").write_text(guard, encoding="utf-8")
+              (site / "harness_no_ensurepip.pth").write_text("import harness_no_ensurepip\n", encoding="utf-8")
+              run([str(python), "-I", "-c", "import importlib.util; assert importlib.util.find_spec('pip') is None"])
+              assert run([str(python), "-I", "-m", "ensurepip", "--version"], check=False).returncode != 0
               protected = {
                   path: path.read_bytes()
                   for path in (*project.rglob("*"), *(home / ".codex").rglob("*"))
@@ -346,6 +443,7 @@ jobs:
                       launcher = mount / "Codex Harness Setup.app/Contents/MacOS/setup"
                       run([str(launcher), "--python", str(python), "--frontend-tools", "--yes"])
                   assert not state.exists(), "Installer must finish with the backend stopped"
+                  run([str(python), "-I", "-c", "import importlib.util; assert importlib.util.find_spec('pip') is None"])
                   assert all(path.read_bytes() == value for path, value in protected.items())
                   assert (ui / f"activation-{port}.json").is_file()
                   origin = f"http://127.0.0.1:{port}"

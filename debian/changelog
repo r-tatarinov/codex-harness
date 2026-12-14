@@ -1,3 +1,13 @@
+codex-harness (0.3.9-1) UNRELEASED; urgency=medium
+
+  * Make native setup independent of pip and ensurepip in the target Python.
+  * Report unavailable analyzer checks without blocking agent tasks or retries.
+  * Prepare shared analyzer dependencies before approving enabled checks.
+  * Bound project analyzer workers and avoid per-file interpreter startup.
+  * Exclude generated browser reports and files outside the selected project.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 20:00:00 +0300
+
 codex-harness (0.3.8-1) UNRELEASED; urgency=medium
 
   * Bound project analyzer execution and resume unchanged interrupted captures.

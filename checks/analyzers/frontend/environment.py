@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 from pathlib import Path
@@ -14,11 +15,21 @@ class FrontendEnvironment:
 
     def resolve(self, packages: set[str]) -> Path:
         required = packages - {"nuxt"}
-        if self._complete(self.project, required):
-            return self.project
-        if self._complete(self.shared, required):
+        if required and self._complete(self.shared, required):
             return self.shared
         return self.project
+
+    def version(self, root: Path, name: str) -> str | None:
+        path = root / "node_modules" / name / "package.json"
+        if not path.is_file() or not path.resolve().is_relative_to(root):
+            return None
+        try:
+            manifest = AtomicFile(path).read_json()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return None
+        if isinstance(manifest, dict) and isinstance(manifest.get("version"), str):
+            return manifest["version"]
+        return None
 
     def executable(self, name: str) -> str | None:
         found = shutil.which(name)

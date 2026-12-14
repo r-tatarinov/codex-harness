@@ -89,6 +89,7 @@ export interface Catalog {
   analyzers: Analyzer[];
   packages: string[];
   manager: Manager | null;
+  shared_root: string | null;
   conflict: boolean;
 }
 

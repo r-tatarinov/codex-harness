@@ -45,4 +45,5 @@ class Catalog(BaseModel):
     analyzers: list[Analyzer]
     packages: tuple[str, ...]
     manager: str | None
+    shared_root: str | None
     conflict: bool

@@ -1,9 +1,11 @@
+import subprocess
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from ..config.schema import QualityConfig
 from ..projects.files import ProjectFiles
 from .base import AnalyzerAdapter
+from .errors import AnalyzerExecutionError
 from .schema import SourceDocument, ToolFinding
 
 
@@ -38,6 +40,7 @@ class AnalyzerOrchestrator:
         *,
         cwd: Path | None = None,
         progress: Callable[[str], None] | None = None,
+        on_unavailable: Callable[[str], None] | None = None,
     ) -> list[ToolFinding]:
         directory = cwd or Path.cwd()
         documents = tuple(
@@ -45,7 +48,9 @@ class AnalyzerOrchestrator:
             for path in map(Path.resolve, paths)
             if self.applicable(path) and path.is_file()
         )
-        return self.analyze_documents(documents, progress=progress)
+        return self.analyze_documents(
+            documents, progress=progress, on_unavailable=on_unavailable
+        )
 
     def applicable(self, path: Path) -> bool:
         if self._selection is not None and self._selection.excluded(path):
@@ -58,12 +63,14 @@ class AnalyzerOrchestrator:
         *,
         baseline: bool = False,
         progress: Callable[[str], None] | None = None,
+        on_unavailable: Callable[[str], None] | None = None,
     ) -> list[ToolFinding]:
         if not documents and not self._project:
             return []
         if self._verify is not None:
             self._verify()
         findings: list[ToolFinding] = []
+        failures: dict[str, Exception] = {}
         for adapter, config in self._analyzers:
             if progress is not None:
                 progress(config.name)
@@ -72,11 +79,28 @@ class AnalyzerOrchestrator:
                 for document in documents
                 if document.path.suffix in adapter.suffixes
             )
-            findings.extend(
-                adapter.analyze(
+            try:
+                results = adapter.analyze(
                     selected, config, baseline=baseline, project=self._project
                 )
-            )
+            except (
+                OSError,
+                ValueError,
+                TypeError,
+                KeyError,
+                RuntimeError,
+                ImportError,
+                SyntaxError,
+                subprocess.SubprocessError,
+            ) as exc:
+                failures[config.name] = exc
+            else:
+                findings.extend(results)
         if self._verify is not None:
             self._verify()
+        if failures:
+            error = AnalyzerExecutionError(failures)
+            if on_unavailable is None:
+                raise error
+            on_unavailable(str(error))
         return findings

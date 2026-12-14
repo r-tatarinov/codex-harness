@@ -1,6 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ...config.schema import ToolConfig
+from ..deadline import AnalyzerDeadline
 from ..schema import SourceDocument, ToolFinding
 from .environment import FrontendEnvironment
 from .normalization import findings
@@ -45,6 +47,36 @@ class EslintAdapter:
 class PrettierAdapter(EslintAdapter):
     name = "prettier"
     suffixes = EslintAdapter.project_suffixes
+
+    def analyze(
+        self,
+        documents: tuple[SourceDocument, ...],
+        config: ToolConfig,
+        *,
+        baseline: bool,
+        project: bool = False,
+    ) -> list[ToolFinding]:
+        if not project or len(documents) < 2:
+            return super().analyze(
+                documents, config, baseline=baseline, project=project
+            )
+        deadline = AnalyzerDeadline(config)
+        result: list[ToolFinding] = []
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pending = [
+                pool.submit(
+                    self._process.execute,
+                    self.name,
+                    documents[offset::2],
+                    deadline.configuration(),
+                )
+                for offset in range(2)
+            ]
+            for operation in pending:
+                result.extend(findings(operation.result()))
+        order = {str(document.path): index for index, document in enumerate(documents)}
+        result.sort(key=lambda finding: order[finding.path])
+        return result
 
 
 class TypeScriptAdapter(EslintAdapter):

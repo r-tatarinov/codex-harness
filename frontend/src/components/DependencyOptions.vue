@@ -6,6 +6,7 @@ import { selected } from "../selection";
 import type { Manager } from "../types";
 
 const managers: Manager[] = ["npm", "pnpm", "yarn"];
+const shared = computed(() => state.catalog.shared_root);
 const manager = computed(
   () => state.draft.package_manager ?? state.catalog.manager,
 );
@@ -70,10 +71,13 @@ function choose(value: Manager | "auto"): void {
       v-if="missing.length || state.catalog.packages.length"
       class="text-sm text-muted"
     >
-      {{ t("wInstallHelp") }}
+      {{ shared ? t("wSharedHelp") : t("wInstallHelp") }}
     </p>
     <section v-if="state.catalog.packages.length" class="space-y-4">
       <h3 class="font-medium text-highlighted">{{ t("wPlannedPackages") }}</h3>
+      <p v-if="shared" class="font-mono text-sm wrap-anywhere">
+        npm · {{ shared }}
+      </p>
       <div class="flex flex-wrap gap-1.5">
         <UBadge
           v-for="pkg in state.catalog.packages"
@@ -92,6 +96,7 @@ function choose(value: Manager | "auto"): void {
         color="warning"
       />
       <URadioGroup
+        v-if="!shared"
         name="manager"
         :legend="t('wManager')"
         :model-value="state.draft.package_manager ?? 'auto'"
@@ -106,14 +111,21 @@ function choose(value: Manager | "auto"): void {
       <UCheckbox
         :model-value="state.draft.install_deps"
         name="install_deps"
-        :label="t('wAllowInstall')"
-        :description="t('wInstallPermission')"
+        :label="shared ? t('wAllowShared') : t('wAllowInstall')"
+        :description="shared ? t('wSharedPermission') : t('wInstallPermission')"
         :disabled="!manager || managerMissing"
         @update:model-value="state.draft.install_deps = $event === true"
       />
+      <ULink
+        v-if="shared"
+        to="https://www.sonarsource.com/license/ssal/"
+        target="_blank"
+        class="text-sm"
+        >{{ t("wSonarTerms") }}</ULink
+      >
     </section>
     <UCheckbox
-      v-if="state.draft.settings.languages.includes('nuxt')"
+      v-if="!shared && state.draft.settings.languages.includes('nuxt')"
       :model-value="state.draft.settings.prepare_nuxt"
       name="prepare_nuxt"
       :label="t('wPrepare')"

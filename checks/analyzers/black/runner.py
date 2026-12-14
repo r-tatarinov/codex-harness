@@ -1,14 +1,30 @@
+import json
 import os
 import subprocess
 import sys
 
 from ...config.schema import ToolConfig
+from ..deadline import AnalyzerDeadline
 from ..schema import SourceDocument
+from .parsing import parse_report
 
 
-def run_check(document: SourceDocument, config: ToolConfig) -> bool:
+def run_check(
+    document: SourceDocument, config: ToolConfig
+) -> dict[str, list[int] | None]:
+    path = str(document.path)
     result = subprocess.run(
-        [*_command(config), "--stdin-filename", str(document.path), "-"],
+        [
+            sys.executable,
+            "-m",
+            "black",
+            "--check",
+            "--quiet",
+            *_options(config),
+            "--stdin-filename",
+            path,
+            "-",
+        ],
         input=document.source,
         text=True,
         capture_output=True,
@@ -16,15 +32,40 @@ def run_check(document: SourceDocument, config: ToolConfig) -> bool:
         check=False,
         timeout=config.timeout_seconds,
     )
-    if result.returncode not in (0, 1):
-        raise RuntimeError(
-            result.stderr.strip() or f"Black failed with exit code {result.returncode}"
-        )
-    return result.returncode == 1
+    if result.returncode == 1 and not result.stderr.strip():
+        return {path: None}
+    findings = parse_report(result.returncode, result.stderr)
+    if findings.keys() - {path}:
+        raise RuntimeError("Black reported an unrequested file")
+    return findings
 
 
-def _command(config: ToolConfig) -> list[str]:
-    command = [sys.executable, "-m", "black", "--check", "--quiet"]
+def run_project_check(
+    documents: tuple[SourceDocument, ...], config: ToolConfig
+) -> dict[str, list[int] | None]:
+    deadline = AnalyzerDeadline(config)
+    paths = [str(document.path) for document in documents]
+    result = deadline.run(
+        [
+            sys.executable,
+            "-X",
+            "utf8",
+            "-m",
+            "codex_harness.checks.analyzers.black.project_runner",
+        ],
+        json.dumps([_options(config), paths]),
+        documents[0].working_directory,
+    )
+    if result.returncode or result.stderr.strip():
+        raise RuntimeError(result.stderr.strip() or "Black project check failed")
+    findings = json.loads(result.stdout.rpartition("\n")[2])
+    if not isinstance(findings, dict) or findings.keys() - set(paths):
+        raise RuntimeError("Black reported a malformed or unrequested file")
+    return {path: findings[path] for path in paths if path in findings}
+
+
+def _options(config: ToolConfig) -> list[str]:
+    command: list[str] = []
     if not config.use_project_config:
         command.extend(("--config", os.devnull))
     if "line_length" in config.options:

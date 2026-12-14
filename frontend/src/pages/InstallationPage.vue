@@ -29,7 +29,7 @@ const steps = computed(() =>
     { value: "stack", title: t("wStack"), projectOnly: true },
     { value: "profile", title: t("profile") },
     { value: "analyzers", title: t("analyzers") },
-    { value: "dependencies", title: t("dependencies"), projectOnly: true },
+    { value: "dependencies", title: t("dependencies") },
     { value: "preview", title: t("preview") },
     { value: "installation", title: t("installation") },
     { value: "completion", title: t("wCompletion") },

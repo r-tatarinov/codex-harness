@@ -12,7 +12,6 @@ from .hook_registration import HookRegistration
 from .installation_schema import InstallationOptions, InstallationPlan
 from .project_setup import ProjectSetup
 from .setup_menu import SetupMenu
-from .toolchain import SharedToolchain
 
 
 def run_init(arguments: argparse.Namespace) -> int:
@@ -103,7 +102,7 @@ def run_repair(arguments: argparse.Namespace) -> int:
         and arguments.package_manager is None
         and "nuxt" not in plan.packages
     ):
-        shared = SharedToolchain()
+        shared = setup.shared
     elif plan.packages:
         options = InstallationOptions(
             install_deps=True, package_manager=arguments.package_manager
@@ -114,6 +113,7 @@ def run_repair(arguments: argparse.Namespace) -> int:
             plan.summary
             | {
                 "changes": plan.diffs,
+                "install_shared_tools": shared is not None,
                 "shared_tools": shared.plan() if shared else None,
             },
             indent=2,

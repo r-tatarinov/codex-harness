@@ -1,21 +1,33 @@
 import math
+import subprocess
 import time
 from dataclasses import replace
+from pathlib import Path
 
 from ..config.schema import ToolConfig
+from .process import AnalyzerProcess
 
 
 class AnalyzerDeadline:
     def __init__(self, config: ToolConfig) -> None:
         self._config = config
         self._end = time.monotonic() + config.timeout_seconds
+        self._message = (
+            f"{config.name} project analysis exceeded {config.timeout_seconds}s"
+        )
+
+    def run(
+        self, command: list[str], payload: str, root: Path
+    ) -> subprocess.CompletedProcess[str]:
+        try:
+            return AnalyzerProcess().run(command, payload, root, self.remaining())
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError(self._message) from exc
 
     def remaining(self) -> float:
         seconds = self._end - time.monotonic()
         if seconds <= 0:
-            raise TimeoutError(
-                f"{self._config.name} project analysis exceeded {self._config.timeout_seconds}s"
-            )
+            raise TimeoutError(self._message)
         return seconds
 
     def configuration(self) -> ToolConfig:

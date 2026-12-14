@@ -96,12 +96,16 @@ class InstallationBaseRouter(Controller):
     ) -> Preview:
         files = []
         if plan.installs_packages and plan.package_manager:
-            files = ["package.json", LOCKFILES[plan.package_manager], "node_modules/"]
+            files = (
+                [str(plan.shared_tools["root"])]
+                if plan.shared_tools
+                else ["package.json", LOCKFILES[plan.package_manager], "node_modules/"]
+            )
         python_path = str(CONFIG_PATH)
         return Preview(
             id=secrets.token_urlsafe(24),
             diffs=plan.diffs,
-            digest=None if files else plan.digest,
+            digest=None if files and not plan.shared_tools else plan.digest,
             packages=plan.packages,
             package_manager=plan.package_manager,
             warnings=self._warnings(plan),
@@ -124,8 +128,6 @@ class InstallationBaseRouter(Controller):
         return []
 
     def _blockers(self, plan: InstallationPlan, tools: ToolEnvironment) -> list[str]:
-        if plan.options.global_scope:
-            return []
         if plan.options.disable:
             return [] if plan.changes else ["no_local_hooks"]
         if not plan.settings.frontend_analyzers:
@@ -141,7 +143,9 @@ class InstallationBaseRouter(Controller):
         if not tools.node:
             blockers.append("missing_node")
         if plan.packages and not plan.options.install_deps:
-            blockers.append("missing_dependencies")
+            blockers.append(
+                "missing_shared_tools" if plan.shared_tools else "missing_dependencies"
+            )
         if plan.installs_packages and plan.package_manager not in tools.managers:
             blockers.append("missing_manager")
         return blockers

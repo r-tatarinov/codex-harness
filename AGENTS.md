@@ -89,7 +89,7 @@ Remove proven redundancies. Preserve security, compatibility, data integrity, co
 - Consume a claimed snapshot before committing its verification outcome. Infrastructure failures must not advance the retry counter or overwrite the last diagnostics. Replayed PostToolUse events must not count the same snapshot again.
 - Keep configuration loading, migration lifecycle, pure mapping transformations, schema validation, and environment policies in their respective components.
 - Use AtomicFile for shared atomic persistence. Preserve exclusive default-config creation, legacy backups, versioned user configuration, and cleanup behavior after a committed write.
-- Keep both hook entry points fail-closed. The BLE001 exception in pyproject.toml covers only their shared CLI boundary in `hooks/cli.py`. Do not broaden it, disable analyzer rules globally or restore inline suppressions.
+- Keep confirmed regressions and policy/protocol violations blocking. Analyzer infrastructure failures report CHECK_UNAVAILABLE without denying the task, claiming PASS or consuming correction attempts. Preserve incomplete baselines without silently rebuilding them after edits. The BLE001 exception in pyproject.toml covers only the shared CLI boundary in `hooks/cli.py`; do not broaden it, disable analyzer rules globally or restore inline suppressions.
 
 ## Compatibility and documentation
 

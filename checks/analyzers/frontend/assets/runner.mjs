@@ -51,11 +51,13 @@ async function run(request) {
   for (const doc of request.documents) {
     const info = await prettier.getFileInfo(doc.path, {
       ignorePath: `${request.root}/.prettierignore`,
+      resolveConfig: false,
     });
-    if (info.ignored || !info.inferredParser) continue;
+    if (info.ignored) continue;
     const options = await prettier.resolveConfig(doc.path, {
       editorconfig: true,
     });
+    if (!info.inferredParser && !options?.parser) continue;
     result.push(...(await formattingFinding(prettier, doc, options)));
   }
   return result;

@@ -61,6 +61,7 @@ def checked_paths(
         re.MULTILINE,
     )
     paths = dict.fromkeys((event["cwd"] / name.strip()).resolve() for name in names)
-    if root is not None and any(not path.is_relative_to(root) for path in paths):
-        raise ValueError("Patch escapes the selected project root")
-    return [path for path in paths if applicable(path)]
+    directory = root if root is not None else event["cwd"]
+    return [
+        path for path in paths if path.is_relative_to(directory) and applicable(path)
+    ]

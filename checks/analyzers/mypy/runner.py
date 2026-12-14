@@ -1,10 +1,14 @@
+import json
+import os
 import subprocess
 import sys
 import tempfile
 
 from ...config.schema import ToolConfig
+from ..deadline import AnalyzerDeadline
 from ..schema import SourceDocument
 from .configuration import NEGATIVE_FLAGS
+from .parsing import syntax_errors
 
 
 def run_check(document: SourceDocument, config: ToolConfig) -> str:
@@ -15,14 +19,48 @@ def run_check(document: SourceDocument, config: ToolConfig) -> str:
         shadow.write(document.source)
         shadow.close()
         result = subprocess.run(
-            [*_command(config), "--shadow-file", path, shadow.name, path],
+            [
+                sys.executable,
+                "-m",
+                "mypy",
+                *_options(config),
+                "--shadow-file",
+                path,
+                shadow.name,
+                path,
+            ],
             text=True,
             capture_output=True,
             cwd=document.working_directory,
             check=False,
             timeout=config.timeout_seconds,
         )
+    return _output(result)
+
+
+def run_project_check(documents: tuple[SourceDocument, ...], config: ToolConfig) -> str:
+    deadline = AnalyzerDeadline(config)
+    options = [*_options(config), f"--cache-dir={os.devnull}", "--num-workers=0"]
+    paths = [str(document.path) for document in documents]
+    root = documents[0].working_directory
+    command = [
+        sys.executable,
+        "-X",
+        "utf8",
+        "-c",
+        "import json,sys; from mypy.main import main; main(args=json.load(sys.stdin))",
+    ]
+    result = deadline.run(command, json.dumps([*options, "--", *paths]), root)
+    if result.returncode == 2 and "Duplicate module named " in result.stdout:
+        arguments = [*options, "--explicit-package-bases", "--", *paths]
+        result = deadline.run(command, json.dumps(arguments), root)
+    return _output(result)
+
+
+def _output(result: subprocess.CompletedProcess[str]) -> str:
     error = result.stderr.strip()
+    if result.returncode == 2 and not error and syntax_errors(result.stdout):
+        return result.stdout
     if result.returncode not in (0, 1):
         raise RuntimeError(
             error
@@ -36,11 +74,8 @@ def run_check(document: SourceDocument, config: ToolConfig) -> str:
     return result.stdout
 
 
-def _command(config: ToolConfig) -> list[str]:
+def _options(config: ToolConfig) -> list[str]:
     command = [
-        sys.executable,
-        "-m",
-        "mypy",
         "--output=json",
         "--show-error-codes",
         "--no-error-summary",

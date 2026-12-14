@@ -1,6 +1,8 @@
 import hashlib
+import json
 import os
 import tomllib
+from contextlib import suppress
 from pathlib import Path
 
 from ..config.parsing import expect_table
@@ -25,12 +27,16 @@ class GlobalPolicy:
     def enabled(self) -> bool:
         return self.path.exists() or self._approval.path.exists()
 
-    def initial(self, root: Path, python: dict) -> ProjectSettings:
+    def initial(self, root: Path, python: dict, *, frontend: bool) -> ProjectSettings:
         if self.path.is_file():
             return self.load(root)
         enabled = [key for key, tool in python["tools"].items() if tool["enabled"]]
+        if frontend:
+            enabled.extend(FRONTEND_ANALYZERS)
         return ProjectSettings(
-            str(root), languages=LANGUAGES, analyzers=(*enabled, *FRONTEND_ANALYZERS)
+            str(root),
+            languages=LANGUAGES,
+            analyzers=tuple(enabled) or selected_analyzers(("python",)),
         )
 
     def resolve(
@@ -63,7 +69,16 @@ class GlobalPolicy:
     def approve(self, expected: str) -> None:
         if self.identity() != expected:
             raise ValueError("Global policy changed after preview; inspect it again")
-        self._approval.write_json({"identity": expected})
+        approval = {"identity": expected}
+        path = self._approval.path
+        with suppress(FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+            if (
+                path.is_file()
+                and not path.is_symlink()
+                and self._approval.read_json() == approval
+            ):
+                return
+        self._approval.write_json(approval)
 
     def verify(self) -> str:
         values = self._fingerprints()

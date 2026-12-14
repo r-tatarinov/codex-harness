@@ -1,4 +1,3 @@
-import json
 import shutil
 import subprocess
 import sys
@@ -44,13 +43,12 @@ class ToolEnvironment:
             python_packages = (name, *(python.tools[name].plugins or ()))
             return {key: self._python_version(key) for key in python_packages}
         packages = tool_packages(name, settings)
-        root = FrontendEnvironment(settings.path).resolve(packages)
+        environment = FrontendEnvironment(settings.path)
+        root = environment.resolve(packages)
         versions = {}
         for key in sorted(packages):
             directory = settings.path if key == "nuxt" else root
-            versions[key] = self._read_version(
-                directory, directory / "node_modules" / key / "package.json"
-            )
+            versions[key] = environment.version(directory, key)
         return versions
 
     def _python_version(self, package: str) -> str | None:
@@ -58,11 +56,3 @@ class ToolEnvironment:
             return version(package)
         except PackageNotFoundError:
             return None
-
-    def _read_version(self, root: Path, path: Path) -> str | None:
-        if not path.is_file() or not path.resolve().is_relative_to(root):
-            return None
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(manifest, dict) and isinstance(manifest.get("version"), str):
-            return manifest["version"]
-        return None

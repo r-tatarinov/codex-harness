@@ -1,10 +1,29 @@
 import json
 
 from ...config.errors import ConfigurationError
-from ..schema import ToolFinding
+from ..schema import SourceDocument, ToolFinding
 
 
 def parse_output(output: str, path: str) -> list[ToolFinding]:
+    return [_diagnostic(item, path) for item in _messages(output)]
+
+
+def project_findings(
+    outputs: list[str], documents: tuple[SourceDocument, ...]
+) -> list[ToolFinding]:
+    order = {str(document.path): i for i, document in enumerate(documents)}
+    findings = []
+    for output in outputs:
+        for item in _messages(output):
+            path = item.get("absolutePath")
+            if not isinstance(path, str) or path not in order:
+                raise RuntimeError("Pylint reported a malformed or unrequested file")
+            findings.append(_diagnostic(item, path))
+    findings.sort(key=lambda finding: order[finding.path])
+    return findings
+
+
+def _messages(output: str) -> list[dict]:
     try:
         payload = json.loads(output)
         diagnostics = payload["messages"] if isinstance(payload, dict) else payload
@@ -12,7 +31,14 @@ def parse_output(output: str, path: str) -> list[ToolFinding]:
         raise RuntimeError("Pylint returned invalid JSON2 output") from exc
     if not isinstance(diagnostics, list):
         raise TypeError("Pylint diagnostics must be an array")
-    return [_diagnostic(item, path) for item in diagnostics]
+    for item in diagnostics:
+        if not isinstance(item, dict):
+            raise TypeError("Pylint returned a malformed diagnostic")
+        if item.get("type") == "fatal":
+            raise RuntimeError(f"Pylint failed: {item.get('message')}")
+        if item.get("messageId") == "W0012" and item.get("module") == "Command line":
+            raise ConfigurationError(f"tools.pylint.rules: {item.get('message')}")
+    return diagnostics
 
 
 def _diagnostic(diagnostic: dict, path: str) -> ToolFinding:
@@ -23,6 +49,4 @@ def _diagnostic(diagnostic: dict, path: str) -> ToolFinding:
         column = diagnostic["column"] + 1
     except (KeyError, TypeError) as exc:
         raise RuntimeError("Pylint returned a malformed diagnostic") from exc
-    if code == "W0012" and diagnostic.get("module") == "Command line":
-        raise ConfigurationError(f"tools.pylint.rules: {message}")
     return ToolFinding("pylint", code, message, path, line, column)
