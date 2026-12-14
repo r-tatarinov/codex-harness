@@ -20,7 +20,12 @@ def main() -> None:
         else:
             runner.linter.check([path])
     json.dump(
-        [JSON2Reporter.serialize(message) for message in reporter.messages], sys.stdout
+        {
+            "messages": [
+                JSON2Reporter.serialize(message) for message in reporter.messages
+            ]
+        },
+        sys.stdout,
     )
 
 

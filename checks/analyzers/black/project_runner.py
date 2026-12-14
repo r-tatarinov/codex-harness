@@ -7,6 +7,7 @@ from pathlib import Path
 
 import black
 from black.files import find_project_root
+from click.exceptions import Exit
 
 from .parsing import parse_report
 
@@ -21,21 +22,22 @@ def main() -> None:
     findings = {}
     for files in groups.values():
         findings.update(_check(options, files))
-    sys.stdout.write("\n")
     json.dump(findings, sys.stdout)
 
 
 def _check(options: list[str], paths: list[str]) -> dict[str, list[int] | None]:
     workers = min(4, os.cpu_count() or 1)
     arguments = ["--check", "--verbose", "--no-cache", f"--workers={workers}", *options]
-    with redirect_stderr(io.StringIO()) as log:
-        status = black.main.main(
-            args=[*arguments, "--", *paths],
-            prog_name="black",
-            standalone_mode=False,
-            obj={},
-        )
-    return parse_report(status, log.getvalue())
+    with (
+        redirect_stderr(io.StringIO()) as log,
+        black.main.make_context("black", [*arguments, "--", *paths], obj={}) as context,
+    ):
+        context.params["diff"] = False
+        try:
+            black.main.invoke(context)
+        except Exit as result:
+            return parse_report(result.exit_code, log.getvalue())
+    raise RuntimeError("Black did not report its exit status")
 
 
 if __name__ == "__main__":

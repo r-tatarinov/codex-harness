@@ -58,7 +58,7 @@ def run_project_check(
     )
     if result.returncode or result.stderr.strip():
         raise RuntimeError(result.stderr.strip() or "Black project check failed")
-    findings = json.loads(result.stdout.rpartition("\n")[2])
+    findings = json.loads(result.stdout)
     if not isinstance(findings, dict) or findings.keys() - set(paths):
         raise RuntimeError("Black reported a malformed or unrequested file")
     return {path: findings[path] for path in paths if path in findings}

@@ -25,8 +25,7 @@ def project_findings(
 
 def _messages(output: str) -> list[dict]:
     try:
-        payload = json.loads(output)
-        diagnostics = payload["messages"] if isinstance(payload, dict) else payload
+        diagnostics = json.loads(output)["messages"]
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         raise RuntimeError("Pylint returned invalid JSON2 output") from exc
     if not isinstance(diagnostics, list):

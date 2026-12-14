@@ -2,6 +2,7 @@ import fnmatch
 import hashlib
 import json
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 from .global_policy import GlobalPolicy
@@ -119,11 +120,15 @@ class ProjectFiles:
         self, proposed: dict[Path, bytes] | None = None
     ) -> dict[str, str]:
         pending = proposed or {}
-        paths = {
-            str(path.relative_to(self._settings.path)): path
-            for path in (*self.inputs(policy_only=True), *pending)
-            if path.name in POLICY_FILES or path.name.startswith(POLICY_PREFIXES)
-        }
+        paths = {}
+        for path in (*self._paths(), *pending):
+            if (
+                path.name in PROTECTED_INPUT_FILES
+                or path.name.startswith(POLICY_PREFIXES)
+            ) and path.is_symlink():
+                raise ValueError(f"Symlinked project input is not supported: {path}")
+            if path.name in POLICY_FILES or path.name.startswith(POLICY_PREFIXES):
+                paths[str(path.relative_to(self._settings.path))] = path
         for name in self._settings.policy_files:
             path = (self._settings.path / name).resolve()
             if not path.is_relative_to(self._settings.path):
@@ -136,37 +141,27 @@ class ProjectFiles:
             for name, path in paths.items()
         }
 
-    def inputs(self, *, policy_only: bool = False) -> tuple[Path, ...]:
-        files = []
+    def inputs(self) -> tuple[Path, ...]:
+        return tuple(
+            path
+            for path in self._paths()
+            if (self._suffixes is None or path.suffix in self._suffixes)
+            and not path.is_symlink()
+        )
+
+    def _paths(self) -> Iterator[Path]:
         for parent, directories, names in os.walk(
             self._settings.path, followlinks=False
         ):
             directory = Path(parent)
             directories[:] = sorted(
                 name
-                for name in set(directories) - EXCLUDED_DIRECTORIES
-                if not (directory / name).is_symlink()
+                for name in directories
+                if name not in EXCLUDED_DIRECTORIES
+                and not (directory / name).is_symlink()
             )
             for name in sorted(names):
-                path = directory / name
-                if policy_only and not (
-                    name in PROTECTED_INPUT_FILES or name.startswith(POLICY_PREFIXES)
-                ):
-                    continue
-                if (
-                    not policy_only
-                    and self._suffixes is not None
-                    and path.suffix not in self._suffixes
-                ):
-                    continue
-                if path.is_symlink():
-                    if not policy_only:
-                        continue
-                    raise ValueError(
-                        f"Symlinked project input is not supported: {path}"
-                    )
-                files.append(path)
-        return tuple(files)
+                yield directory / name
 
     def excluded(self, path: Path) -> bool:
         if not path.is_relative_to(self._settings.path):

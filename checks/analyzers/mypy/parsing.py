@@ -3,22 +3,17 @@ import json
 from ..schema import SourceDocument, ToolFinding
 
 
-def parse_output(output: str, fallback_path: str) -> list[ToolFinding]:
-    return [_diagnostic(item, fallback_path) for item in _messages(output)]
-
-
-def syntax_errors(output: str) -> bool:
-    messages = _messages(output)
-    return bool(messages) and all(item.get("code") == "syntax" for item in messages)
+def file_findings(messages: list[dict], path: str) -> list[ToolFinding]:
+    return [_diagnostic(item, path) for item in messages]
 
 
 def project_findings(
-    output: str, documents: tuple[SourceDocument, ...]
+    messages: list[dict], documents: tuple[SourceDocument, ...]
 ) -> list[ToolFinding]:
     root = documents[0].working_directory
     paths = {document.path for document in documents}
     findings = []
-    for item in _messages(output):
+    for item in messages:
         name = item.get("file")
         if not isinstance(name, str) or not name:
             raise RuntimeError("MyPy reported a malformed file")
@@ -29,7 +24,7 @@ def project_findings(
     return findings
 
 
-def _messages(output: str) -> list[dict]:
+def parse_messages(output: str) -> list[dict]:
     try:
         items = [json.loads(line) for line in output.splitlines() if line.strip()]
     except json.JSONDecodeError as exc:

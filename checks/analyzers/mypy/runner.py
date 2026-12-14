@@ -8,10 +8,10 @@ from ...config.schema import ToolConfig
 from ..deadline import AnalyzerDeadline
 from ..schema import SourceDocument
 from .configuration import NEGATIVE_FLAGS
-from .parsing import syntax_errors
+from .parsing import parse_messages
 
 
-def run_check(document: SourceDocument, config: ToolConfig) -> str:
+def run_check(document: SourceDocument, config: ToolConfig) -> list[dict]:
     path = str(document.path)
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", suffix=document.path.suffix, delete_on_close=False
@@ -38,7 +38,9 @@ def run_check(document: SourceDocument, config: ToolConfig) -> str:
     return _output(result)
 
 
-def run_project_check(documents: tuple[SourceDocument, ...], config: ToolConfig) -> str:
+def run_project_check(
+    documents: tuple[SourceDocument, ...], config: ToolConfig
+) -> list[dict]:
     deadline = AnalyzerDeadline(config)
     options = [*_options(config), f"--cache-dir={os.devnull}", "--num-workers=0"]
     paths = [str(document.path) for document in documents]
@@ -57,11 +59,9 @@ def run_project_check(documents: tuple[SourceDocument, ...], config: ToolConfig)
     return _output(result)
 
 
-def _output(result: subprocess.CompletedProcess[str]) -> str:
+def _output(result: subprocess.CompletedProcess[str]) -> list[dict]:
     error = result.stderr.strip()
-    if result.returncode == 2 and not error and syntax_errors(result.stdout):
-        return result.stdout
-    if result.returncode not in (0, 1):
+    if result.returncode not in (0, 1, 2):
         raise RuntimeError(
             error
             or result.stdout.strip()
@@ -69,9 +69,14 @@ def _output(result: subprocess.CompletedProcess[str]) -> str:
         )
     if error:
         raise RuntimeError(f"MyPy returned unexpected stderr: {error}")
-    if result.returncode and not result.stdout.strip():
+    messages = parse_messages(result.stdout)
+    if result.returncode and not messages:
         raise RuntimeError("MyPy failed without diagnostics")
-    return result.stdout
+    if result.returncode == 2 and any(
+        item.get("code") != "syntax" for item in messages
+    ):
+        raise RuntimeError(result.stdout.strip())
+    return messages
 
 
 def _options(config: ToolConfig) -> list[str]:
