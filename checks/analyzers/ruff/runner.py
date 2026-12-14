@@ -1,11 +1,30 @@
 import importlib.util
+import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 
 from ..schema import SourceDocument
 from .parsing import parse_output
 from .schema import RuffFinding
+
+
+def project_batches(
+    documents: tuple[SourceDocument, ...],
+) -> Iterator[tuple[SourceDocument, ...]]:
+    group: list[SourceDocument] = []
+    size = 0
+    for document in documents:
+        length = len(os.fsencode(document.path)) + 3
+        if group and size + length > 16_384:
+            yield tuple(group)
+            group = []
+            size = 0
+        group.append(document)
+        size += length
+    if group:
+        yield tuple(group)
 
 
 def command() -> tuple[str, ...]:

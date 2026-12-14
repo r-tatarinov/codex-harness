@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 
@@ -71,23 +72,48 @@ def run_project_check(
     selected = [code for code in config.rules.get("select", ()) if code != "CFQ001"]
     if not metric and not selected:
         return {}
-    options = _metric_options(config) if metric else _regular_options(config, selected)
-    result = subprocess.run(
-        [
-            *FLAKE8_COMMAND,
-            *options,
+    payload: object
+    if metric:
+        command = [
+            sys.executable,
+            "-m",
+            "codex_harness.checks.analyzers.flake8.metric_runner",
+        ]
+        payload = {
+            "limit": config.limits["CFQ001"],
+            "documents": [
+                {"path": str(document.path), "source": document.source}
+                for document in documents
+            ],
+        }
+    else:
+        command = [
+            sys.executable,
+            "-c",
+            "import json,sys; from flake8.main.cli import main; raise SystemExit(main(json.load(sys.stdin)))",
+        ]
+        payload = [
+            *_regular_options(config, selected),
             "--jobs=1",
             "--format",
             "%(path)s\x1f" + OUTPUT_FORMAT,
             "--",
             *(str(document.path) for document in documents),
-        ],
-        text=True,
-        capture_output=True,
-        cwd=documents[0].working_directory,
-        check=False,
-        timeout=timeout,
-    )
+        ]
+    try:
+        result = subprocess.run(
+            command,
+            input=json.dumps(payload),
+            text=True,
+            capture_output=True,
+            cwd=documents[0].working_directory,
+            check=False,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError(
+            f"Flake8 project check exceeded its {config.timeout_seconds}s budget; no complete result is available"
+        ) from exc
     if result.returncode not in (0, 1) or result.stderr.strip():
         raise RuntimeError(result.stderr.strip() or "Flake8 project check failed")
     return project_output(result.stdout, result.returncode, documents)

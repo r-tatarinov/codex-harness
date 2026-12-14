@@ -1,5 +1,4 @@
 import ast
-from itertools import batched
 from pathlib import Path
 
 from ...config.schema import ToolConfig
@@ -9,7 +8,7 @@ from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
 from .configuration import METRIC_CODES, build_metric_options, build_regular_options
 from .normalization import collapse_nesting, ordinary_finding, to_finding
-from .runner import command, run_check, run_project_check
+from .runner import command, project_batches, run_check, run_project_check
 
 
 class RuffAdapter(PythonAnalyzer):
@@ -39,7 +38,7 @@ class RuffAdapter(PythonAnalyzer):
     ) -> list[ToolFinding]:
         deadline = AnalyzerDeadline(config)
         findings: list[ToolFinding] = []
-        for group in batched(documents, 32):
+        for group in project_batches(documents):
             regular = run_project_check(
                 group, build_regular_options(config), deadline.remaining()
             )

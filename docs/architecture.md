@@ -29,7 +29,7 @@ Temporary compiler configurations extend the user's original configs and referen
 | First UserPromptSubmit | Entire selected project | Typed ESLint, applicable compiler, Prettier and enabled Python adapters |
 | Stop | Entire selected project | The same policy as the immutable request baseline |
 
-Each analyzer has one `project_timeout` budget per full pass. Ruff and Flake8 process batches of up to 32 files, sharing the remaining time across batches and metric passes. Project passes check untouched consumers using `tsc` or `vue-tsc` without running both compilers. Stop permits at most three continuations by default under the same session/cwd/turn.
+Each analyzer has one `project_timeout` budget per full pass. Ruff batches explicit paths within a portable argument budget. Flake8 uses one process per project pass; its mandatory CFQ001 pass calls the installed flake8-functions checker directly, avoiding unrelated Flake8 plugins. The upstream checker supplies all measurements; Harness only normalizes diagnostics and associates symbols. Project passes check untouched consumers using `tsc` or `vue-tsc` without running both compilers. Stop permits at most three continuations by default under the same session/cwd/turn.
 
 ## Policy and boundaries
 
