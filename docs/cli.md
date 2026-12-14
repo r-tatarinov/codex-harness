@@ -54,7 +54,7 @@ codex-harness ui --stop
 codex-harness ui --uninstall-app
 ```
 
-The existing browser PWA starts the backend through a small per-user loopback listener. UI launch registers it at OS login: Linux uses an autostart entry, Windows the Startup folder, and macOS a LaunchAgent. The listener runs no analyzers and adds no second icon. Settings control automatic activation; CLI equivalents are `ui --enable-autostart` and `ui --disable-autostart`. After upgrading a previously used GUI, the next normal Codex request also registers activation. CLI-only installations do not start it. The optional `--install-app` system launcher remains available separately.
+The existing browser PWA starts the backend through a small per-user loopback listener. UI launch registers it at OS login: Linux uses an autostart entry, Windows the Startup folder, and macOS a LaunchAgent. The listener runs no analyzers and adds no second icon. Settings control automatic activation; CLI equivalents are `ui --enable-autostart` and `ui --disable-autostart`. A first upgrade from a version without activation requires a native UI launch. Installing a wheel alone cannot start an unregistered listener. CLI-only installations do not start it. The optional `--install-app` system launcher remains available separately.
 
 `--background` reuses a running panel or starts one without keeping a terminal open. It accepts `--cwd`, `--port` and `--no-browser`. Reopening it issues a fresh private link without restarting the server. An occupied foreign port is an error. `--stop` stops only the panel on the selected port and succeeds if it is already stopped. Installation or other active operations prevent shutdown. Codex hooks continue working.
 
@@ -64,7 +64,7 @@ The install/remove commands accept `--port`; they reject `--cwd` and `--no-brows
 
 For 0.3.2 and earlier, stop the foreground panel with Ctrl+C or use its existing service manager. Those versions do not have `ui --stop`. The commands below apply after installing a version with panel management.
 
-Upgrade in the original Python environment with `python -m pip install --upgrade "codex-harness[init,pwa]"` or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, opening the UI or the next normal Codex request registers it; no separate initialization or second icon is needed. Unchanged global and project policies remain approved; legacy approvals are accepted only when all protected inputs match. Changed rules invalidate old request baselines. Save drafts before accepting a frontend update. If the Python environment moves, run the UI from its new installation to update owned startup files.
+Upgrade in the original Python environment with `python -m pip install --upgrade "codex-harness[init,pwa]"` or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, opening the UI registers it. A wheel installation alone cannot do this; the old browser PWA icon cannot start Python without an already registered listener. Unchanged global and project policies remain approved; legacy approvals are accepted only when all protected inputs match. Changed rules invalidate old request baselines. Save drafts before accepting a frontend update. If the Python environment moves, run the UI from its new installation to update owned startup files.
 
 ## Initialize
 
@@ -147,7 +147,7 @@ Doctor is read-only for user configuration, reports missing/incompatible local t
 
 The five existing console names remain unchanged. `codex-harness-pre-tool` handles PreToolUse and UserPromptSubmit; `codex-harness-post-tool` handles PostToolUse and Stop. Both consume Codex JSON on stdin. Init registers all four events; review activation and trust using Codex `/hooks`.
 
-`doctor --fix --cwd PATH` reuses the project installer to repair dependencies and registrations without resetting analyzer choices or profiles. Review the displayed packages, package manager, configuration and digest, then confirm. Use `--fix --dry-run` for a read-only preview or `--fix --yes` to approve the plan explicitly. `--package-manager npm|pnpm|yarn` resolves conflicting lockfile choices. Repairs validate the resulting tools before approving policy. They do not install Node or modify instruction files. JSON reporting remains diagnostic only.
+`doctor --fix --cwd PATH` reuses the project installer to repair frontend dependencies and registrations without resetting analyzer choices or profiles. Review the displayed packages, package manager, configuration and digest, then confirm. Use `--fix --dry-run` for a read-only preview or `--fix --yes` to approve the plan explicitly. `--package-manager npm|pnpm|yarn` resolves conflicting lockfile choices. Repairs validate the resulting tools before approving policy. They do not install Node or modify instruction files. JSON reporting remains diagnostic only.
 
 ### Hook results and recovery
 

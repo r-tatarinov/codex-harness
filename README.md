@@ -109,7 +109,7 @@ Use **Analyzers** to inspect versions and missing dependencies, and **Profiles**
 
 Reopen **Installation** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
 
-Install the PWA from **Settings** or the browser menu. On Linux, Windows and macOS, a small per-user listener starts the backend when the existing PWA opens. No second icon is needed. It is registered when you open the UI; after upgrading an existing GUI installation, the next normal Codex request also registers it. The listener runs no analyzers. The default origin remains `http://127.0.0.1:8765`. See [access and recovery](https://codex-harness.net/cli/#local-interface).
+Install the PWA from **Settings** or the browser menu. On Linux, Windows and macOS, a small per-user listener starts the backend when the existing PWA opens. No second icon is needed. It is registered when you open the UI. A first upgrade from a version without activation requires a native UI launch; installing a wheel alone cannot register or start the listener. The listener runs no analyzers. The default origin remains `http://127.0.0.1:8765`. See [access and recovery](https://codex-harness.net/cli/#local-interface).
 
 **Turn off panel** stops the UI backend until the next opening; Codex hooks keep working. **Settings → Start from the existing PWA icon** controls the listener and its OS login registration. CLI equivalents are `codex-harness ui --disable-autostart` and `--enable-autostart`. If activation is disabled, start the panel with `codex-harness ui`. An optional separate system launcher remains available through `ui --install-app`.
 
@@ -238,7 +238,7 @@ codex-harness doctor --cwd /path/to/project --json
 
 `codex-harness-ruff example.py` remains available for a direct Ruff check. Doctor checks installation, hook configuration and applicable dependencies; it does not install packages, prepare Nuxt or approve policy changes. Its exit codes are `0` for PASS, `1` for FAIL and `2` for UNKNOWN. See [CLI diagnostics](https://codex-harness.net/cli/) for hook results and recovery.
 
-Use `codex-harness doctor --fix --cwd /path/to/project` to review and repair project setup, including all missing selected analyzer packages. The command asks before applying the plan; `--dry-run` previews it and `--yes` explicitly approves it for automation. Plain `doctor` does not change configuration.
+Use `codex-harness doctor --fix --cwd /path/to/project` to review and repair project setup, including all missing selected frontend analyzer packages. The command asks before applying the plan; `--dry-run` previews it and `--yes` explicitly approves it for automation. Plain `doctor` does not change configuration.
 
 ## Updating an existing installation
 
@@ -262,7 +262,7 @@ Existing two-hook Python setups keep their `apply_patch` flow until you enable a
 
 Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
 
-Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, the next normal Codex request or UI launch registers it. Save drafts before accepting a PWA update. The short version flag is `-V`.
+Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, launch the UI once to register it. Installing a wheel does not run the application or start an unregistered listener. Save drafts before accepting a PWA update. The short version flag is `-V`.
 
 ## Development and verification
 

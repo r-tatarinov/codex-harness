@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from functools import partial
 
 from ..checks.analyzers.orchestrator import AnalyzerOrchestrator
 from ..checks.config.schema import QualityConfig
@@ -6,7 +7,7 @@ from ..checks.contracts import RegressionPolicy
 from ..checks.projects.files import ProjectFiles
 from ..checks.projects.schema import ProjectSettings
 from ..checks.storage import AtomicFile
-from .parsing import request_findings
+from .parsing import capture_input, request_findings
 from .presentation import build_reason
 from .retry_state import RetryScope, RetryStore
 from .schema import HookResult, HookStatus
@@ -39,21 +40,25 @@ class RequestGate:
             return self._verify(project, file, scope)
 
     def _prepare(self, project: ProjectSettings, file: AtomicFile) -> HookResult:
-        if file.path.exists():
-            request_findings(
-                file.read_json(), self._settings.policy_identity, project.stop_attempts
-            )
+        state = self._pending(project, file)
+        if state is None:
             return HookResult(HookStatus.PREPARED, "Existing request baseline retained")
-        state = {
-            "schema_version": 1,
-            "policy": self._settings.policy_identity,
-            "status": "processing",
-            "continuations": 0,
-        }
-        file.write_json(state)
         files = ProjectFiles(project, self._orchestrator.input_suffixes)
         paths, fingerprint = files.snapshot()
-        findings = self._orchestrator.analyze_files(paths, cwd=project.path)
+        if (
+            "input" in state
+            and capture_input(state, self._settings.policy_identity) != fingerprint
+        ):
+            raise ValueError(
+                "Project changed since interrupted capture; start a new Codex request"
+            )
+        state["input"] = fingerprint
+        file.write_json(state)
+        findings = self._orchestrator.analyze_files(
+            paths,
+            cwd=project.path,
+            progress=partial(self._record_analyzer, file, state),
+        )
         files.verify_unchanged(fingerprint, "request baseline capture")
         file.write_json(
             {
@@ -63,6 +68,29 @@ class RequestGate:
             }
         )
         return HookResult(HookStatus.PREPARED, "Immutable request baseline captured")
+
+    def _pending(self, project: ProjectSettings, file: AtomicFile) -> dict | None:
+        if file.path.exists():
+            state = file.read_json()
+            if state.get("status") == "prepared":
+                request_findings(
+                    state, self._settings.policy_identity, project.stop_attempts
+                )
+                return None
+            capture_input(state, self._settings.policy_identity)
+            return state
+        state = {
+            "schema_version": 1,
+            "policy": self._settings.policy_identity,
+            "status": "processing",
+            "continuations": 0,
+        }
+        file.write_json(state)
+        return state
+
+    def _record_analyzer(self, file: AtomicFile, state: dict, name: str) -> None:
+        state["analyzer"] = name
+        file.write_json(state)
 
     def _verify(
         self, project: ProjectSettings, file: AtomicFile, scope: RetryScope

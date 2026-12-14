@@ -34,6 +34,7 @@ class EslintAdapter:
         config: ToolConfig,
         *,
         baseline: bool,
+        project: bool = False,
     ) -> list[ToolFinding]:
         if not documents and not self.project_only:
             return []

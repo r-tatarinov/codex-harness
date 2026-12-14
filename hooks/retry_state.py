@@ -17,9 +17,9 @@ class RetryScope:
         self._attempts = AtomicFile(path / "attempts.json")
 
     @contextmanager
-    def locked(self) -> Iterator[None]:
+    def locked(self, *, blocking: bool = True) -> Iterator[None]:
         self.path.mkdir(parents=True, exist_ok=True)
-        with FileLock(self.path / "scope.lock").held():
+        with FileLock(self.path / "scope.lock").held(blocking=blocking):
             yield
 
     def load(self) -> AttemptState:

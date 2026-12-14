@@ -140,6 +140,10 @@ const messages = {
     "Хуки Codex продолжают работать. Для повторного запуска откройте установленную PWA, если локальная активация включена.",
   ],
   requestFailed: ["Request failed", "Ошибка запроса"],
+  requestTimedOut: [
+    "The request timed out. An operation already started on the server may still be running; check its status before retrying.",
+    "Время ожидания истекло. Запущенная на сервере операция может продолжаться; проверьте её состояние перед повтором.",
+  ],
   configRecovery: [
     "Run diagnostics from the project directory. Check the configuration and retry.",
     "Запустите диагностику из каталога проекта. Проверьте конфигурацию и повторите попытку.",

@@ -111,8 +111,11 @@ async function fetchLocal(path: string, body?: unknown): Promise<Response> {
     mode: "same-origin",
     cache: "no-store",
     redirect: "error",
+    signal: AbortSignal.timeout(30000),
   };
   if (path === "/session") init.signal = AbortSignal.timeout(10000);
+  if (path === "/diagnostics/run" || path === "/diagnostics/check")
+    init.signal = AbortSignal.timeout(300000);
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
     init.method = "POST";
@@ -121,6 +124,8 @@ async function fetchLocal(path: string, body?: unknown): Promise<Response> {
   try {
     return await fetch(path, init);
   } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError")
+      throw new Error(t("requestTimedOut"), { cause: error });
     if (connection.value !== "stopped") connection.value = "offline";
     throw error;
   }

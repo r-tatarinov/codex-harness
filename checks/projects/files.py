@@ -105,7 +105,6 @@ class ProjectFiles:
                 hashlib.sha256(path.read_bytes()).hexdigest(),
             )
             for path in paths
-            if self._suffixes is None or path.suffix in self._suffixes
         ]
         return paths, hashlib.sha256(json.dumps(values).encode()).hexdigest()
 
@@ -141,6 +140,8 @@ class ProjectFiles:
                 raise ValueError(f"Symlinked source directory is unsupported: {parent}")
             for name in sorted(names):
                 path = directory / name
+                if self._suffixes is not None and path.suffix not in self._suffixes:
+                    continue
                 if path.is_symlink():
                     raise ValueError(
                         f"Symlinked project input is not supported: {path}"

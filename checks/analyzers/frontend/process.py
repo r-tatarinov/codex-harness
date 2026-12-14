@@ -58,7 +58,7 @@ class NodeProcess:
                 stdout, stderr = process.communicate(payload, timeout=timeout)
             except subprocess.TimeoutExpired:
                 self._terminate(process)
-                process.communicate()
+                process.wait(timeout=5)
                 raise
             return subprocess.CompletedProcess(
                 command, process.returncode, stdout, stderr
@@ -66,7 +66,10 @@ class NodeProcess:
 
     def _terminate(self, process: subprocess.Popen[str]) -> None:
         if os.name != "nt":
-            os.killpg(process.pid, signal.SIGKILL)
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
             return
         try:
             subprocess.run(

@@ -240,3 +240,5 @@ Rebuild unchanged sources in independent sbuild environments and compare the res
 ### Archive readiness
 
 The [initial ITP](https://bugs.debian.org/1157008) is recorded in `debian/changelog`. Check the current archive status of `python3-flake8-functions` before a clean build. A local build supplied with the plugin does not establish archive availability. Debian sponsorship, archive acceptance and subsequent Ubuntu inclusion are separate decisions.
+
+The 0.3.7 timeout fix was checked on CPython 3.14.4: default Ruff/Flake8 analysis of 100 files took 25.245 seconds in published 0.3.6 and 1.440 seconds with native project batches. Installed-wheel hooks over 1001 files captured a baseline in 10.742 seconds and passed Stop in 9.590 seconds. A killed capture resumed unchanged input; changed input was rejected. Existing debt, metric regressions, baseline immutability and snapshot replay were exercised with Node absent from PATH. These measurements do not establish performance on other machines.

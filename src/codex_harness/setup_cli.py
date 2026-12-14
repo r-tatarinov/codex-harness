@@ -97,7 +97,7 @@ def run_repair(arguments: argparse.Namespace) -> int:
         install_deps=True, package_manager=arguments.package_manager
     )
     plan = setup.plan(setup.settings(), options)
-    print(json.dumps(plan.summary, indent=2))
+    print(json.dumps(plan.summary | {"changes": plan.diffs}, indent=2))
     if arguments.dry_run:
         return 0
     if not arguments.yes:

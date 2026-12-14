@@ -20,6 +20,7 @@ class AnalyzerAdapter(Protocol):
         config: ToolConfig,
         *,
         baseline: bool,
+        project: bool = False,
     ) -> list[ToolFinding]: ...
 
 
