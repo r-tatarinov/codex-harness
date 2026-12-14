@@ -129,7 +129,10 @@ class DesktopLauncher:
                 Path(os.environ["APPDATA"]).resolve()
                 / "Microsoft/Windows/Start Menu/Programs/Startup"
             )
-            return programs / "Codex Harness.lnk", self.directory / "startup.ico"
+            return (
+                programs / "Codex Harness.lnk",
+                self.directory.resolve() / "startup.ico",
+            )
         configuration = Path(
             os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
         ).resolve()
