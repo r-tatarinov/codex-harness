@@ -109,7 +109,7 @@ Reopen **Installation** to install missing project dependencies or prepare Nuxt 
 
 Install the PWA from **Settings** or the browser menu. On Linux, Windows and macOS, a small per-user listener starts the backend when the existing PWA opens. No second icon is needed. It is registered when you open the UI; after upgrading an existing GUI installation, the next normal Codex request also registers it. The listener runs no analyzers. The default origin remains `http://127.0.0.1:8765`. See [access and recovery](https://codex-harness.net/cli/#local-interface).
 
-**Turn off panel** stops the UI backend until the next opening; Codex hooks keep working. **Settings → Automatic panel activation** controls the listener and its OS login registration. CLI equivalents are `codex-harness ui --disable-autostart` and `--enable-autostart`. If activation is disabled, start the panel with `codex-harness ui`. An optional separate system launcher remains available through `ui --install-app`.
+**Turn off panel** stops the UI backend until the next opening; Codex hooks keep working. **Settings → Start from the existing PWA icon** controls the listener and its OS login registration. CLI equivalents are `codex-harness ui --disable-autostart` and `--enable-autostart`. If activation is disabled, start the panel with `codex-harness ui`. An optional separate system launcher remains available through `ui --install-app`.
 
 ## Terminal setup
 
