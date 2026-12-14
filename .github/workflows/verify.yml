@@ -287,6 +287,7 @@ jobs:
           from urllib.request import ProxyHandler, Request, build_opener
 
           artifacts = Path("native-dist").resolve()
+          wheel = next(Path("dist").resolve().glob("*.whl"))
           platform = os.environ["INSTALLER_PLATFORM"]
           payload = next(artifacts.glob("*.pyz"))
           with tempfile.TemporaryDirectory(prefix="harness-native-upgrade-") as temporary:
@@ -322,7 +323,8 @@ jobs:
                   port = available.getsockname()[1]
               flags = ["--port", str(port)]
               run([*command, "ui", "--background", "--no-browser", *flags])
-              run([*command, "ui", "--stop", *flags])
+              stop_old = "import sys; sys.path.insert(0, sys.argv[1]); from codex_harness.ui_client import PanelClient; PanelClient(int(sys.argv[2])).stop()"
+              run([str(python), "-I", "-c", stop_old, str(wheel), str(port)])
               ui = home / ".codex/harness/ui"
               state = ui / f"server-{port}.json"
               assert not state.exists()

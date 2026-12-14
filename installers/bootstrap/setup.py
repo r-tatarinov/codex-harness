@@ -79,7 +79,7 @@ class DesktopInstall:
             )
         with tempfile.TemporaryDirectory(prefix="harness-desktop-update-") as temporary:
             wheel = self._wheel(Path(temporary))
-            self._stop_panel(port)
+            self._stop_panel(wheel, port)
             executable = self._environment()
             self._pip(executable)
             self._run(
@@ -149,16 +149,17 @@ class DesktopInstall:
         target.write_bytes(data)
         return target
 
-    def _stop_panel(self, port: int | None) -> None:
+    def _stop_panel(self, wheel: Path, port: int | None) -> None:
         if not self.target.version:
             return
         script = """import importlib.util
 import pathlib
 import sys
+sys.path.insert(0, sys.argv[1])
 if importlib.util.find_spec('codex_harness.ui_client') is not None:
     from codex_harness.ui_client import PanelClient
     directory = pathlib.Path.home() / '.codex/harness/ui'
-    ports = [int(sys.argv[1])] if sys.argv[1] else [int(p.stem.split('-')[1]) for p in directory.glob('server-*.json') if p.stem.split('-')[1].isdigit()]
+    ports = [int(sys.argv[2])] if sys.argv[2] else [int(p.stem.split('-')[1]) for p in directory.glob('server-*.json') if p.stem.split('-')[1].isdigit()]
     for number in ports:
         PanelClient(number).stop()
 """
@@ -168,6 +169,7 @@ if importlib.util.find_spec('codex_harness.ui_client') is not None:
                 "-I",
                 "-c",
                 script,
+                str(wheel),
                 str(port) if port is not None else "",
             ]
         )

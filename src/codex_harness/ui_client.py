@@ -105,7 +105,10 @@ class PanelClient:
         original = self.status()
         if original is None:
             return
-        self.request("/application/stop", {"confirmed": True})
+        try:
+            self.request("/application/stop", {"confirmed": True})
+        except (ConnectionError, URLError, TimeoutError):
+            pass
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
             try:

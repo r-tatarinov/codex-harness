@@ -56,7 +56,7 @@ class SharedToolchain:
 
     def verify(self) -> None:
         with tempfile.TemporaryDirectory(prefix="harness-tools-probe-") as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             (root / "probe.ts").write_text("export {};\n", encoding="utf-8")
             (root / "tsconfig.json").write_text(
                 '{"files":["probe.ts"]}\n', encoding="utf-8"
