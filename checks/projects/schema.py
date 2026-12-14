@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 LANGUAGES = ("python", "javascript", "typescript", "vue", "nuxt")
+LEGACY_POLICY_VERSIONS = ("0.2.0", "0.2.1", "0.3.0", "0.3.1", "0.3.2", "0.3.3")
 PYTHON_ANALYZERS = ("ruff", "flake8", "pylint", "black", "mypy")
 FRONTEND_ANALYZERS = ("eslint", "prettier", "tsc", "vue-tsc")
 RECOMMENDED_ANALYZERS = ("ruff", "flake8", *FRONTEND_ANALYZERS)

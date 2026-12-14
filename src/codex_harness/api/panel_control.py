@@ -1,6 +1,7 @@
 import secrets
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Literal
 
 from litestar.exceptions import HTTPException
 
@@ -16,7 +17,7 @@ class PanelControl:
     ) -> None:
         self.browser = browser
         self.instance = PanelInstance(
-            int(browser.host.rsplit(":", 1)[-1]) if ":" in browser.host else 80,
+            browser.port,
             secrets.token_urlsafe(32),
             secrets.token_urlsafe(32),
         )
@@ -39,12 +40,20 @@ class PanelControl:
             "stopping": self.stopping,
         }
 
-    def open(self, space: Workspace, cwd: Path | None) -> str:
+    def open(
+        self,
+        space: Workspace,
+        cwd: Path | None,
+        mode: Literal["init", "ui", "global"] = "ui",
+    ) -> str:
         with space.idle():
             if self.stopping:
                 raise HTTPException(status_code=409, detail="Panel is stopping")
-            if cwd is not None:
+            if mode == "global":
+                space.activate(space.open_workspace("global"))
+            elif cwd is not None:
                 space.open_local(cwd)
+            self.browser.mode = mode
             return self.browser.launch_url()
 
     def stop(self, space: Workspace) -> None:

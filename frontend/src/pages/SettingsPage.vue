@@ -24,26 +24,38 @@ import PythonToolFields from "../components/PythonToolFields.vue";
 
 const router = useRouter();
 const resetOpen = ref(false);
-const panelAction = ref<"install" | "remove" | "stop">();
+const panelAction = ref<"remove" | "stop" | "activation">();
 const launcher = ref<{ installed: boolean; path: string }>();
+const activation = ref<{ enabled: boolean }>();
 const panelActionTitle = computed(() => {
+  if (panelAction.value === "activation") return t("activationLabel");
   if (panelAction.value === "stop") return t("stopPanel");
-  return panelAction.value === "remove"
-    ? t("removeLauncher")
-    : t("installLauncher");
+  return t("removeLauncher");
 });
-const panelActionBody = computed(() =>
-  panelAction.value === "stop" ? t("stopPanelBody") : t("launcherBody"),
-);
+const panelActionBody = computed(() => {
+  if (panelAction.value === "activation") return t("activationBody");
+  return panelAction.value === "stop" ? t("stopPanelBody") : t("launcherBody");
+});
 onMounted(async () => {
   await run(async () => {
     launcher.value = await request("/application/launcher", undefined);
+    activation.value = await request("/application/startup", undefined);
   });
 });
 
 async function confirmPanelAction(): Promise<void> {
   const action = panelAction.value;
   if (!action) return;
+  if (action === "activation") {
+    const changed = await run(async () => {
+      activation.value = await request("/application/startup", {
+        enabled: !activation.value?.enabled,
+        confirmed: true,
+      });
+    });
+    if (changed) panelAction.value = undefined;
+    return;
+  }
   const completed =
     action === "stop"
       ? await stopPanel()
@@ -126,9 +138,11 @@ async function review(): Promise<void> {
               >
             </div>
             <p class="max-w-prose text-muted">{{ t("pwaHint") }}</p>
-            <code class="block rounded-md bg-elevated p-3">{{
-              launchCommand
-            }}</code>
+            <code
+              v-if="activation && !activation.enabled"
+              class="block rounded-md bg-elevated p-3"
+              >{{ launchCommand }}</code
+            >
             <UButton
               v-if="canInstall"
               icon="i-lucide-download"
@@ -136,8 +150,23 @@ async function review(): Promise<void> {
               @click="install"
             />
             <section class="space-y-3 border-t border-default pt-4">
-              <h3 class="font-semibold">{{ t("desktopLauncher") }}</h3>
-              <p class="max-w-prose text-muted">{{ t("launcherBody") }}</p>
+              <USwitch
+                :model-value="activation?.enabled ?? false"
+                :disabled="
+                  !activation ||
+                  state.busy ||
+                  state.operation.status === 'running'
+                "
+                :label="t('activationLabel')"
+                :description="t('activationBody')"
+                @update:model-value="panelAction = 'activation'"
+              />
+              <h3 v-if="launcher?.installed" class="font-semibold">
+                {{ t("desktopLauncher") }}
+              </h3>
+              <p v-if="launcher?.installed" class="max-w-prose text-muted">
+                {{ t("launcherBody") }}
+              </p>
               <code
                 v-if="launcher?.installed"
                 class="block text-muted wrap-anywhere"
@@ -145,21 +174,16 @@ async function review(): Promise<void> {
               >
               <div class="flex flex-wrap gap-2">
                 <UButton
+                  v-if="launcher?.installed"
                   icon="i-lucide-monitor"
-                  :label="
-                    launcher?.installed
-                      ? t('removeLauncher')
-                      : t('installLauncher')
-                  "
+                  :label="t('removeLauncher')"
                   :disabled="
                     !launcher ||
                     state.busy ||
                     state.checking ||
                     state.operation.status === 'running'
                   "
-                  @click="
-                    panelAction = launcher?.installed ? 'remove' : 'install'
-                  "
+                  @click="panelAction = 'remove'"
                 />
                 <UButton
                   icon="i-lucide-power"

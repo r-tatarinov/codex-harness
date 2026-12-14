@@ -6,6 +6,7 @@ from litestar.di import NamedDependency
 from litestar.exceptions import HTTPException
 
 from ..desktop import DesktopLauncher
+from ..startup import PanelStartup
 from .access import BrowserSession
 from .context import ProjectContext
 from .panel_control import PanelControl
@@ -23,6 +24,10 @@ def panel_control(state: State) -> PanelControl:
 
 def desktop_launcher(panel: NamedDependency[PanelControl]) -> DesktopLauncher:
     return DesktopLauncher(panel.instance.port)
+
+
+def panel_startup(panel: NamedDependency[PanelControl]) -> PanelStartup:
+    return PanelStartup(panel.instance.port)
 
 
 def workspace(state: State) -> Workspace:

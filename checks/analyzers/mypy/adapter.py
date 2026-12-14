@@ -7,6 +7,7 @@ from .runner import run_check
 
 class MypyAdapter(PythonAnalyzer):
     name = "mypy"
+    project_suffixes = PythonAnalyzer.project_suffixes | frozenset({".pyi"})
 
     def analyze(
         self,

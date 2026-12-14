@@ -1,4 +1,5 @@
 import hashlib
+import json
 from collections.abc import Collection
 from dataclasses import asdict
 from pathlib import Path
@@ -14,6 +15,10 @@ from .schema import (
 )
 
 LIST_FIELDS = ("languages", "analyzers", "exclude", "policy_files")
+
+
+def policy_identity(value: object) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 def approval_path(root: Path, state_root: Path) -> Path:

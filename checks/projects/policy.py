@@ -1,19 +1,20 @@
 import hashlib
-import importlib.metadata
-import json
+import os
 import tomllib
 from dataclasses import asdict, replace
+from importlib.resources import files
 from pathlib import Path
 
 from ..analyzers.catalog import frontend_tools
+from ..config.defaults import DEFAULT_CONFIG
 from ..config.parsing import expect_table
 from ..config.schema import QualityConfig
 from ..storage import AtomicFile
 from .detection import StackDetector
 from .files import ProjectFiles
 from .global_policy import GlobalPolicy
-from .parsing import approval_path, parse_project
-from .schema import ProjectSettings
+from .parsing import approval_path, parse_project, policy_identity
+from .schema import LEGACY_POLICY_VERSIONS, ProjectSettings
 
 
 class ProjectPolicy:
@@ -42,27 +43,42 @@ class ProjectPolicy:
         self._approval.write_json({"root": str(self.root), "identity": actual})
 
     def verify(self, settings: ProjectSettings, expected: str | None = None) -> str:
-        actual = self.identity(settings)
+        values = self._identity_values(settings)
+        actual = policy_identity(values)
         if self.project_config.exists() or self._approval.path.exists():
-            self.verify_approval(actual)
-        if self.defaults.enabled:
-            effective = json.dumps(
-                [actual, self.defaults.verify(), asdict(settings)], sort_keys=True
-            )
-            actual = hashlib.sha256(effective.encode()).hexdigest()
+            self.verify_approval(actual, values)
+        actual = self._execution_identity(settings, actual)
         if expected is not None and actual != expected:
             raise ValueError("Policy changed during analysis; start a new request")
         return actual
 
-    def verify_approval(self, actual: str) -> None:
+    def _execution_identity(self, settings: ProjectSettings, approved: str) -> str:
+        inputs: list[object] = [approved, DEFAULT_CONFIG.read_text()]
+        if self.defaults.enabled:
+            inputs.extend((self.defaults.verify(), asdict(settings)))
+        if settings.frontend_analyzers:
+            profile = "recommended" if settings.profile == "recommended" else "strict"
+            inputs.append(
+                files("codex_harness.quality")
+                .joinpath(f"{profile}-rules.json")
+                .read_text()
+            )
+        return policy_identity(inputs)
+
+    def verify_approval(self, actual: str, values: dict[str, object]) -> None:
         try:
             approved = self._approval.read_json()
         except FileNotFoundError as exc:
             raise ValueError("Project policy requires explicit approval") from exc
-        if approved != {"root": str(self.root), "identity": actual}:
-            raise ValueError(
-                "Project policy changed; run codex-harness policy and approve its digest"
-            )
+        if approved == {"root": str(self.root), "identity": actual}:
+            return
+        for version in LEGACY_POLICY_VERSIONS:
+            legacy = policy_identity(values | {"harness_version": version})
+            if approved == {"root": str(self.root), "identity": legacy}:
+                return
+        raise ValueError(
+            "Project policy changed; run codex-harness policy and approve its digest"
+        )
 
     def python_overrides(self) -> dict:
         return self.local_values().get("python", {})
@@ -79,15 +95,23 @@ class ProjectPolicy:
             raise ValueError("Project schema_version must be 1")
         raw.pop("inherit_global", None)
         raw.pop("python", None)
+        values = raw | (overrides or {})
+        if not detected and "languages" not in values:
+            detected = StackDetector().detect(self.root)
         return self.defaults.resolve(
             self.root,
-            raw | (overrides or {}),
-            detected or StackDetector().detect(self.root),
+            values,
+            detected,
         )
 
     def identity(
         self, settings: ProjectSettings, *, proposed: dict[Path, bytes] | None = None
     ) -> str:
+        return policy_identity(self._identity_values(settings, proposed=proposed))
+
+    def _identity_values(
+        self, settings: ProjectSettings, *, proposed: dict[Path, bytes] | None = None
+    ) -> dict[str, object]:
         pending = dict(proposed or {})
         local = (
             tomllib.loads(pending[self.project_config].decode())
@@ -97,7 +121,6 @@ class ProjectPolicy:
         inherited = not local or local.get("inherit_global") is True
         configuration = pending.pop(self.configuration, None)
         value: dict[str, object] = {
-            "harness_version": importlib.metadata.version("codex-harness"),
             "settings": local if inherited else asdict(settings),
             "inputs": ProjectFiles(settings).policy_inputs(pending),
             "dependencies": self._dependencies(settings),
@@ -110,7 +133,7 @@ class ProjectPolicy:
                 if configuration is not None
                 else None
             )
-        return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+        return value
 
     def local_values(self) -> dict:
         path = self.project_config
@@ -133,13 +156,16 @@ class ProjectPolicy:
                 raise ValueError(f"{name} must be inside the project root")
         if (self.root / ".pnp.cjs").exists():
             raise ValueError("Yarn PnP is not supported; use node_modules")
-        return {
-            str(path.relative_to(self.root)): hashlib.sha256(
-                path.read_bytes()
-            ).hexdigest()
-            for path in (self.root / "node_modules").glob("**/package.json")
-            if path.is_file()
-        }
+        manifests = {}
+        for parent, _, names in os.walk(self.root / "node_modules", followlinks=False):
+            if "package.json" not in names:
+                continue
+            path = Path(parent) / "package.json"
+            if path.is_file():
+                manifests[str(path.relative_to(self.root))] = hashlib.sha256(
+                    path.read_bytes()
+                ).hexdigest()
+        return manifests
 
     def configure(
         self, original: QualityConfig, project: ProjectSettings

@@ -1,6 +1,7 @@
 import argparse
 import importlib
 import json
+import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -72,6 +73,19 @@ def parse_arguments() -> argparse.Namespace:
         help="Remove the Harness desktop launcher",
     )
     ui.add_argument("--background-child", action="store_true", help=argparse.SUPPRESS)
+    ui.add_argument(
+        "--activation-listener", action="store_true", help=argparse.SUPPRESS
+    )
+    operations.add_argument(
+        "--disable-autostart",
+        action="store_true",
+        help="Disable panel activation at login",
+    )
+    operations.add_argument(
+        "--enable-autostart",
+        action="store_true",
+        help="Enable panel activation at login",
+    )
     policy = subcommands.add_parser(
         "policy", help="Inspect or explicitly approve a project policy"
     )
@@ -90,15 +104,23 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def validate_ui(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> None:
-    if (arguments.stop or arguments.install_app or arguments.uninstall_app) and (
-        arguments.cwd is not None or arguments.no_browser
-    ):
+    if (
+        arguments.stop
+        or arguments.install_app
+        or arguments.uninstall_app
+        or arguments.enable_autostart
+        or arguments.disable_autostart
+    ) and (arguments.cwd is not None or arguments.no_browser):
         parser.error("--cwd and --no-browser apply to launching the panel")
-    if arguments.background_child and (
+    if arguments.background_child and arguments.activation_listener:
+        parser.error("Invalid internal panel launch")
+    if (arguments.background_child or arguments.activation_listener) and (
         arguments.background
         or arguments.stop
         or arguments.install_app
         or arguments.uninstall_app
+        or arguments.enable_autostart
+        or arguments.disable_autostart
     ):
         parser.error("Invalid internal panel launch")
 
@@ -158,8 +180,14 @@ def run_command(arguments: argparse.Namespace) -> int:
 
 
 def run_ui(arguments: argparse.Namespace) -> int:
-    if arguments.command == "ui" and (arguments.stop or arguments.uninstall_app):
+    if arguments.command == "ui" and (
+        arguments.stop or arguments.uninstall_app or arguments.disable_autostart
+    ):
         return run_panel_action(arguments)
+    if getattr(arguments, "activation_listener", False):
+        activation = importlib.import_module("codex_harness.activation")
+        activation.ActivationListener(arguments.port or 8765).run()
+        return 0
     try:
         server = importlib.import_module("codex_harness.api.server")
     except ModuleNotFoundError as exc:
@@ -167,8 +195,12 @@ def run_ui(arguments: argparse.Namespace) -> int:
             'Install the optional UI with python -m pip install "codex-harness[pwa]"'
         ) from exc
     mode = "global" if getattr(arguments, "global_scope", False) else arguments.command
-    if arguments.command == "ui" and (arguments.install_app or arguments.background):
+    if arguments.command == "ui" and (
+        arguments.install_app or arguments.background or arguments.enable_autostart
+    ):
         return run_panel_action(arguments)
+    if not getattr(arguments, "background_child", False):
+        return run_foreground_panel(arguments, mode)
     try:
         panel = server.PanelServer(
             arguments.cwd,
@@ -183,7 +215,36 @@ def run_ui(arguments: argparse.Namespace) -> int:
         return 0
 
 
+def run_foreground_panel(arguments: argparse.Namespace, mode: str) -> int:
+    client = importlib.import_module("codex_harness.ui_client")
+    browser = importlib.import_module("codex_harness.ui_browser")
+    panel = client.PanelClient(arguments.port or 8765)
+    url = panel.start(arguments.cwd, no_browser=arguments.no_browser, mode=mode)
+    if not arguments.no_browser and not browser.PanelBrowser().open(url):
+        print(f"Open this private link in a local browser: {url}")
+    print(
+        f"Codex Harness · http://127.0.0.1:{panel.port}/ · Ctrl+C to stop", flush=True
+    )
+    try:
+        while panel.record.path.exists():
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        panel.stop()
+    return 0
+
+
 def run_panel_action(arguments: argparse.Namespace) -> int:
+    if arguments.enable_autostart or arguments.disable_autostart:
+        startup = importlib.import_module("codex_harness.startup")
+        startup.PanelStartup(arguments.port or 8765).set_enabled(
+            arguments.enable_autostart
+        )
+        print(
+            "Panel activation enabled"
+            if arguments.enable_autostart
+            else "Panel activation disabled"
+        )
+        return 0
     if arguments.install_app or arguments.uninstall_app:
         desktop = importlib.import_module("codex_harness.desktop")
         launcher = desktop.DesktopLauncher(arguments.port or 8765)

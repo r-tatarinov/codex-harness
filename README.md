@@ -107,11 +107,11 @@ Use **Analyzers** to inspect versions and missing dependencies, and **Profiles**
 
 Reopen **Installation** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
 
-Install the PWA from **Settings** or the browser menu where supported. The interface needs the local server to edit settings or run checks. If it stops, run `codex-harness ui` on the same address and port (default `127.0.0.1:8765`). The offline shell reconnects automatically. Use `--no-browser` for a private launch link or `--port` to change ports. See [access and recovery](https://codex-harness.net/cli/#local-interface).
+Install the PWA from **Settings** or the browser menu. On Linux, Windows and macOS, a small per-user listener starts the backend when the existing PWA opens. No second icon is needed. It is registered when you open the UI; after upgrading an existing GUI installation, the next normal Codex request also registers it. The listener runs no analyzers. The default origin remains `http://127.0.0.1:8765`. See [access and recovery](https://codex-harness.net/cli/#local-interface).
+
+**Turn off panel** stops the UI backend until the next opening; Codex hooks keep working. **Settings → Automatic panel activation** controls the listener and its OS login registration. CLI equivalents are `codex-harness ui --disable-autostart` and `--enable-autostart`. If activation is disabled, start the panel with `codex-harness ui`. An optional separate system launcher remains available through `ui --install-app`.
 
 ## Terminal setup
-
-For an icon that starts the backend automatically, choose **Settings → Create Harness launcher** or run `codex-harness ui --install-app`. The user launcher supports Linux, Windows and macOS. It reuses a running panel or starts one on demand. **Turn off panel** stops only the UI backend until the next launch. Hooks remain active. No OS login autostart is installed.
 
 ```sh
 python -m pip install --upgrade "codex-harness[init]"
@@ -238,7 +238,7 @@ codex-harness doctor --cwd /path/to/project --json
 
 ## Updating an existing installation
 
-Upgrade in the environment that owns the hook commands. This example includes the dashboard and the interactive terminal menu. Choose only the extras you use. The Harness version is part of the policy digest, so review each configured project's policy after upgrading.
+Upgrade in the environment that owns the hook commands. This example includes the dashboard and the interactive terminal menu. Choose only the extras you use. Package updates preserve approval when policy files are unchanged. Legacy approvals remain valid after an exact fingerprint match; changed settings or hooks still require review.
 
 Stop the panel before upgrading. In versions with panel management, use `codex-harness ui --stop`. For 0.3.2 and earlier, stop the foreground process with Ctrl+C or use the service manager that launched it. The new management commands become available after upgrading.
 
@@ -256,7 +256,7 @@ Existing two-hook Python setups keep their `apply_patch` flow until you enable a
 
 Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
 
-Use the Python interpreter belonging to your installation for upgrades. For a uv-managed environment, run `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Restart with the Harness icon or `codex-harness ui --background`. If the environment moved, repeat `ui --install-app`. Save drafts before accepting a PWA update. The short version flag is `-V`.
+Use the Python interpreter belonging to your installation for upgrades. For a uv-managed environment, run `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Unchanged policies remain approved. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, the next normal Codex request or UI launch registers it. Save drafts before accepting a PWA update. The short version flag is `-V`.
 
 ## Development and verification
 

@@ -8,6 +8,7 @@ from .schema import SourceDocument, ToolFinding
 class AnalyzerAdapter(Protocol):
     name: str
     suffixes: frozenset[str]
+    project_suffixes: frozenset[str]
     project_only: bool
     project_priority: int
 

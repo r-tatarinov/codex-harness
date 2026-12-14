@@ -7,10 +7,13 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
+from . import __version__
 from .checks.config import HARNESS_ROOT
 from .checks.locking import FileLock
 from .checks.storage import AtomicFile
-from .ui_schema import WINDOWS_BACKGROUND_FLAGS, PanelInstance
+from .errors import PanelBusyError
+from .startup import PanelStartup
+from .ui_schema import WINDOWS_BACKGROUND_FLAGS, ActivationState, PanelInstance
 
 
 class PanelClient:
@@ -18,23 +21,67 @@ class PanelClient:
         self.port = port
         self.directory = directory or HARNESS_ROOT / "ui"
         self.record = AtomicFile(self.directory / f"server-{port}.json")
+        self.activation = AtomicFile(self.directory / f"activation-{port}.json")
+        self.startup = PanelStartup(port)
         self._http = build_opener(ProxyHandler({}))
 
-    def start(self, cwd: Path | None, *, no_browser: bool) -> str:
+    def start(self, cwd: Path | None, *, no_browser: bool, mode: str = "ui") -> str:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.startup.configure()
         with FileLock(self.directory / f"start-{self.port}.lock").held():
-            if self.status() is None:
-                self._spawn(cwd)
+            status = self.status()
+            if status is not None and status["version"] != __version__:
+                self.stop()
+                status = None
+            if status is None:
+                if self.startup.enabled:
+                    self._activate()
+                else:
+                    self._spawn(cwd)
             result = self.request(
                 "/application/open",
-                {"cwd": str(cwd.resolve()) if cwd else None},
+                {"cwd": str(cwd.resolve()) if cwd else None, "mode": mode},
             )
         url = result["url"]
         if not isinstance(url, str):
             raise TypeError("Invalid panel launch response")
         if no_browser:
-            print(f"Open this private link in a local browser: {url}")
+            print(f"Open this private link in a local browser: {url}", flush=True)
         return url
+
+    def listen(self) -> None:
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with FileLock(self.directory / f"start-{self.port}.lock").held():
+            if not self.listener_running():
+                if self.status() is not None:
+                    self.stop()
+                self._spawn(None, activation=True)
+
+    def listener_running(self) -> bool:
+        try:
+            with FileLock(self.directory / f"activation-{self.port}.lock").held(
+                blocking=False
+            ):
+                return False
+        except BlockingIOError:
+            return True
+
+    def _activate(self) -> None:
+        if self.listener_running():
+            try:
+                self._wake()
+                return
+            except URLError:
+                pass
+        self._spawn(None, activation=True)
+        self._wake()
+
+    def _wake(self) -> None:
+        origin = (
+            f"http://127.0.0.1:{self.port}" if self.port != 80 else "http://127.0.0.1"
+        )
+        with self._http.open(origin + "/", timeout=15) as response:
+            response.read(1)
 
     def stop(self) -> None:
         original = self.status()
@@ -43,10 +90,11 @@ class PanelClient:
         self.request("/application/stop", {"confirmed": True})
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
-            if not self.record.path.exists():
+            try:
+                current = PanelInstance(**self.record.read_json())
+            except FileNotFoundError:
                 return
-            current = self.status()
-            if current is not None and current["identity"] != original["identity"]:
+            if current.identity != original["identity"]:
                 return
             time.sleep(0.1)
         raise RuntimeError("Panel is still stopping; let its active requests finish")
@@ -78,6 +126,10 @@ class PanelClient:
             with self._http.open(request, timeout=5) as response:
                 result = json.load(response)
         except HTTPError as exc:
+            if exc.code == 409:
+                raise PanelBusyError(
+                    "Panel has active work; wait for it to finish"
+                ) from exc
             raise RuntimeError(
                 f"Panel request failed (HTTP {exc.code}); another operation may be in progress or the port belongs to another installation"
             ) from exc
@@ -90,7 +142,7 @@ class PanelClient:
             raise RuntimeError("The port does not belong to this Harness instance")
         return result
 
-    def _spawn(self, cwd: Path | None) -> None:
+    def _spawn(self, cwd: Path | None, *, activation: bool = False) -> None:
         executable = Path(sys.executable)
         if os.name == "nt" and executable.name.lower() == "pythonw.exe":
             executable = executable.with_name("python.exe")
@@ -99,7 +151,7 @@ class PanelClient:
             "-c",
             "from codex_harness.cli import main; raise SystemExit(main())",
             "ui",
-            "--background-child",
+            "--activation-listener" if activation else "--background-child",
             "--no-browser",
             "--port",
             str(self.port),
@@ -120,7 +172,25 @@ class PanelClient:
                 start_new_session=os.name != "nt",
                 creationflags=(WINDOWS_BACKGROUND_FLAGS if os.name == "nt" else 0),
             )
-        self._wait_ready(process, log)
+        if activation:
+            self._wait_listener(process, log)
+        else:
+            self._wait_ready(process, log)
+
+    def _wait_listener(self, process: subprocess.Popen, log: Path) -> None:
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                if self.activation.path.exists() and self.listener_running():
+                    return
+                raise RuntimeError(f"Panel activation failed. Inspect {log}")
+            if (
+                self.activation.path.exists()
+                and ActivationState(**self.activation.read_json()).pid == process.pid
+            ):
+                return
+            time.sleep(0.1)
+        raise RuntimeError(f"Panel activation timed out. Inspect {log}")
 
     def _wait_ready(self, process: subprocess.Popen, log: Path) -> None:
         deadline = time.monotonic() + 15

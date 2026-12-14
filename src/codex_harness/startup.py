@@ -1,0 +1,46 @@
+from .checks.config import HARNESS_ROOT
+from .checks.storage import AtomicFile
+from .desktop import DesktopLauncher
+
+
+class PanelStartup:
+    def __init__(self, port: int | None = None) -> None:
+        self.disabled = AtomicFile(HARNESS_ROOT / "ui/startup-disabled")
+        self.port = port if port is not None else self._configured_port()
+        self.launcher = DesktopLauncher(self.port, startup=True)
+
+    @property
+    def enabled(self) -> bool:
+        return not self.disabled.path.exists()
+
+    def configure(self) -> None:
+        if self.enabled:
+            self.launcher.install()
+
+    def set_enabled(self, enabled: bool) -> None:
+        if enabled:
+            self.launcher.install()
+            self.disabled.path.unlink(missing_ok=True)
+            return
+        self.launcher.uninstall()
+        self.disabled.path.parent.mkdir(parents=True, exist_ok=True)
+        self.disabled.write_text("disabled\n")
+
+    def _configured_port(self) -> int:
+        for name in ("startup.json", "desktop.json"):
+            record = AtomicFile(self.disabled.path.parent / name)
+            if not record.path.is_file():
+                continue
+            command = record.read_json()["command"]
+            if (
+                not isinstance(command, list)
+                or not all(isinstance(item, str) for item in command)
+                or len(command) < 2
+                or command[-2] != "--port"
+            ):
+                raise ValueError("Invalid panel startup registration")
+            port = int(command[-1])
+            if not 1 <= port <= 65535:
+                raise ValueError("Invalid panel startup port")
+            return port
+        return 8765

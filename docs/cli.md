@@ -19,7 +19,7 @@ codex-harness init --pwa --cwd /path/to/project
 codex-harness ui --cwd /path/to/project --no-browser --port 8765
 ```
 
-Choose one launcher. `init --global --pwa` opens the global wizard. `init --pwa` opens the project wizard even for an initialized project. `ui` opens the dashboard for the current project or **Global** if no project is recognized. Home, Codex home and filesystem roots always use the global workspace. Use `--cwd` to open a project explicitly. All launchers accept `--no-browser` and `--port`. Leave the process running while using the app. Stop it with Ctrl+C.
+`init --global --pwa` opens the global wizard. `init --pwa` opens the project wizard, preserving existing choices. `ui` opens the current project dashboard or **Global** if no project is recognized. Home, Codex home and filesystem roots use Global. Use `--cwd` for an explicit project, `--no-browser` to print a private launch link, and `--port` to change the origin. Ctrl+C stops the foreground panel; the activation listener remains available unless disabled.
 
 The default origin is `http://127.0.0.1:8765`. If a browser cannot open, follow the private one-use link in the terminal. Do not share that link. For remote use, forward the same loopback port to the local browser. If the port is occupied, stop the other process or change `--port`. A different port creates a separate app origin.
 
@@ -54,7 +54,7 @@ codex-harness ui --stop
 codex-harness ui --uninstall-app
 ```
 
-The user launcher starts the backend on demand. Linux uses a desktop entry, Windows a Start menu shortcut, and macOS an application in `~/Applications`. Chrome, Chromium and Edge open a separate window when available. Other browsers open a tab. No login autostart is installed.
+The existing browser PWA starts the backend through a small per-user loopback listener. UI launch registers it at OS login: Linux uses an autostart entry, Windows the Startup folder, and macOS a LaunchAgent. The listener runs no analyzers and adds no second icon. Settings control automatic activation; CLI equivalents are `ui --enable-autostart` and `ui --disable-autostart`. After upgrading a previously used GUI, the next normal Codex request also registers activation. CLI-only installations do not start it. The optional `--install-app` system launcher remains available separately.
 
 `--background` reuses a running panel or starts one without keeping a terminal open. It accepts `--cwd`, `--port` and `--no-browser`. Reopening it issues a fresh private link without restarting the server. An occupied foreign port is an error. `--stop` stops only the panel on the selected port and succeeds if it is already stopped. Installation or other active operations prevent shutdown. Codex hooks continue working.
 
@@ -64,7 +64,7 @@ The install/remove commands accept `--port`; they reject `--cwd` and `--no-brows
 
 For 0.3.2 and earlier, stop the foreground panel with Ctrl+C or use its existing service manager. Those versions do not have `ui --stop`. The commands below apply after installing a version with panel management.
 
-Stop the panel before upgrading in its original Python environment. Run `python -m pip install --upgrade "codex-harness[init,pwa]"`, or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`, review the global or project policy with `init`, then open the launcher. If the environment moved, repeat `ui --install-app`. Save drafts before accepting a frontend update.
+Upgrade in the original Python environment with `python -m pip install --upgrade "codex-harness[init,pwa]"` or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, opening the UI or the next normal Codex request registers it; no separate initialization or second icon is needed. Unchanged global and project policies remain approved; legacy approvals are accepted only when all protected inputs match. Changed rules invalidate old request baselines. Save drafts before accepting a frontend update. If the Python environment moves, run the UI from its new installation to update owned startup files.
 
 ## Initialize
 
@@ -133,7 +133,7 @@ codex-harness policy --cwd /path/to/project
 codex-harness policy --cwd /path/to/project --approve DISPLAYED_DIGEST
 ```
 
-The standalone project digest covers project policy, known configuration/lockfiles, explicit policy inputs, dependency manifests, the global Python quality configuration and the installed Harness version. Shared settings and local overrides have separate approvals outside the project. During a request the baseline also covers the resolved settings, stack and policy inputs. Removed configuration cannot silently downgrade an already registered project. A baseline remains bound to its original policy; start a new user turn after changes. This guard does not prevent a process with equivalent filesystem permissions from changing approvals. Executable project configs and package scripts retain their usual trust requirements.
+The standalone project digest covers project policy, known configuration/lockfiles, explicit policy inputs, dependency manifests and the global Python quality configuration. The package version is excluded from approval. Shared settings and local overrides have separate approvals outside the project. During a request the baseline also covers the resolved settings, stack, policy inputs and packaged analyzer rule defaults. A change to those defaults invalidates an active baseline without revoking approval of unchanged user configuration. Removed configuration cannot silently downgrade an already registered project. A baseline remains bound to its original policy; start a new user turn after changes. This guard does not prevent a process with equivalent filesystem permissions from changing approvals. Executable project configs and package scripts retain their usual trust requirements.
 
 ## Diagnose and check
 

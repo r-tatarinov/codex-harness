@@ -33,18 +33,10 @@ When hook updates are available, choose **Review changes** to preview missing re
 
 ## Reconnect
 
-### System icon
+Install the PWA through **Settings** or your browser. Keep its origin stable (default `http://127.0.0.1:8765`); `--port` creates a different origin. Opening the existing PWA wakes a small per-user listener, which starts the backend only when requested. There is no second icon and no background analysis. Registration happens on UI launch, or on the next normal Codex request after upgrading a previously used GUI installation.
 
-Choose **Settings → Create Harness launcher**, or run `codex-harness ui --install-app`. Linux creates a desktop entry, Windows a Start menu shortcut, and macOS an application in `~/Applications`. The Harness icon starts the backend when needed and reuses an existing server on the same port. No OS login autostart is installed.
+**Turn off panel** stops the backend for all panel windows after confirmation. Active operations must finish first. Open the PWA again to restart it. Closing a window only closes the interface; hooks keep working. **Automatic panel activation** in Settings controls the listener and its OS login entry. CLI: `ui --enable-autostart`, `ui --disable-autostart`, and `ui --stop`. With activation disabled, start `codex-harness ui` manually. The optional `ui --install-app` system launcher is independent of the browser PWA.
 
-**Turn off panel** asks for confirmation, warns about unsaved edits and stops the backend for all panel windows. Active operations must finish first. Open the Harness icon to start it again. Closing a window only closes the interface. Neither action disables Codex hooks.
+Local sign-in is restored automatically only when the OS verifies that the browser's loopback connection belongs to the same user. Host, Origin and request checks still apply. If ownership cannot be verified (for example through a proxy), use the private one-use link printed by `codex-harness ui --no-browser`. Keep it private. Session cookies last 30 days and renew on use. The documentation site cannot access your project.
 
-The CLI equivalents are `codex-harness ui --background` and `codex-harness ui --stop`. Use `ui --uninstall-app` to remove only the system launcher.
-
-### Browser PWA
-
-Use **Settings** or the browser's installation menu to install the PWA where supported. The cached shell can reopen offline. Start `codex-harness ui` on the same origin (default `http://127.0.0.1:8765`) to edit settings or run checks. Use `--no-browser` for a private one-use link or `--port` to choose another port. Keep the link private. The documentation site cannot access your project.
-
-After opening the private link once, the same browser profile remembers its sign-in for 30 days. Opening the dashboard renews that period. Closing the browser, launching the installed PWA or restarting the backend on the same port preserves the sign-in. A new profile, cleared cookies or an expired sign-in requires a fresh private link. The PWA cannot start the backend itself. If it is stopped, start it and the app reconnects automatically.
-
-Open the Harness system icon to obtain a fresh sign-in link. For updates, follow the [upgrade instructions](cli.md#upgrade). `codex-harness --version` shows the installed package version.
+The cached shell explains an unavailable backend and reconnects when it returns. On a first upgrade from a version without activation, native Harness must run once before an offline PWA can wake Python; the next normal Codex request performs this without a separate setup command. Follow the [upgrade instructions](cli.md#upgrade). `codex-harness --version` shows the installed version.

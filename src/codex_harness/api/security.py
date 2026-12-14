@@ -1,3 +1,5 @@
+import asyncio
+
 from litestar.connection import ASGIConnection
 from litestar.datastructures import MutableScopeHeaders
 from litestar.exceptions import (
@@ -8,14 +10,16 @@ from litestar.exceptions import (
 from litestar.handlers import BaseRouteHandler
 from litestar.types import Message, Scope
 
+from ..local_peer import LocalPeer
 from .access import BrowserSession
 
 
 class LocalRequests:
     max_body_size = 1_048_576
 
-    def __init__(self, host: str) -> None:
+    def __init__(self, host: str, peer: LocalPeer) -> None:
         self.host = host
+        self.peer = peer
         self.origin = f"http://{host}"
 
     def check(self, connection: ASGIConnection, handler: BaseRouteHandler) -> None:
@@ -41,7 +45,9 @@ class LocalRequests:
         if not size.isdecimal() or len(size) > 7 or int(size) > self.max_body_size:
             raise HTTPException(status_code=413, detail="Invalid request size")
 
-    def authorize(self, connection: ASGIConnection, handler: BaseRouteHandler) -> None:
+    async def authorize(
+        self, connection: ASGIConnection, handler: BaseRouteHandler
+    ) -> None:
         if connection.headers.getall("x-harness", []) != ["1"]:
             raise PermissionDeniedException(detail="Use the local Harness interface")
         if connection.url.path in {
@@ -57,6 +63,15 @@ class LocalRequests:
             return
         session: BrowserSession = connection.app.state.session
         if not session.authenticated(connection.cookies.get(session.cookie, "")):
+            client = connection.client
+            if (
+                connection.scope.get("method") == "GET"
+                and connection.url.path == "/session"
+                and client is not None
+                and client.host == "127.0.0.1"
+                and await asyncio.to_thread(self.peer.same_user, client.port)
+            ):
+                return
             raise NotAuthorizedException(
                 detail="Reconnect using the link printed by Harness"
             )

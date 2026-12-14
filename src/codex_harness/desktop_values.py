@@ -8,7 +8,7 @@ from pathlib import Path
 from . import __version__
 
 
-def desktop_entry(command: list[str], icon: Path) -> str:
+def desktop_entry(command: list[str], icon: Path, *, startup: bool = False) -> str:
     arguments = []
     for argument in command:
         value = argument.replace("%", "%%")
@@ -25,7 +25,7 @@ def desktop_entry(command: list[str], icon: Path) -> str:
             f"Icon={icon}",
             "Terminal=false",
             "Categories=Development;",
-            "StartupNotify=true",
+            "StartupNotify=false" if startup else "StartupNotify=true",
             "",
         ]
     )
@@ -47,6 +47,18 @@ def mac_metadata() -> bytes:
             "CFBundleShortVersionString": __version__,
             "CFBundleIconFile": "harness.icns",
             "LSUIElement": False,
+        }
+    )
+
+
+def startup_metadata(command: list[str], log: Path) -> bytes:
+    return plistlib.dumps(
+        {
+            "Label": "net.codex-harness.panel",
+            "ProgramArguments": command,
+            "RunAtLoad": True,
+            "StandardOutPath": str(log),
+            "StandardErrorPath": str(log),
         }
     )
 

@@ -42,6 +42,10 @@ def _response(event_name: str, result: "HookResult") -> dict:
     if result.blocked:
         return _blocked(event_name, reason, result.continue_agent)
     if event_name == "UserPromptSubmit" and result.status == "PREPARED":
+        startup = importlib.import_module("codex_harness.startup_cli")
+        warning = startup.activate_existing_panel()
+        if warning:
+            reason += "\n" + warning
         defaults = importlib.import_module("codex_harness.checks.config.defaults")
         guidance = defaults.ENGINEERING_GUIDELINES.read_text("utf-8").strip()
         return {

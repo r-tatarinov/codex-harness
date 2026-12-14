@@ -261,6 +261,16 @@ function failed(error: unknown): void {
 
 let connecting = false;
 let heartbeat: number | undefined;
+const panelChannel = new BroadcastChannel("codex-harness-panel");
+
+function panelStopped(): void {
+  window.clearTimeout(heartbeat);
+  connection.value = "stopped";
+}
+
+panelChannel.addEventListener("message", (event: MessageEvent<unknown>) => {
+  if (event.data === "stopped") panelStopped();
+});
 
 function preserveDraft(operation: Operation): boolean {
   return (
@@ -270,13 +280,13 @@ function preserveDraft(operation: Operation): boolean {
 }
 
 async function synchronize(): Promise<void> {
-  const { mode, project_id } = await session();
+  const { mode, project_id, version = state.project.version } = await session();
   if (connection.value === "stopped") return;
-  if (started.value && state.project.id !== project_id && !state.busy) {
+  if (started.value && state.project.id !== project_id) {
     connection.value = "changed";
     return;
   }
-  if (connection.value === "ready") return;
+  if (connection.value === "ready" && state.project.version === version) return;
   const operation = await request("/installation/status");
   if (operation.status === "running") {
     resuming.value = true;
@@ -287,6 +297,7 @@ async function synchronize(): Promise<void> {
   if (!preserveDraft(operation)) {
     await restoreProject(project, operation);
   } else {
+    state.project = project;
     state.operation = operation;
     state.preview = null;
   }
@@ -336,8 +347,8 @@ document.addEventListener("visibilitychange", () => {
 export async function stopPanel(): Promise<boolean> {
   return run(async () => {
     await request("/application/stop", { confirmed: true });
-    window.clearTimeout(heartbeat);
-    connection.value = "stopped";
+    panelChannel.postMessage("stopped");
+    panelStopped();
   });
 }
 

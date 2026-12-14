@@ -23,9 +23,11 @@ class Workspace:
         connect: Callable[[Path], ProjectContext],
         *,
         global_scope: bool = False,
+        port: int = 8765,
     ) -> None:
         self._connect = connect
         self._recent = AtomicFile(directory / "recent.json")
+        self._selection = AtomicFile(directory / f"workspace-{port}.json")
         self._guard = FileLock(directory / "recent.lock")
         self.changes = threading.Lock()
         self._policy = GlobalPolicy(HARNESS_ROOT)
@@ -34,6 +36,8 @@ class Workspace:
         self.activate(connect(initial))
 
     def _initial_root(self, root: Path | None) -> Path:
+        if root is None:
+            root = self._last_root()
         cwd = root.resolve() if root else Path.cwd()
         if not self._policy.project_directory(cwd):
             return Path.home()
@@ -54,6 +58,19 @@ class Workspace:
         if str(cwd) in self._recent_paths():
             return cwd
         return self._policy.trusted_root(cwd) or Path.home()
+
+    def _last_root(self) -> Path | None:
+        if not self._selection.path.exists():
+            return None
+        selected = self._selection.read_json()
+        if not isinstance(selected, str):
+            raise TypeError("Invalid workspace selection")
+        if selected == "global":
+            return Path.home()
+        project = next(
+            (entry for entry in self.projects() if entry.id == selected), None
+        )
+        return Path(project.root) if project is not None else None
 
     def open_workspace(self, project_id: str) -> ProjectContext:
         if project_id == "global":
@@ -88,6 +105,7 @@ class Workspace:
             self.changes.release()
 
     def activate(self, project: ProjectContext) -> None:
+        self._selection.write_json(project.ref.id)
         if project.global_scope:
             self.current = project
             return

@@ -12,6 +12,9 @@ class EslintAdapter:
     suffixes = frozenset(
         {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue"}
     )
+    project_suffixes = suffixes | frozenset(
+        {".json", ".jsonc", ".css", ".scss", ".less", ".html", ".md", ".yaml", ".yml"}
+    )
     project_only = False
     project_priority = 20
 
@@ -39,9 +42,7 @@ class EslintAdapter:
 
 class PrettierAdapter(EslintAdapter):
     name = "prettier"
-    suffixes = EslintAdapter.suffixes | frozenset(
-        {".json", ".jsonc", ".css", ".scss", ".less", ".html", ".md", ".yaml", ".yml"}
-    )
+    suffixes = EslintAdapter.project_suffixes
 
 
 class TypeScriptAdapter(EslintAdapter):

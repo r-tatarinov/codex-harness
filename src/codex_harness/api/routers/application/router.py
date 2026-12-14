@@ -7,10 +7,11 @@ from litestar.exceptions import PermissionDeniedException
 from litestar.params import JSONBody
 
 from ....desktop import DesktopLauncher
+from ....startup import PanelStartup
 from ....ui_schema import LauncherStatus, PanelStatus
 from ...panel_control import PanelControl
 from ...workspace import Workspace
-from .schemas import ApplicationAction, LauncherAction, OpenApplication
+from .schemas import ApplicationAction, LauncherAction, OpenApplication, StartupAction
 
 
 class ApplicationRouter(Controller):
@@ -37,7 +38,7 @@ class OpenApplicationRouter(Controller):
                 detail="Open projects through the local launcher"
             )
         root = Path(data.cwd) if data.cwd is not None else None
-        return {"url": panel.open(space, root)}
+        return {"url": panel.open(space, root, data.mode)}
 
 
 class StopApplicationRouter(Controller):
@@ -81,3 +82,23 @@ class LauncherRouter(Controller):
         else:
             launcher.uninstall()
         return launcher.status()
+
+
+class StartupRouter(Controller):
+    path = "/application/startup"
+
+    @get(sync_to_thread=True)
+    def get(self, startup: NamedDependency[PanelStartup]) -> dict[str, bool]:
+        return {"enabled": startup.enabled}
+
+    @post(status_code=200, sync_to_thread=True)
+    def post(
+        self,
+        data: JSONBody[StartupAction],
+        startup: NamedDependency[PanelStartup],
+        locked: NamedDependency[Workspace],
+    ) -> dict[str, bool]:
+        if not data.confirmed:
+            raise ValueError("Confirm panel activation changes")
+        startup.set_enabled(data.enabled)
+        return {"enabled": startup.enabled}

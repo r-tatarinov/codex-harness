@@ -24,6 +24,7 @@ class BrowserSession:
         if len(self._secret) != 32:
             raise ValueError("Invalid local browser key")
         self.mode = mode
+        self.port = port
         self.host = f"127.0.0.1:{port}" if port != 80 else "127.0.0.1"
         self.cookie = f"harness_{port}"
         self.token = secrets.token_urlsafe(32)

@@ -8,7 +8,9 @@ import uvicorn
 
 from ..checks.config import HARNESS_ROOT
 from ..checks.storage import AtomicFile
+from ..startup import PanelStartup
 from ..ui_browser import PanelBrowser
+from ..ui_client import PanelClient
 from .access import BrowserSession
 from .application import create_app
 from .panel_control import PanelControl
@@ -41,15 +43,28 @@ class PanelServer:
             )
         )
 
-    def run(self, *, no_browser: bool, background_child: bool = False) -> int:
-        with self._listen() as listener:
+    def run(
+        self,
+        *,
+        no_browser: bool,
+        background_child: bool = False,
+        listener: socket.socket | None = None,
+    ) -> int:
+        inherited = listener is not None
+        with listener or self._listen() as active:
+            if not inherited:
+                (self.session.directory / f"activation-{self.port}.json").unlink(
+                    missing_ok=True
+                )
             self._record.write_json(asdict(self.control.instance))
             try:
                 if not background_child:
                     self._announce(no_browser)
-                self._server.run(sockets=[listener])
+                self._server.run(sockets=[active])
             finally:
                 self._clear_record()
+        if not inherited and PanelStartup(self.port).enabled:
+            PanelClient(self.port).listen()
         return 0
 
     def _listen(self) -> socket.socket:

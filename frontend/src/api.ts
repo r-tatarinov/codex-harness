@@ -16,11 +16,13 @@ import type {
 import { t } from "./i18n";
 
 interface Session {
+  version?: string;
   mode: "ui" | "init" | "global";
   project_id: string;
 }
 
 interface Routes {
+  "/application/startup": { enabled: boolean };
   "/application/stop": { status: "stopped" };
   "/application/launcher": { installed: boolean; path: string };
   "/session": Session;
@@ -42,6 +44,7 @@ interface Routes {
 }
 
 interface Payloads {
+  "/application/startup": { enabled: boolean; confirmed: true } | undefined;
   "/application/stop": { confirmed: true };
   "/application/launcher":
     { action: "install" | "remove"; confirmed: true } | undefined;
@@ -109,7 +112,7 @@ async function fetchLocal(path: string, body?: unknown): Promise<Response> {
     cache: "no-store",
     redirect: "error",
   };
-  if (path === "/session") init.signal = AbortSignal.timeout(5000);
+  if (path === "/session") init.signal = AbortSignal.timeout(10000);
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
     init.method = "POST";

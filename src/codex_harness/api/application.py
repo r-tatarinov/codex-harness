@@ -15,6 +15,7 @@ from ..checks.projects.policy import ProjectPolicy
 from ..doctor.installation import InstallationInspector
 from ..doctor.service import HarnessDoctor
 from ..hook_registration import HookRegistration
+from ..local_peer import LocalPeer
 from .access import BrowserSession
 from .context import ProjectContext
 from .panel_control import PanelControl
@@ -30,7 +31,7 @@ def create_app(
     static: Path,
     control: PanelControl | None = None,
 ) -> Litestar:
-    local = LocalRequests(session.host)
+    local = LocalRequests(session.host, LocalPeer(session.port))
     state = State(
         {
             "session": session,
@@ -41,6 +42,7 @@ def create_app(
                 session.directory,
                 open_project,
                 global_scope=session.mode == "global",
+                port=session.port,
             ),
         },
         deep_copy=False,

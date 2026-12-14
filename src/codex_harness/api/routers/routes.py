@@ -8,6 +8,7 @@ from ..dependencies import (
     desktop_launcher,
     exclusive,
     panel_control,
+    panel_startup,
     workspace,
 )
 from ..environment import ToolEnvironment
@@ -17,6 +18,7 @@ from .application import (
     ApplicationRouter,
     LauncherRouter,
     OpenApplicationRouter,
+    StartupRouter,
     StopApplicationRouter,
 )
 from .diagnostics import CheckFilesRouter, DiagnosticsRouter, RunDiagnosticsRouter
@@ -41,6 +43,7 @@ def includes_routes(local: LocalRequests) -> Router:
             ApplicationRouter,
             OpenApplicationRouter,
             StopApplicationRouter,
+            StartupRouter,
             LauncherRouter,
             ProjectsRouter,
             CurrentProjectRouter,
@@ -63,6 +66,7 @@ def includes_routes(local: LocalRequests) -> Router:
             "browser": Provide(browser_session, sync_to_thread=False),
             "panel": Provide(panel_control, sync_to_thread=False),
             "launcher": Provide(desktop_launcher, sync_to_thread=False),
+            "startup": Provide(panel_startup, sync_to_thread=False),
             "space": Provide(workspace, sync_to_thread=False),
             "project": Provide(current, sync_to_thread=False),
             "locked": Provide(exclusive),

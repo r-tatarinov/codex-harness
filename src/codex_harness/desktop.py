@@ -15,17 +15,21 @@ from .desktop_values import (
     mac_icon,
     mac_launcher,
     mac_metadata,
+    startup_metadata,
     windows_icon,
     windows_shortcut,
 )
-from .ui_schema import LauncherStatus
+from .ui_schema import WINDOWS_NO_WINDOW, WINDOWS_POWERSHELL, LauncherStatus
 
 
 class DesktopLauncher:
-    def __init__(self, port: int = 8765) -> None:
+    def __init__(self, port: int = 8765, *, startup: bool = False) -> None:
         self.port = port
+        self.startup = startup
         self.directory = HARNESS_ROOT / "ui"
-        self.receipt = AtomicFile(self.directory / "desktop.json")
+        self.receipt = AtomicFile(
+            self.directory / ("startup.json" if startup else "desktop.json")
+        )
         self._static = Path(__file__).parent / "api/static"
         self._paths = self._destinations()
         self.target = self._paths[0]
@@ -53,7 +57,7 @@ class DesktopLauncher:
             for path in self._paths:
                 path.unlink(missing_ok=True)
             self.receipt.path.unlink()
-            if sys.platform == "darwin":
+            if sys.platform == "darwin" and not self.startup:
                 for directory in (
                     "Contents/MacOS",
                     "Contents/Resources",
@@ -90,6 +94,8 @@ class DesktopLauncher:
         return self.target
 
     def _destinations(self) -> tuple[Path, ...]:
+        if self.startup:
+            return self._startup_destinations()
         if sys.platform == "darwin":
             bundle = Path.home().resolve() / "Applications/Codex Harness.app/Contents"
             return (
@@ -112,6 +118,23 @@ class DesktopLauncher:
             applications / "icons/hicolor/192x192/apps/codex-harness.png",
         )
 
+    def _startup_destinations(self) -> tuple[Path, ...]:
+        if sys.platform == "darwin":
+            return (
+                Path.home().resolve()
+                / "Library/LaunchAgents/net.codex-harness.panel.plist",
+            )
+        if os.name == "nt":
+            programs = (
+                Path(os.environ["APPDATA"]).resolve()
+                / "Microsoft/Windows/Start Menu/Programs/Startup"
+            )
+            return programs / "Codex Harness.lnk", self.directory / "startup.ico"
+        configuration = Path(
+            os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
+        ).resolve()
+        return (configuration / "autostart/codex-harness.desktop",)
+
     def _command(self) -> list[str]:
         executable = Path(sys.executable)
         if os.name == "nt":
@@ -123,7 +146,7 @@ class DesktopLauncher:
             "-c",
             "from codex_harness.cli import main; raise SystemExit(main())",
             "ui",
-            "--background",
+            "--activation-listener" if self.startup else "--background",
             "--port",
             str(self.port),
         ]
@@ -143,6 +166,11 @@ class DesktopLauncher:
                 self.target.chmod(0o755)
 
     def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
+        if self.startup and sys.platform == "darwin":
+            staged[0].write_bytes(
+                startup_metadata(command, self.directory / "activation.log")
+            )
+            return
         if sys.platform == "darwin":
             AtomicFile(staged[0]).write_text(mac_launcher(command))
             staged[1].write_bytes(mac_metadata())
@@ -156,6 +184,11 @@ class DesktopLauncher:
             )
             self._write_windows(command, staged[0])
             return
+        if self.startup:
+            AtomicFile(staged[0]).write_text(
+                desktop_entry(command, self._static / "icon-192.png", startup=True)
+            )
+            return
         AtomicFile(staged[0]).write_text(desktop_entry(command, self._paths[1]))
         shutil.copyfile(self._static / "icon-192.png", staged[1])
 
@@ -163,7 +196,7 @@ class DesktopLauncher:
         script = windows_shortcut(target, command, self._paths[1])
         subprocess.run(
             [
-                "powershell.exe",
+                str(Path(os.environ["SystemRoot"]) / WINDOWS_POWERSHELL),
                 "-NoProfile",
                 "-NonInteractive",
                 "-EncodedCommand",
@@ -172,6 +205,7 @@ class DesktopLauncher:
             check=True,
             timeout=20,
             stdout=subprocess.DEVNULL,
+            creationflags=WINDOWS_NO_WINDOW,
         )
 
     def _owned(self) -> bool:

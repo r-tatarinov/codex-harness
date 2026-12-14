@@ -111,16 +111,24 @@ const messages = {
   ],
   installApp: ["Install browser PWA", "Установить PWA через браузер"],
   desktopLauncher: ["Harness desktop launcher", "Системный ярлык Harness"],
+  activationLabel: [
+    "Start from the existing PWA icon",
+    "Запуск через существующую иконку PWA",
+  ],
+  activationBody: [
+    "A small local listener starts at login and launches the backend only when the PWA connects. No second icon is needed. Turning off the panel keeps activation available; disabling this setting takes effect after the panel stops.",
+    "Небольшой локальный процесс запускается при входе в систему и включает backend только при обращении PWA. Вторая иконка не нужна. Выключение панели сохраняет активацию; отключение этой настройки вступает в силу после остановки панели.",
+  ],
   installLauncher: ["Create Harness launcher", "Создать ярлык Harness"],
   removeLauncher: ["Remove Harness launcher", "Удалить ярлык Harness"],
   launcherBody: [
-    "The Harness icon starts the local panel when needed and opens it. Removing the icon keeps Harness and its settings installed. The browser's PWA icon connects to an already running server.",
-    "Иконка Harness запускает локальную панель при необходимости и открывает её. Удаление ярлыка сохраняет Harness и настройки. Иконка PWA, установленной браузером, подключается к уже работающему серверу.",
+    "This optional separate launcher can be removed. The installed browser PWA starts the backend through local activation.",
+    "Этот дополнительный ярлык можно удалить. Установленная браузером PWA запускает backend через локальную активацию.",
   ],
   stopPanel: ["Turn off panel", "Выключить панель"],
   stopPanelBody: [
-    "Stop the panel backend for all open windows until the next launch from the Harness icon or CLI. Codex hooks and quality checks continue working.",
-    "Остановить backend панели для всех открытых окон до следующего запуска через иконку Harness или CLI. Хуки Codex и проверки качества продолжат работать.",
+    "Stop the panel backend for all open windows until the next PWA launch. Codex hooks and quality checks continue working.",
+    "Остановить backend панели для всех открытых окон до следующего запуска PWA. Хуки Codex и проверки качества продолжат работать.",
   ],
   stopPanelUnsaved: [
     "Unsaved edits will be lost when you leave. Applied configuration and hooks remain in place.",
@@ -128,8 +136,8 @@ const messages = {
   ],
   panelStopped: ["Panel is turned off", "Панель выключена"],
   panelStoppedBody: [
-    "Codex hooks remain active. Open the Harness desktop icon to start the panel again, or run codex-harness ui --background.",
-    "Хуки Codex продолжают работать. Для повторного запуска панели откройте системную иконку Harness или выполните codex-harness ui --background.",
+    "Codex hooks remain active. Open the installed PWA again to start the panel when local activation is enabled.",
+    "Хуки Codex продолжают работать. Для повторного запуска откройте установленную PWA, если локальная активация включена.",
   ],
   requestFailed: ["Request failed", "Ошибка запроса"],
   configRecovery: [
@@ -153,13 +161,16 @@ const messages = {
   ],
   offline: ["Local server unavailable", "Локальный сервер недоступен"],
   offlineBody: [
-    "Run the command in your project and keep the terminal open. This app will reconnect automatically.",
-    "Выполните команду в каталоге проекта и оставьте терминал открытым. Приложение подключится автоматически.",
+    "Local activation is unavailable or disabled. Check the activation setting or start the panel with the fallback command. The app reconnects automatically.",
+    "Локальная активация недоступна или отключена. Проверьте настройку активации или запустите панель резервной командой. Приложение подключится автоматически.",
   ],
-  login: ["Open the link from the terminal", "Откройте ссылку из терминала"],
+  login: [
+    "Local sign-in needs confirmation",
+    "Нужно подтвердить локальный вход",
+  ],
   loginBody: [
-    "This browser has no valid sign-in. Open the private link from Harness in the same browser profile. Sign-in is remembered for 30 days and renewed while you use the app. A new link requires restarting the local server.",
-    "В этом браузере нет действующего входа. Откройте приватную ссылку Harness в том же профиле браузера. Вход сохраняется на 30 дней и продлевается при использовании приложения. Для новой ссылки требуется перезапуск локального сервера.",
+    "The OS could not verify this connection belongs to your user. Open the private Harness link in this browser profile. Reopening Harness provides a fresh link without restarting quality checks.",
+    "ОС не смогла подтвердить владельца соединения. Откройте приватную ссылку Harness в этом профиле браузера. Повторный запуск Harness выдаёт новую ссылку без перезапуска проверок качества.",
   ],
   changed: ["Workspace changed", "Рабочее пространство изменилось"],
   changedBody: [
@@ -287,8 +298,8 @@ const messages = {
   interface: ["Appearance", "Внешний вид"],
   theme: ["Theme", "Тема"],
   pwaHint: [
-    "If your browser supports installation, use its app menu. The local server must still be running.",
-    "Если браузер поддерживает установку, воспользуйтесь его меню. Для работы всё равно нужен локальный сервер.",
+    "Install through the browser app menu. With local activation enabled, the PWA starts its backend automatically without a separate launcher.",
+    "Установите PWA через меню приложений браузера. При включённой локальной активации она сама запускает backend, отдельный ярлык не нужен.",
   ],
   swReady: ["Offline shell available", "Автономная оболочка доступна"],
   swUnavailable: [

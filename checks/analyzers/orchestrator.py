@@ -17,9 +17,6 @@ class AnalyzerOrchestrator:
         verify: Callable[[], object] | None = None,
     ) -> None:
         registered = {adapter.name: adapter for adapter in adapters}
-        self.input_suffixes = frozenset(
-            suffix for adapter in registered.values() for suffix in adapter.suffixes
-        )
         enabled = [
             (registered[tool.name], tool)
             for tool in settings.enabled_tools
@@ -27,6 +24,9 @@ class AnalyzerOrchestrator:
         ]
         if project:
             enabled.sort(key=lambda item: item[0].project_priority)
+        self.input_suffixes = frozenset(
+            suffix for adapter, _ in enabled for suffix in adapter.project_suffixes
+        )
         self._analyzers = tuple(enabled)
         self._project = project
         self._verify = verify

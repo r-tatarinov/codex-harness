@@ -1,14 +1,17 @@
 import hashlib
-import importlib.metadata
-import json
 import os
 import tomllib
 from pathlib import Path
 
 from ..config.parsing import expect_table
 from ..storage import AtomicFile
-from .parsing import parse_project, project_values, selected_analyzers
-from .schema import FRONTEND_ANALYZERS, LANGUAGES, ProjectSettings
+from .parsing import parse_project, policy_identity, project_values, selected_analyzers
+from .schema import (
+    FRONTEND_ANALYZERS,
+    LANGUAGES,
+    LEGACY_POLICY_VERSIONS,
+    ProjectSettings,
+)
 
 
 class GlobalPolicy:
@@ -63,25 +66,34 @@ class GlobalPolicy:
         self._approval.write_json({"identity": expected})
 
     def verify(self) -> str:
-        identity = self.identity()
-        if not self._approval.path.is_file() or self._approval.read_json() != {
-            "identity": identity
-        }:
-            raise ValueError(
-                "Global policy changed. Review Global settings or run codex-harness init --global"
-            )
-        return identity
+        values = self._fingerprints()
+        identity = policy_identity(values)
+        if self._approval.path.is_file():
+            approved = self._approval.read_json()
+            if approved == {"identity": identity}:
+                return identity
+            for version in LEGACY_POLICY_VERSIONS:
+                if approved == {"identity": policy_identity([version, *values])}:
+                    return identity
+        raise ValueError(
+            "Global policy changed. Review Global settings or run codex-harness init --global"
+        )
 
     def identity(self, proposed: dict[Path, bytes] | None = None) -> str:
+        return policy_identity(self._fingerprints(proposed))
+
+    def _fingerprints(
+        self, proposed: dict[Path, bytes] | None = None
+    ) -> list[str | None]:
         pending = proposed or {}
-        inputs: list[str | None] = [importlib.metadata.version("codex-harness")]
+        inputs: list[str | None] = []
         for path in (self.path, self.quality, self.home / "hooks.json"):
             if path not in pending and not path.exists():
                 inputs.append(None)
                 continue
             content = pending[path] if path in pending else path.read_bytes()
             inputs.append(hashlib.sha256(content).hexdigest())
-        return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+        return inputs
 
     def trusted_root(self, cwd: Path) -> Path | None:
         projects = self.projects()
