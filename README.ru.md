@@ -238,6 +238,8 @@ codex-harness doctor --cwd /path/to/project --json
 
 `codex-harness-ruff example.py` остаётся доступен для прямой проверки Ruff. Doctor проверяет установку, конфигурацию хуков и применимые зависимости; он не устанавливает пакеты, не подготавливает Nuxt и не одобряет изменения политики. Его коды завершения: `0` — PASS, `1` — FAIL, `2` — UNKNOWN. Результаты хуков и восстановление описаны в [справочнике CLI](https://codex-harness.net/ru/cli/).
 
+Команда `codex-harness doctor --fix --cwd /path/to/project` показывает план исправления настройки проекта, включая весь недостающий набор выбранных анализаторов. Применение требует подтверждения; `--dry-run` даёт предпросмотр, `--yes` явно разрешает применение в автоматизации. Обычный `doctor` не меняет конфигурацию.
+
 ## Обновление существующей установки
 
 Выбирайте команду для существующей установки. Для pipx: `pipx upgrade codex-harness`; для uv: `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Если Harness установлен в `~/.local/share/codex-harness/venv`, используйте `uv pip install --python ~/.local/share/codex-harness/venv/bin/python --upgrade "codex-harness[init,pwa]"`. Для pyenv нужен интерпретатор выбранной версии Python. Установка системного pip не обновляет отдельное окружение Harness.

@@ -1,8 +1,10 @@
 import argparse
 import json
+import sys
 
 from .checks.config import HARNESS_ROOT
 from .checks.projects.detection import StackDetector
+from .checks.projects.files import ProjectLocator
 from .checks.projects.policy import ProjectPolicy
 from .doctor.installation import InstallationInspector
 from .errors import OPERATION_ERRORS
@@ -78,6 +80,41 @@ def run_interactive_init(setup: ProjectSetup, menu: SetupMenu) -> int:
 def run_setup(setup: ProjectSetup, plan: InstallationPlan) -> None:
     identity = setup.apply_plan(plan, approve_installed=True)
     print(f"Policy approved: {identity}. Review the registered hooks in Codex /hooks.")
+
+
+def run_repair(arguments: argparse.Namespace) -> int:
+    root = ProjectLocator(HARNESS_ROOT).find(arguments.cwd)
+    if root is None:
+        raise ValueError("No Harness project found; initialize the project first")
+    policy = ProjectPolicy(root, HARNESS_ROOT)
+    if not policy.defaults.project_directory(root):
+        raise ValueError(
+            "Select a project with --cwd; use init --global for shared settings"
+        )
+    registration = HookRegistration(root, InstallationInspector().scripts())
+    setup = ProjectSetup(policy, registration, StackDetector())
+    options = InstallationOptions(
+        install_deps=True, package_manager=arguments.package_manager
+    )
+    plan = setup.plan(setup.settings(), options)
+    print(json.dumps(plan.summary, indent=2))
+    if arguments.dry_run:
+        return 0
+    if not arguments.yes:
+        if not sys.stdin.isatty():
+            raise ValueError(
+                "No changes applied; use --yes to approve the displayed repair plan"
+            )
+        try:
+            answer = input("Apply this repair plan and approve its policy? [y/N] ")
+        except (EOFError, KeyboardInterrupt):
+            print("No changes applied")
+            return 0
+        if answer.strip().lower() not in {"y", "yes"}:
+            print("No changes applied")
+            return 0
+    run_setup(setup, plan)
+    return 0
 
 
 def run_policy(arguments: argparse.Namespace) -> int:

@@ -39,6 +39,21 @@ def configure_server(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def configure_doctor(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--cwd", type=Path, default=Path.cwd())
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument(
+        "--fix", action="store_true", help="Review and repair project setup"
+    )
+    parser.add_argument(
+        "--yes", action="store_true", help="Approve the displayed repair plan"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview repairs without changes"
+    )
+    parser.add_argument("--package-manager", choices=["npm", "pnpm", "yarn"])
+
+
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="codex-harness")
     parser.add_argument(
@@ -48,8 +63,7 @@ def parse_arguments() -> argparse.Namespace:
     doctor = subcommands.add_parser(
         "doctor", help="Inspect installation and safely exercise both hooks"
     )
-    doctor.add_argument("--cwd", type=Path, default=Path.cwd())
-    doctor.add_argument("--json", action="store_true")
+    configure_doctor(doctor)
     initialize = subcommands.add_parser("init", help="Preview and initialize a project")
     initialize.add_argument("--cwd", type=Path, default=Path.cwd())
     initialize.set_defaults(json=False)
@@ -93,6 +107,8 @@ def parse_arguments() -> argparse.Namespace:
     policy.add_argument("--approve")
     policy.set_defaults(json=False)
     arguments = parser.parse_args()
+    if arguments.command == "doctor":
+        validate_doctor(parser, arguments)
     if arguments.command == "init":
         validate_init(parser, arguments)
     if arguments.command == "ui":
@@ -101,6 +117,19 @@ def parse_arguments() -> argparse.Namespace:
     if port is not None and not 1 <= port <= 65535:
         parser.error("--port must be between 1 and 65535")
     return arguments
+
+
+def validate_doctor(
+    parser: argparse.ArgumentParser, arguments: argparse.Namespace
+) -> None:
+    if (
+        arguments.yes or arguments.dry_run or arguments.package_manager
+    ) and not arguments.fix:
+        parser.error("--yes, --dry-run and --package-manager require doctor --fix")
+    if arguments.fix and arguments.json:
+        parser.error(
+            "Use doctor --fix --dry-run to review a repair plan; --json is diagnostic only"
+        )
 
 
 def validate_ui(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> None:
@@ -266,6 +295,9 @@ def run_panel_action(arguments: argparse.Namespace) -> int:
 
 
 def run_doctor(arguments: argparse.Namespace) -> int:
+    if arguments.fix:
+        setup = importlib.import_module("codex_harness.setup_cli")
+        return setup.run_repair(arguments)
     service = importlib.import_module("codex_harness.doctor.service")
     report = service.HarnessDoctor().run(arguments.cwd.resolve())
     if arguments.json:
@@ -280,6 +312,9 @@ def report_failure(arguments: argparse.Namespace, error: Exception) -> None:
     message = f"{type(error).__name__}: {error}"
     if arguments.command != "doctor":
         print(f"{arguments.command}: {message}")
+        return
+    if arguments.fix:
+        print(f"doctor --fix: {message}")
         return
     reason = (
         f"{message}. Reinstall Harness and check interpreter, "

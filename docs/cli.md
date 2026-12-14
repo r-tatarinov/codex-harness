@@ -86,7 +86,7 @@ For new projects, changing languages updates suggested analyzers until you edit 
 
 Use `--install-deps` only when you intend to install missing project development dependencies. `--package-manager npm|pnpm|yarn` overrides packageManager/lockfile detection. Multiple conflicting lockfiles require an explicit choice. Node and the package manager must already be installed; Harness never installs either. Existing dependencies are retained. Harness checks the proposed settings before writing configuration. A failed validation leaves the policy unapproved. Check the project for changes made by package managers or Nuxt before retrying.
 
-Nuxt requires generated project types. `--prepare-nuxt` explicitly authorizes the installed local Nuxt CLI to prepare types during each full project check. If generated types are initially absent, init also uses the authorized full compiler pass to prepare them before validation. Otherwise prepare types yourself. No Nuxt command runs in file hooks or doctor. Both modes use vue-tsc, including template checking. `--no-prepare-nuxt` removes that consent.
+Nuxt requires generated project types. `--prepare-nuxt` explicitly authorizes the installed local Nuxt CLI to prepare types during each full project check. If generated types are initially absent, init also uses the authorized full compiler pass to prepare them before validation. Otherwise prepare types yourself. No Nuxt command runs in file hooks or diagnostic doctor. Explicit repairs retain the project’s existing Nuxt preparation consent. Both modes use vue-tsc, including template checking. `--no-prepare-nuxt` removes that consent.
 
 ### Project instructions
 
@@ -146,6 +146,8 @@ codex-harness-ruff example.py
 Doctor is read-only for user configuration, reports missing/incompatible local tools, probes rules/configuration and retains the isolated Python hook smoke checks. It does not install dependencies, prepare Nuxt or approve policies. Exit status 2 means incomplete confirmation such as Codex trust UNKNOWN, not a fully confirmed installation. Manual `codex-harness-check` uses the file stage and reports current findings (exit 1 for findings/errors); it is not the final project gate.
 
 The five existing console names remain unchanged. `codex-harness-pre-tool` handles PreToolUse and UserPromptSubmit; `codex-harness-post-tool` handles PostToolUse and Stop. Both consume Codex JSON on stdin. Init registers all four events; review activation and trust using Codex `/hooks`.
+
+`doctor --fix --cwd PATH` reuses the project installer to repair dependencies and registrations without resetting analyzer choices or profiles. Review the displayed packages, package manager, configuration and digest, then confirm. Use `--fix --dry-run` for a read-only preview or `--fix --yes` to approve the plan explicitly. `--package-manager npm|pnpm|yarn` resolves conflicting lockfile choices. Repairs validate the resulting tools before approving policy. They do not install Node or modify instruction files. JSON reporting remains diagnostic only.
 
 ### Hook results and recovery
 

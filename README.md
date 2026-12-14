@@ -238,6 +238,8 @@ codex-harness doctor --cwd /path/to/project --json
 
 `codex-harness-ruff example.py` remains available for a direct Ruff check. Doctor checks installation, hook configuration and applicable dependencies; it does not install packages, prepare Nuxt or approve policy changes. Its exit codes are `0` for PASS, `1` for FAIL and `2` for UNKNOWN. See [CLI diagnostics](https://codex-harness.net/cli/) for hook results and recovery.
 
+Use `codex-harness doctor --fix --cwd /path/to/project` to review and repair project setup, including all missing selected analyzer packages. The command asks before applying the plan; `--dry-run` previews it and `--yes` explicitly approves it for automation. Plain `doctor` does not change configuration.
+
 ## Updating an existing installation
 
 Choose the command matching your existing installation. For pipx use `pipx upgrade codex-harness`; for uv use `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. For the managed environment at `~/.local/share/codex-harness/venv`, use `uv pip install --python ~/.local/share/codex-harness/venv/bin/python --upgrade "codex-harness[init,pwa]"`. A pyenv installation uses its selected Python interpreter. Installing system pip does not update a separate Harness environment.

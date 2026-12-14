@@ -73,4 +73,7 @@ class InstallationPlan:
         return {
             "changes": files,
             "install_dependencies": self.options.install_deps,
+            "packages": self.packages,
+            "package_manager": self.package_manager,
+            "digest": self.digest,
         }
