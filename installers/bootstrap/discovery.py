@@ -42,7 +42,7 @@ class PythonInstallations:
     def _candidates(self) -> tuple[str, ...]:
         if self.explicit:
             return (self.explicit,)
-        found = []
+        found: list[str] = []
         launcher = shutil.which("codex-harness")
         if launcher:
             path = Path(launcher).resolve()
