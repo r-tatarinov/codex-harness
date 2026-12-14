@@ -21,6 +21,7 @@ const failure = computed(() => {
 });
 
 function retry(): void {
+  if (connection.value === "stopped") connection.value = "connecting";
   if (connection.value === "changed") {
     history.replaceState(null, "", location.hash.split("?")[0]);
     location.reload();
@@ -73,7 +74,6 @@ function retry(): void {
           >
         </template>
         <UButton
-          v-if="connection !== 'stopped'"
           icon="i-lucide-refresh-cw"
           :label="connection === 'changed' ? t('refresh') : t('retry')"
           @click="retry"

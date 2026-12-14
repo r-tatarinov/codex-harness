@@ -205,6 +205,10 @@ jobs:
                   assert not receipt.exists()
                   assert all(not Path(path).exists() for path in registered)
                   run("ui", "--uninstall-app", *flags)
+              except BaseException:
+                  for log in (home / ".codex/harness/ui").glob(f"*-{port}.log"):
+                      print(log.name, log.read_text(errors="replace")[-12000:])
+                  raise
               finally:
                   run("ui", "--disable-autostart", *flags)
                   run("ui", "--stop", *flags)

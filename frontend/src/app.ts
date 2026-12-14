@@ -340,9 +340,14 @@ export async function connect(): Promise<void> {
   }
 }
 
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) connect().catch(failed);
-});
+function reopenPanel(): void {
+  if (document.hidden) return;
+  if (connection.value === "stopped") connection.value = "connecting";
+  connect().catch(failed);
+}
+
+document.addEventListener("visibilitychange", reopenPanel);
+window.addEventListener("focus", reopenPanel);
 
 export async function stopPanel(): Promise<boolean> {
   return run(async () => {
