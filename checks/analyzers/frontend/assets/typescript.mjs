@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
+import { resolver } from "./dependencies.mjs";
 
 async function execute(file, args, request) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "harness-output-"));
@@ -156,13 +157,14 @@ async function overlays(ts, original, directory, request, seen = new Map()) {
   return target;
 }
 
-async function prepareNuxt(request, local) {
+async function prepareNuxt(request) {
   if (!request.options.prepare_nuxt) return;
+  const local = resolver(request.root);
   const manifest = local.manifest("nuxt");
   const bin =
     typeof manifest.bin === "string" ? manifest.bin : manifest.bin.nuxt;
   const result = await execute(
-    path.join(request.root, "node_modules/nuxt", bin),
+    path.join(path.dirname(local.filename("nuxt")), bin),
     ["prepare"],
     request,
   );
@@ -200,7 +202,7 @@ function compilerFindings(result, request, directory) {
 export async function compile(request, local) {
   const ts = await local.load("typescript");
   const original = path.join(request.root, "tsconfig.json");
-  if (!request.options.probe) await prepareNuxt(request, local);
+  if (!request.options.probe) await prepareNuxt(request);
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "harness-ts-"));
   try {
     const referenceBuild = Boolean(
@@ -218,7 +220,7 @@ export async function compile(request, local) {
         ? manifest.bin
         : manifest.bin[request.tool];
     const result = await execute(
-      path.join(request.root, "node_modules", name, binary),
+      path.join(path.dirname(local.filename(name)), binary),
       ["--build", target, "--pretty", "false", "--locale", "en"],
       request,
     );

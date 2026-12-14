@@ -82,21 +82,23 @@ function dependencyEngines(filename, seen, root) {
 }
 
 export function dependencies(request) {
-  const local = resolver(request.root);
-  const missing = request.options.packages.filter(
-    (name) => !local.filename(name),
-  );
+  const root = request.options.tool_root ?? request.root;
+  const local = resolver(root);
+  const packages = request.options.packages.filter((name) => name !== "nuxt");
+  const missing = packages.filter((name) => !local.filename(name));
   if (missing.length)
     throw new Error(
-      `Frontend setup incomplete. Missing project-local analyzer packages: ${missing.join(", ")}. Open Harness Installation for this project, review the dependency plan and approve installation. Hooks do not install packages.`,
+      `Frontend setup incomplete. Missing analyzer packages: ${missing.join(", ")}. Update the shared tools through the Harness desktop installer or approve project dependencies in Installation. Hooks do not install packages.`,
     );
   const seen = new Set();
-  for (const name of request.options.packages) {
+  for (const name of packages) {
     const manifest = local.manifest(name);
     engine(manifest);
-    checkPeers(local.filename(name), manifest, request.root);
+    checkPeers(local.filename(name), manifest, root);
     if (request.options.probe)
-      dependencyEngines(local.filename(name), seen, request.root);
+      dependencyEngines(local.filename(name), seen, root);
   }
+  if (request.options.packages.includes("nuxt"))
+    engine(resolver(request.root).manifest("nuxt"));
   return local;
 }

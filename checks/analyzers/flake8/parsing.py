@@ -1,11 +1,27 @@
 from collections.abc import Iterator
 from pathlib import Path
 
-from ..schema import ToolFinding
+from ..schema import SourceDocument, ToolFinding
 from .schema import Flake8Finding
 
 DELIMITER = "\x1f"
 OUTPUT_FORMAT = DELIMITER.join(("%(row)d", "%(col)d", "%(code)s", "%(text)s"))
+
+
+def project_output(
+    output: str, returncode: int, documents: tuple[SourceDocument, ...]
+) -> dict[str, str]:
+    lines = output.splitlines()
+    if bool(lines) != (returncode == 1):
+        raise RuntimeError("Flake8 diagnostics do not match its exit status")
+    paths = {str(document.path) for document in documents}
+    results: dict[str, str] = {}
+    for line in lines:
+        name, separator, diagnostic = line.partition(DELIMITER)
+        if not separator or name not in paths:
+            raise RuntimeError("Flake8 reported a malformed or unrequested file")
+        results[name] = results.get(name, "") + diagnostic + "\n"
+    return results
 
 
 def parse_metric_output(

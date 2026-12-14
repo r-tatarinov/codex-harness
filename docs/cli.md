@@ -11,6 +11,10 @@ Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactiv
 
 ## Local interface
 
+For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates the detected Harness environment or creates a per-user environment using installed Python 3.12+. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `./codex-harness-0.3.8-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
+
+For a manual pip installation use the commands below.
+
 `codex-harness --version` or `codex-harness -V` prints the installed version without starting diagnostics or reading configuration.
 
 ```sh
@@ -39,7 +43,7 @@ codex-harness init --global --non-interactive --yes
 
 Use `init --global` for the terminal menu or `init --global --pwa` for the graphical wizard. Review and approve the user hooks and defaults once. Automatic checks run in current and future projects marked `trust_level = "trusted"` in the user Codex `config.toml`. A closer untrusted entry takes precedence. Project tools may execute code. Review trust in Codex and restart it after changing hooks.
 
-Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. Frontend packages stay local. Dependency installation, Nuxt preparation and additional policy files remain project decisions.
+Harness stores defaults in `~/.codex/harness/config/global.toml` and uses the user's Codex hooks. The global analyzer list is a pool. Python, JavaScript and mixed projects use the matching tools. Select both compilers here to use `tsc` for TypeScript and `vue-tsc` for Vue or Nuxt. Each frontend analyzer prefers a complete project installation and falls back to a complete shared set. Nuxt always comes from the project. Dependency installation, Nuxt preparation and additional policy files remain project decisions.
 
 An inherited project needs no local initialization. Select it in the workspace menu or use `init --cwd PATH` for exceptions. Only differences are saved in `.codex/harness.toml` with `inherit_global = true`. Lists replace the corresponding global list. Rule and limit tables override individual keys, for example `C901` under `[python.tools.ruff.limits]`. **Use global settings** on the project dashboard previews a return to inheritance. An existing configuration keeps its schema and inheritance markers.
 
@@ -54,7 +58,7 @@ codex-harness ui --stop
 codex-harness ui --uninstall-app
 ```
 
-The existing browser PWA starts the backend through a small per-user loopback listener. UI launch registers it at OS login: Linux uses an autostart entry, Windows the Startup folder, and macOS a LaunchAgent. The listener runs no analyzers and adds no second icon. Settings control automatic activation; CLI equivalents are `ui --enable-autostart` and `ui --disable-autostart`. After upgrading a previously used GUI, the next normal Codex request also registers activation. CLI-only installations do not start it. The optional `--install-app` system launcher remains available separately.
+The existing browser PWA starts the backend through a small per-user loopback listener. UI launch registers it at OS login: Linux uses an autostart entry, Windows the Startup folder, and macOS a LaunchAgent. The listener runs no analyzers and adds no second icon. Settings control automatic activation; CLI equivalents are `ui --enable-autostart` and `ui --disable-autostart`. Desktop setup starts and tests activation immediately unless previously disabled. A wheel installation alone cannot start a missing listener. CLI-only installations do not start it. The optional `--install-app` system launcher remains available separately.
 
 `--background` reuses a running panel or starts one without keeping a terminal open. It accepts `--cwd`, `--port` and `--no-browser`. Reopening it issues a fresh private link without restarting the server. An occupied foreign port is an error. `--stop` stops only the panel on the selected port and succeeds if it is already stopped. Installation or other active operations prevent shutdown. Codex hooks continue working.
 
@@ -64,7 +68,7 @@ The install/remove commands accept `--port`; they reject `--cwd` and `--no-brows
 
 For 0.3.2 and earlier, stop the foreground panel with Ctrl+C or use its existing service manager. Those versions do not have `ui --stop`. The commands below apply after installing a version with panel management.
 
-Upgrade in the original Python environment with `python -m pip install --upgrade "codex-harness[init,pwa]"` or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, opening the UI or the next normal Codex request registers it; no separate initialization or second icon is needed. Unchanged global and project policies remain approved; legacy approvals are accepted only when all protected inputs match. Changed rules invalidate old request baselines. Save drafts before accepting a frontend update. If the Python environment moves, run the UI from its new installation to update owned startup files.
+Save drafts and run the desktop installer to keep using your existing PWA icon immediately. For manual upgrades, use the original Python environment with `python -m pip install --upgrade "codex-harness[init,pwa]"` or `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Check `codex-harness --version`. Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, opening the UI registers it. A wheel installation alone cannot do this; the old browser PWA icon cannot start Python without an already registered listener. Unchanged global and project policies remain approved; legacy approvals are accepted only when all protected inputs match. Changed rules invalidate old request baselines. Save drafts before accepting a frontend update. If the Python environment moves, run the UI from its new installation to update owned startup files.
 
 ## Initialize
 
@@ -114,7 +118,7 @@ stop_attempts = 3
 "complexity" = 10
 ```
 
-Save this as `.codex/harness.toml`. Source exclusions use project-relative fnmatch patterns. Generated/build/dependency directories are excluded from source collection. Compilers still check the entire TypeScript project graph, including consumers outside file-lint exclusions. List additional policy imports in `policy_files`. `rules` overrides require profile `custom` and accept ESLint rule values, including arrays and option tables; thresholds in `limits` retain the rule's other approved options. Use `max-params` to change both the JS and TypeScript limits. Select tsc or vue-tsc, never both. Timeouts apply per analyzer process. User hooks reserve time for the full analyzer catalog so projects can add tools. If a custom project timeout exceeds that budget, raise the corresponding global timeout and review both plans.
+Save this as `.codex/harness.toml`. Source exclusions use project-relative fnmatch patterns. Generated/build/dependency directories are excluded from source collection. Compilers still check the entire TypeScript project graph, including consumers outside file-lint exclusions. List additional policy imports in `policy_files`. `rules` overrides require profile `custom` and accept ESLint rule values, including arrays and option tables; thresholds in `limits` retain the rule's other approved options. Use `max-params` to change both the JS and TypeScript limits. Select tsc or vue-tsc, never both. `file_timeout` covers frontend file checks. Python file checks use each tool's `timeout_seconds`. Each analyzer gets one `project_timeout` for its full pass, shared by all files and batches. User hooks reserve time for the full analyzer catalog so projects can add tools. If a custom project timeout exceeds that budget, raise the corresponding global timeout and review both plans.
 
 Global `~/.codex/harness/config/quality.toml` defines Python rules and options. With both global and project setup absent, Harness retains the previous Python behavior. No Node command is started for Python-only checks.
 
@@ -143,11 +147,13 @@ codex-harness-check src/example.ts src/Component.vue
 codex-harness-ruff example.py
 ```
 
-Doctor is read-only for user configuration, reports missing/incompatible local tools, probes rules/configuration and retains the isolated Python hook smoke checks. It does not install dependencies, prepare Nuxt or approve policies. Exit status 2 means incomplete confirmation such as Codex trust UNKNOWN, not a fully confirmed installation. Manual `codex-harness-check` uses the file stage and reports current findings (exit 1 for findings/errors); it is not the final project gate.
+Doctor is read-only for user configuration, reports missing or incompatible tools, probes rules/configuration and retains the isolated Python hook smoke checks. It does not install dependencies, prepare Nuxt or approve policies. Exit status 2 means incomplete confirmation such as Codex trust UNKNOWN, not a fully confirmed installation. Manual `codex-harness-check` uses the file stage and reports current findings (exit 1 for findings/errors); it is not the final project gate.
 
 The five existing console names remain unchanged. `codex-harness-pre-tool` handles PreToolUse and UserPromptSubmit; `codex-harness-post-tool` handles PostToolUse and Stop. Both consume Codex JSON on stdin. Init registers all four events; review activation and trust using Codex `/hooks`.
 
-`doctor --fix --cwd PATH` reuses the project installer to repair dependencies and registrations without resetting analyzer choices or profiles. Review the displayed packages, package manager, configuration and digest, then confirm. Use `--fix --dry-run` for a read-only preview or `--fix --yes` to approve the plan explicitly. `--package-manager npm|pnpm|yarn` resolves conflicting lockfile choices. Repairs validate the resulting tools before approving policy. They do not install Node or modify instruction files. JSON reporting remains diagnostic only.
+Run `codex-harness doctor --fix --cwd PATH --dry-run` to review registrations, configuration, digest and package destination. Omit `--dry-run` to confirm interactively or use `--yes` for explicit approval. Repair keeps analyzer choices and profiles and verifies tools before approving policy. `--json` is diagnostic only.
+
+Desktop setup and eligible repairs offer shared tools. After approval, your existing npm installs exact versions in `~/.codex/harness/tools/frontend/` without changing project dependencies. Review [SonarJS terms](https://www.sonarsource.com/license/ssal/) before enabling it with AI agents. Node.js is never installed or updated. Hooks never download packages. For project installation use `--package-manager npm|pnpm|yarn` with `doctor --fix` or `init --install-deps`. This can change project manifests and lockfiles.
 
 ### Hook results and recovery
 

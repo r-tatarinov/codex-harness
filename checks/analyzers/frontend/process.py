@@ -1,12 +1,12 @@
 import json
 import os
-import shutil
 import signal
 import subprocess
 from pathlib import Path
 
 from ...config.schema import ToolConfig
 from ..schema import SourceDocument
+from .environment import FrontendEnvironment
 from .normalization import parse_output
 
 
@@ -14,12 +14,12 @@ class NodeProcess:
     def execute(
         self, name: str, documents: tuple[SourceDocument, ...], config: ToolConfig
     ) -> list[dict]:
-        node = shutil.which("node")
+        root = str(config.options["root"])
+        node = FrontendEnvironment(Path(root)).executable("node")
         if node is None:
             raise RuntimeError(
                 "Node.js is missing; install it yourself or disable frontend checks"
             )
-        root = str(config.options["root"])
         request = {
             "tool": name,
             "root": root,
@@ -58,7 +58,7 @@ class NodeProcess:
                 stdout, stderr = process.communicate(payload, timeout=timeout)
             except subprocess.TimeoutExpired:
                 self._terminate(process)
-                process.communicate()
+                process.wait(timeout=5)
                 raise
             return subprocess.CompletedProcess(
                 command, process.returncode, stdout, stderr
@@ -66,7 +66,10 @@ class NodeProcess:
 
     def _terminate(self, process: subprocess.Popen[str]) -> None:
         if os.name != "nt":
-            os.killpg(process.pid, signal.SIGKILL)
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
             return
         try:
             subprocess.run(

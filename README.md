@@ -22,13 +22,15 @@ A linter reports every matching issue. Harness compares findings against a basel
 
 ## Quick start
 
-Run Harness with Python 3.12+ and a Codex client that supports lifecycle hooks. The dashboard and Python checks work without Node.js. Frontend analysis uses your existing Node.js installation and local project dependencies.
+Harness requires Python 3.12+ and a Codex client that supports lifecycle hooks. Only frontend analysis needs Node.js. The dashboard and Python checks work without it.
 
 On Debian/Ubuntu, the system Python is managed by apt. Install applications in an isolated environment, for example with pipx. The `python -m pip` examples below assume the Python environment that owns your Harness installation; they do not target `/usr/bin/python3`. Do not use `sudo pip` or `--break-system-packages`.
 
 ### Configure once, manage checks anytime
 
-Install the optional dashboard from [PyPI](https://pypi.org/project/codex-harness/) and start the global setup wizard. The wheel includes the built interface. Choose `[init,pwa]` if you also want the interactive terminal menu.
+For the dashboard, download the installer for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`) from [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python environment, port and optional shared frontend tools before confirming. The installer updates the detected Harness environment or creates a per-user environment using your existing Python. It leaves projects and Codex hooks untouched.
+
+Open the existing PWA icon or the local address shown by setup. Select **Global → Installation**. To use [PyPI](https://pypi.org/project/codex-harness/) instead, install the dashboard and open the same wizard from the terminal.
 
 ```sh
 python -m pip install --upgrade "codex-harness[pwa]"
@@ -109,7 +111,7 @@ Use **Analyzers** to inspect versions and missing dependencies, and **Profiles**
 
 Reopen **Installation** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
 
-Install the PWA from **Settings** or the browser menu. On Linux, Windows and macOS, a small per-user listener starts the backend when the existing PWA opens. No second icon is needed. It is registered when you open the UI; after upgrading an existing GUI installation, the next normal Codex request also registers it. The listener runs no analyzers. The default origin remains `http://127.0.0.1:8765`. See [access and recovery](https://codex-harness.net/cli/#local-interface).
+Install the PWA from **Settings** or the browser menu. The desktop installer starts a small per-user listener immediately and registers it for login. Open your existing PWA icon to start the backend on demand. The listener adds no second icon and runs no analyzers. Keep the same port (default `http://127.0.0.1:8765`). See [access and recovery](https://codex-harness.net/cli/#local-interface).
 
 **Turn off panel** stops the UI backend until the next opening; Codex hooks keep working. **Settings → Start from the existing PWA icon** controls the listener and its OS login registration. CLI equivalents are `codex-harness ui --disable-autostart` and `--enable-autostart`. If activation is disabled, start the panel with `codex-harness ui`. An optional separate system launcher remains available through `ui --install-app`.
 
@@ -154,11 +156,13 @@ Non-interactive setup does not require the `[init]` extra. Select `tsc` for Type
 
 Installing the Python package installs its Python analyzer dependencies. Only selected analyzers run. **Python-only use does not require Node.js.**
 
-Frontend checks require the user's Node.js installation and local project dependencies. Harness never bundles, installs or upgrades Node, and does not impose a separate Node version requirement. Doctor checks compatibility against the selected analyzers and their dependencies.
+For each frontend analyzer, Harness prefers a complete set of project packages. If any are missing, it can use the complete shared set in `~/.codex/harness/tools/frontend/`. Nuxt itself stays in the project. `doctor` checks compatibility with your Node.js version. Harness never bundles, installs or upgrades Node.js.
 
 Harness reuses local ESLint, Prettier and TypeScript configurations. Mandatory ESLint rules also run in an isolated pass with `noInlineConfig: true`; existing settings cannot silently disable them. Formatting is checked without rewriting source files, and strict compiler settings use temporary configurations without overwriting `tsconfig.json`.
 
-If frontend development dependencies are missing, install them yourself or explicitly authorize the installer:
+To share tools across projects, opt in during desktop setup or review `codex-harness doctor --fix --dry-run` in a configured project. With your approval, npm installs the pinned tools in Harness storage without changing project dependencies. Review [SonarJS licensing](#license) before enabling the shared set.
+
+To install dependencies in the project instead, use the project wizard or run
 
 ```sh
 codex-harness init --cwd /path/to/project --install-deps
@@ -234,19 +238,19 @@ codex-harness-check backend/service.py frontend/src/main.ts frontend/src/App.vue
 codex-harness doctor --cwd /path/to/project --json
 ```
 
-`codex-harness-check` reports current file findings and exits with `1` for findings or execution errors, or `0` when none are reported. It does not walk directories, compare a baseline or run the final project gate. Frontend file checks require global or project setup and local dependencies.
+`codex-harness-check` reports current file findings and exits with `1` for findings or execution errors, or `0` when none are reported. It does not walk directories, compare a baseline or run the final project gate. Frontend file checks require global or project setup.
 
 `codex-harness-ruff example.py` remains available for a direct Ruff check. Doctor checks installation, hook configuration and applicable dependencies; it does not install packages, prepare Nuxt or approve policy changes. Its exit codes are `0` for PASS, `1` for FAIL and `2` for UNKNOWN. See [CLI diagnostics](https://codex-harness.net/cli/) for hook results and recovery.
 
-Use `codex-harness doctor --fix --cwd /path/to/project` to review and repair project setup, including all missing selected analyzer packages. The command asks before applying the plan; `--dry-run` previews it and `--yes` explicitly approves it for automation. Plain `doctor` does not change configuration.
+Use `codex-harness doctor --fix --cwd /path/to/project` to review missing frontend tools, project configuration and hook registrations. Check where packages will be installed before confirming. `--dry-run` previews the plan and `--yes` explicitly approves it for automation.
 
 ## Updating an existing installation
 
-Choose the command matching your existing installation. For pipx use `pipx upgrade codex-harness`; for uv use `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. For the managed environment at `~/.local/share/codex-harness/venv`, use `uv pip install --python ~/.local/share/codex-harness/venv/bin/python --upgrade "codex-harness[init,pwa]"`. A pyenv installation uses its selected Python interpreter. Installing system pip does not update a separate Harness environment.
+For a desktop update, save your work and run the [installer for your platform](https://github.com/r-tatarinov/codex-harness/releases). Check the detected Python environment and the port used by the existing PWA. If several previous addresses are found, select the original port. The installer verifies that the icon can start the backend unless you previously disabled activation.
 
-Upgrade in the environment that owns the hook commands. This example includes the dashboard and the interactive terminal menu. Choose only the extras you use. Package updates preserve approval when policy files are unchanged. Legacy approvals remain valid after an exact fingerprint match; changed settings or hooks still require review.
+For a terminal update, use the environment that owns the hook commands. With pipx run `pipx upgrade codex-harness`. With uv run `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. The pip example below includes both the dashboard and the interactive terminal menu. Choose only the extras you use.
 
-Stop the panel before upgrading. In versions with panel management, use `codex-harness ui --stop`. For 0.3.2 and earlier, stop the foreground process with Ctrl+C or use the service manager that launched it. The new management commands become available after upgrading.
+Before updating through pip, pipx or uv, stop the panel with `codex-harness ui --stop`. For 0.3.2 and earlier, use Ctrl+C or the service manager that launched the process.
 
 ```sh
 python -m pip install --upgrade "codex-harness[init,pwa]"
@@ -262,7 +266,7 @@ Existing two-hook Python setups keep their `apply_patch` flow until you enable a
 
 Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
 
-Existing activation refreshes the backend after active work finishes. On the first upgrade to activation, the next normal Codex request or UI launch registers it. Save drafts before accepting a PWA update. The short version flag is `-V`.
+Installing a wheel alone cannot register or start a missing listener. After a first manual upgrade to a version with activation, run `codex-harness ui` once. Existing approvals remain valid when the protected inputs match. Save drafts before accepting a PWA update.
 
 ## Development and verification
 
@@ -290,7 +294,7 @@ The [architecture guide](https://codex-harness.net/architecture/) describes the 
 
 One explicit project root is supported, including in-root TypeScript references. External project references and symlinked source trees are unsupported. Additional imported policy files must be listed in `policy_files`. Hook coverage depends on Codex trust, event delivery and stable session/cwd/turn identifiers; a shared subagent retry budget is not implemented.
 
-Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI exercises desktop launchers and backend lifecycle on Linux, Windows and macOS. WSL and native browser interaction on Windows/macOS remain unverified. Analyzer requirements determine Node compatibility. Large projects may need higher timeouts. Additional architectural analyzers are outside this release.
+Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI includes installer checks for Linux, Windows and macOS. WSL and interactive installation and browser use on Windows and macOS remain unverified. Analyzer requirements determine Node compatibility. `project_timeout` gives each analyzer a budget for its entire project pass. Large projects may need more time.
 
 ## License
 
@@ -299,5 +303,7 @@ Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI exercises d
 The UI adapts the [Nuxt UI Dashboard Vue template](https://github.com/nuxt-ui-templates/dashboard-vue) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/frontend/public/dashboard-vue-LICENSE.txt).
 
 The documentation site uses the [Nuxt UI Docs template](https://github.com/nuxt-ui-templates/docs) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/website/LICENSE).
+
+Frontend analyzers are separate downloads under their own licenses. For `eslint-plugin-sonarjs@4.2.3`, npm metadata lists `LGPL-3.0-only`, while the package's `LICENSE` and rule headers specify the [Sonar Source-Available License](https://www.sonarsource.com/license/ssal/). Review its restrictions on AI interaction with the program and its output before using it with an agent.
 
 Dependency compatibility checks use the bundled [node-semver](https://github.com/npm/node-semver) runtime, with its [ISC license](https://github.com/r-tatarinov/codex-harness/blob/master/checks/analyzers/frontend/vendor/semver/LICENSE). The Debian binary uses the system package.

@@ -6,6 +6,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from ..checks.analyzers.catalog import CONFIGURATIONS
+from ..checks.analyzers.frontend.environment import FrontendEnvironment
 from ..checks.analyzers.frontend.installation import tool_packages
 from ..checks.projects.schema import ProjectSettings
 from .project_schema import PackageManager, PythonConfig
@@ -15,8 +16,9 @@ class ToolEnvironment:
     def __init__(self) -> None:
         managers: tuple[PackageManager, ...] = ("npm", "pnpm", "yarn")
         self.codex = shutil.which("codex")
-        self.node = shutil.which("node")
-        self.managers = [name for name in managers if shutil.which(name)]
+        environment = FrontendEnvironment(Path.home())
+        self.node = environment.executable("node")
+        self.managers = [name for name in managers if environment.executable(name)]
 
     def node_version(self) -> str | None:
         node = self.node
@@ -39,13 +41,17 @@ class ToolEnvironment:
         self, name: str, settings: ProjectSettings, python: PythonConfig
     ) -> dict[str, str | None]:
         if name in CONFIGURATIONS:
-            packages = (name, *(python.tools[name].plugins or ()))
-            return {key: self._python_version(key) for key in packages}
-        root = settings.path
-        return {
-            key: self._read_version(root, root / "node_modules" / key / "package.json")
-            for key in sorted(tool_packages(name, settings))
-        }
+            python_packages = (name, *(python.tools[name].plugins or ()))
+            return {key: self._python_version(key) for key in python_packages}
+        packages = tool_packages(name, settings)
+        root = FrontendEnvironment(settings.path).resolve(packages)
+        versions = {}
+        for key in sorted(packages):
+            directory = settings.path if key == "nuxt" else root
+            versions[key] = self._read_version(
+                directory, directory / "node_modules" / key / "package.json"
+            )
+        return versions
 
     def _python_version(self, package: str) -> str | None:
         try:

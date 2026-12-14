@@ -2,6 +2,7 @@ from ..config.schema import ToolConfig
 from ..projects.schema import FRONTEND_ANALYZERS, ProjectSettings
 from .black.configuration import SPEC as BLACK
 from .flake8.configuration import SPEC as FLAKE8
+from .frontend.environment import FrontendEnvironment
 from .frontend.installation import tool_packages
 from .mypy.configuration import SPEC as MYPY
 from .pylint.configuration import SPEC as PYLINT
@@ -29,6 +30,7 @@ def frontend_tools(
         "rules": project.rules,
         "limits": project.limits,
     }
+    environment = FrontendEnvironment(project.path)
     return {
         name: ToolConfig(
             name=name,
@@ -38,7 +40,15 @@ def frontend_tools(
             plugins=(),
             rules={},
             limits={},
-            options={**options, "packages": sorted(tool_packages(name, project))},
+            options={
+                **options,
+                "packages": sorted(tool_packages(name, project)),
+                "tool_root": str(
+                    environment.resolve(tool_packages(name, project))
+                    if name in project.analyzers
+                    else project.path
+                ),
+            },
         )
         for name in FRONTEND_ANALYZERS
     }

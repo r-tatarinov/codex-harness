@@ -9,7 +9,7 @@ icon: i-lucide-network
 
 The existing AnalyzerAdapter, AnalyzerOrchestrator, ToolFinding, DefaultRegressionPolicy, SnapshotChecker and SnapshotStore remain the quality-control path. Python adapters keep their execution and normalization. Adapter applicability now declares source suffixes, dependency availability and project-only execution; the orchestrator receives adapters and settings explicitly. No separate frontend regression service exists.
 
-Frontend adapters invoke a packaged Node runner using the user's installed node and local project packages. Each tool owns its configuration, diagnostic parsing and failures. ESLint parsers only attach qualified symbols to numeric upstream diagnostics. File snapshots for opted-in projects store normalized before-findings alongside source metadata; legacy source-only snapshots remain readable. Deleted files need no file analysis; project compilers still detect broken consumers.
+Frontend adapters invoke a packaged runner using the user's Node.js. For each analyzer, `FrontendEnvironment` selects a complete project package set first, then a complete shared set. Nuxt always resolves from the project. ESLint parsers only attach qualified symbols to numeric upstream diagnostics. File snapshots store normalized before-findings alongside source metadata. Legacy source-only snapshots remain readable. Deleted files need no file analysis, but project compilers still detect broken consumers.
 
 Both hook commands use the same event dispatch and fail-closed JSON delivery in `hooks/cli.py`. HookRuntime composes the services. PreToolHook and PostToolHook each capture the affected files once for fingerprinting and analysis, then check for concurrent edits before saving the outcome.
 
@@ -29,7 +29,7 @@ Temporary compiler configurations extend the user's original configs and referen
 | First UserPromptSubmit | Entire selected project | Typed ESLint, applicable compiler, Prettier and enabled Python adapters |
 | Stop | Entire selected project | The same policy as the immutable request baseline |
 
-Project passes detect errors in untouched consumers without paying the full type-checking cost on every patch. Use tsc for TypeScript or vue-tsc for Vue/Nuxt, without redundant compiler runs. Stop permits at most three continuations by default under the same session/cwd/turn; infrastructure errors do not spend correction attempts.
+Each analyzer has one `project_timeout` budget per full pass. Ruff and Flake8 process batches of up to 32 files, sharing the remaining time across batches and metric passes. Project passes check untouched consumers using `tsc` or `vue-tsc` without running both compilers. Stop permits at most three continuations by default under the same session/cwd/turn.
 
 ## Policy and boundaries
 
@@ -40,6 +40,8 @@ One explicit root is active at a time, including in-root tsconfig references. np
 The full profile definitions and numeric comparison semantics are documented in [analyzers](analyzers.md); the machine-readable rule manifests remain the acceptance reference. Existing Python configuration and legacy snapshots remain supported. CLI output and the canonical regression policy are shared across languages.
 
 ## Initialization
+
+Desktop installers preview the Python target and PWA port, install the release wheel and invoke `DesktopSetup`. It registers and tests activation unless disabled. Neither pip nor hooks bootstrap the listener. With explicit consent, desktop setup or `doctor --fix` uses `SharedToolchain` to install pinned npm packages under `~/.codex/harness/tools/frontend/` and probe them outside user projects.
 
 The CLI and the local UI use `ProjectSetup` with the same project policy, hook registration, stack detector and configuration loader. Both pass immutable `InstallationOptions` into preview. The plan retains these choices alongside previous contents, proposed changes, resolved dependencies and the projected policy digest. The loader previews defaults and legacy migration without writing files.
 
@@ -61,4 +63,6 @@ One workspace is active per server. `POST /projects/select` accepts `global` or 
 
 Blocking operations run in the server thread pool. One installation runs at a time, with an in-memory status that survives browser reloads while the server runs. Long operations hold the active project stable. The service worker precaches the public application shell only. The browser stores appearance and language separately from Harness policy. The UI does not retain a history of diagnostic reports.
 
-A stdlib-only activation listener holds the loopback socket and hands it to a fresh Uvicorn child on demand. A per-user login entry restores the listener without a second app icon. Backend shutdown does not poll HTTP and therefore cannot wake itself; panel windows share a stop notification. Package updates refresh idle backends without terminating active operations. Local session bootstrap can verify the exact TCP client owner through Linux procfs, macOS lsof or Windows TCP/process ownership; unverifiable connections retain the private-link flow. Hooks import no UI frameworks. Only a prepared UserPromptSubmit in an existing GUI installation may register activation; failures are reported without blocking quality checks. Request fingerprints use the enabled adapters’ input suffixes; Python-only projects never inspect frontend dependencies.
+A stdlib-only activation listener holds the loopback socket and hands it to a fresh Uvicorn child on demand. A per-user login entry restores the listener without a second app icon. Backend shutdown does not poll HTTP and therefore cannot wake itself; panel windows share a stop notification. Package updates refresh idle backends without terminating active operations. Local session bootstrap can verify the exact TCP client owner through Linux procfs, macOS lsof or Windows TCP/process ownership; unverifiable connections retain the private-link flow. Hooks import no UI frameworks. Hooks do not register or start the panel; UI lifecycle never delays a quality gate. Request fingerprints use the enabled adapters’ input suffixes; Python-only projects never inspect frontend dependencies.
+
+Blocking file locks wait at most 30 seconds; contention remains an infrastructure failure and never bypasses a gate. Node timeout cleanup waits for the terminated parent, without waiting indefinitely for a detached descendant to close inherited output pipes. HTTP requests have a 30-second client deadline (five minutes for explicit diagnostics and ten seconds for session bootstrap); a timeout does not imply cancellation of a server operation.

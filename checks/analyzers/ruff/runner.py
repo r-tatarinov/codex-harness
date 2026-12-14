@@ -28,6 +28,8 @@ def run_check(
             *executable,
             "check",
             *options,
+            "--no-fix",
+            "--no-fix-only",
             "--output-format",
             "json",
             "--stdin-filename",
@@ -46,3 +48,36 @@ def run_check(
             result.stderr.strip() or f"Ruff failed with exit code {result.returncode}"
         )
     return parse_output(result.stdout, result.returncode, document.path)
+
+
+def run_project_check(
+    documents: tuple[SourceDocument, ...], options: tuple[str, ...], timeout: float
+) -> list[RuffFinding]:
+    executable = command()
+    if not executable:
+        raise FileNotFoundError("Ruff Python module or executable is required")
+    result = subprocess.run(
+        [
+            *executable,
+            "check",
+            *options,
+            "--no-fix",
+            "--no-fix-only",
+            "--no-cache",
+            "--output-format=json",
+            "--",
+            *(str(document.path) for document in documents),
+        ],
+        text=True,
+        capture_output=True,
+        cwd=documents[0].working_directory,
+        check=False,
+        timeout=timeout,
+    )
+    if result.returncode not in (0, 1):
+        raise RuntimeError(result.stderr.strip() or "Ruff project check failed")
+    findings = parse_output(result.stdout, result.returncode, None)
+    paths = {str(document.path) for document in documents}
+    if any(finding.path not in paths for finding in findings):
+        raise RuntimeError("Ruff reported an unrequested file")
+    return findings

@@ -3,7 +3,12 @@ import sys
 
 from ...config.schema import ToolConfig
 from ..schema import SourceDocument, ToolFinding
-from .parsing import OUTPUT_FORMAT, parse_metric_output, parse_regular_output
+from .parsing import (
+    OUTPUT_FORMAT,
+    parse_metric_output,
+    parse_regular_output,
+    project_output,
+)
 from .schema import Flake8Finding
 
 FLAKE8_COMMAND = (sys.executable, "-m", "flake8")
@@ -15,6 +20,12 @@ def run_regular_check(
     selected = [code for code in config.rules.get("select", ()) if code != "CFQ001"]
     if not selected:
         return []
+    options = _regular_options(config, selected)
+    result = _execute(document, options, config.timeout_seconds)
+    return parse_regular_output(result.stdout, result.returncode, document.path)
+
+
+def _regular_options(config: ToolConfig, selected: list[str]) -> list[str]:
     options: list[str] = []
     if not config.use_project_config:
         options.append("--isolated")
@@ -26,14 +37,19 @@ def run_regular_check(
         options.extend(("--ignore", ",".join(ignored)))
     for name, value in config.options.items():
         options.append(f"--{name.replace('_', '-')}={value}")
-    result = _execute(document, options, config.timeout_seconds)
-    return parse_regular_output(result.stdout, result.returncode, document.path)
+    return options
 
 
 def run_metric_check(
     document: SourceDocument, config: ToolConfig
 ) -> list[Flake8Finding]:
-    options = [
+    options = _metric_options(config)
+    result = _execute(document, options, config.timeout_seconds)
+    return parse_metric_output(result.stdout, result.returncode, document.path)
+
+
+def _metric_options(config: ToolConfig) -> list[str]:
+    return [
         "--isolated",
         "--require-plugins",
         "flake8-functions",
@@ -43,8 +59,38 @@ def run_metric_check(
         "--max-function-length",
         str(config.limits["CFQ001"]),
     ]
-    result = _execute(document, options, config.timeout_seconds)
-    return parse_metric_output(result.stdout, result.returncode, document.path)
+
+
+def run_project_check(
+    documents: tuple[SourceDocument, ...],
+    config: ToolConfig,
+    timeout: float,
+    *,
+    metric: bool,
+) -> dict[str, str]:
+    selected = [code for code in config.rules.get("select", ()) if code != "CFQ001"]
+    if not metric and not selected:
+        return {}
+    options = _metric_options(config) if metric else _regular_options(config, selected)
+    result = subprocess.run(
+        [
+            *FLAKE8_COMMAND,
+            *options,
+            "--jobs=1",
+            "--format",
+            "%(path)s\x1f" + OUTPUT_FORMAT,
+            "--",
+            *(str(document.path) for document in documents),
+        ],
+        text=True,
+        capture_output=True,
+        cwd=documents[0].working_directory,
+        check=False,
+        timeout=timeout,
+    )
+    if result.returncode not in (0, 1) or result.stderr.strip():
+        raise RuntimeError(result.stderr.strip() or "Flake8 project check failed")
+    return project_output(result.stdout, result.returncode, documents)
 
 
 def _execute(

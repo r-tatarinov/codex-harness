@@ -1,3 +1,5 @@
+import re
+
 from .checks.config import HARNESS_ROOT
 from .checks.storage import AtomicFile
 from .desktop import DesktopLauncher
@@ -43,4 +45,22 @@ class PanelStartup:
             if not 1 <= port <= 65535:
                 raise ValueError("Invalid panel startup port")
             return port
-        return 8765
+        return self._legacy_port()
+
+    def _legacy_port(self) -> int:
+        ports: set[int] = set()
+        for path in self.disabled.path.parent.glob("*"):
+            match = re.fullmatch(
+                r"(?:workspace|server|backend)-([0-9]+)\.(?:json|log)", path.name
+            )
+            if match is None:
+                continue
+            port = int(match[1])
+            if not 1 <= port <= 65535:
+                raise ValueError("Invalid previous panel port")
+            ports.add(port)
+        if len(ports) > 1:
+            raise ValueError(
+                "Multiple previous panel origins found; select a port in the installer"
+            )
+        return next(iter(ports), 8765)

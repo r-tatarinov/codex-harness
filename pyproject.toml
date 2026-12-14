@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.3.6"
+version = "0.3.8"
 description = "Deterministic code quality hooks for OpenAI Codex CLI that prevent new violations and complexity regressions."
 authors = [{ name = "Roman Tatarinov" }]
 keywords = [

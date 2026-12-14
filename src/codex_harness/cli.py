@@ -60,6 +60,18 @@ def parse_arguments() -> argparse.Namespace:
         "--version", "-V", action="version", version=f"codex-harness {__version__}"
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
+    desktop_setup = subcommands.add_parser(
+        "desktop-setup", help="Complete a desktop installer update"
+    )
+    desktop_setup.set_defaults(cwd=None)
+    desktop_setup.add_argument(
+        "--frontend-tools",
+        action="store_true",
+        help="Approve installation of shared upstream frontend tools",
+    )
+    desktop_setup.add_argument("--yes", action="store_true")
+    desktop_setup.add_argument("--dry-run", action="store_true")
+    desktop_setup.add_argument("--port", type=int)
     doctor = subcommands.add_parser(
         "doctor", help="Inspect installation and safely exercise both hooks"
     )
@@ -203,19 +215,24 @@ def run_command(arguments: argparse.Namespace) -> int:
         return run_ui(arguments)
     if arguments.command == "doctor":
         return run_doctor(arguments)
+    if arguments.command == "desktop-setup":
+        desktop_setup = importlib.import_module("codex_harness.desktop_setup_cli")
+        return desktop_setup.run(arguments)
     setup = importlib.import_module("codex_harness.setup_cli")
     run = setup.run_init if arguments.command == "init" else setup.run_policy
     return run(arguments)
 
 
 def run_ui(arguments: argparse.Namespace) -> int:
+    startup = importlib.import_module("codex_harness.startup")
+    arguments.port = startup.PanelStartup(arguments.port).port
     if arguments.command == "ui" and (
         arguments.stop or arguments.uninstall_app or arguments.disable_autostart
     ):
         return run_panel_action(arguments)
     if getattr(arguments, "activation_listener", False):
         activation = importlib.import_module("codex_harness.activation")
-        activation.ActivationListener(arguments.port or 8765).run()
+        activation.ActivationListener(arguments.port).run()
         return 0
     try:
         server = importlib.import_module("codex_harness.api.server")
@@ -234,7 +251,7 @@ def run_ui(arguments: argparse.Namespace) -> int:
         panel = server.PanelServer(
             arguments.cwd,
             mode,
-            arguments.port or 8765,
+            arguments.port,
         )
         return panel.run(
             no_browser=arguments.no_browser,
@@ -247,7 +264,7 @@ def run_ui(arguments: argparse.Namespace) -> int:
 def run_foreground_panel(arguments: argparse.Namespace, mode: str) -> int:
     client = importlib.import_module("codex_harness.ui_client")
     browser = importlib.import_module("codex_harness.ui_browser")
-    panel = client.PanelClient(arguments.port or 8765)
+    panel = client.PanelClient(arguments.port)
     url = panel.start(arguments.cwd, no_browser=arguments.no_browser, mode=mode)
     if not arguments.no_browser and not browser.PanelBrowser().open(url):
         print(f"Open this private link in a local browser: {url}")
@@ -265,9 +282,7 @@ def run_foreground_panel(arguments: argparse.Namespace, mode: str) -> int:
 def run_panel_action(arguments: argparse.Namespace) -> int:
     if arguments.enable_autostart or arguments.disable_autostart:
         startup = importlib.import_module("codex_harness.startup")
-        startup.PanelStartup(arguments.port or 8765).set_enabled(
-            arguments.enable_autostart
-        )
+        startup.PanelStartup(arguments.port).set_enabled(arguments.enable_autostart)
         print(
             "Panel activation enabled"
             if arguments.enable_autostart
@@ -276,12 +291,12 @@ def run_panel_action(arguments: argparse.Namespace) -> int:
         return 0
     if arguments.install_app or arguments.uninstall_app:
         desktop = importlib.import_module("codex_harness.desktop")
-        launcher = desktop.DesktopLauncher(arguments.port or 8765)
+        launcher = desktop.DesktopLauncher(arguments.port)
         path = launcher.uninstall() if arguments.uninstall_app else launcher.install()
         print(f"Desktop launcher: {path}")
         return 0
     client = importlib.import_module("codex_harness.ui_client")
-    panel = client.PanelClient(arguments.port or 8765)
+    panel = client.PanelClient(arguments.port)
     if arguments.stop:
         panel.stop()
         print("Panel stopped. Codex hooks remain active.")

@@ -6,6 +6,8 @@ from importlib.resources import files
 from pathlib import Path
 
 from ..analyzers.catalog import frontend_tools
+from ..analyzers.frontend.environment import FrontendEnvironment
+from ..analyzers.frontend.installation import tool_packages
 from ..config.defaults import DEFAULT_CONFIG
 from ..config.parsing import expect_table
 from ..config.schema import QualityConfig
@@ -63,6 +65,12 @@ class ProjectPolicy:
                 .joinpath(f"{profile}-rules.json")
                 .read_text()
             )
+            environment = FrontendEnvironment(self.root)
+            if any(
+                environment.resolve(tool_packages(name, settings)) == environment.shared
+                for name in settings.frontend_analyzers
+            ):
+                inputs.append(self._manifests(environment.shared))
         return policy_identity(inputs)
 
     def verify_approval(self, actual: str, values: dict[str, object]) -> None:
@@ -156,13 +164,16 @@ class ProjectPolicy:
                 raise ValueError(f"{name} must be inside the project root")
         if (self.root / ".pnp.cjs").exists():
             raise ValueError("Yarn PnP is not supported; use node_modules")
+        return self._manifests(self.root)
+
+    def _manifests(self, root: Path) -> dict[str, str]:
         manifests = {}
-        for parent, _, names in os.walk(self.root / "node_modules", followlinks=False):
+        for parent, _, names in os.walk(root / "node_modules", followlinks=False):
             if "package.json" not in names:
                 continue
             path = Path(parent) / "package.json"
             if path.is_file():
-                manifests[str(path.relative_to(self.root))] = hashlib.sha256(
+                manifests[str(path.relative_to(root))] = hashlib.sha256(
                     path.read_bytes()
                 ).hexdigest()
         return manifests

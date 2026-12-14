@@ -1,6 +1,7 @@
 import errno
 import importlib
 import os
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,13 +16,29 @@ class FileLock:
         )
 
     @contextmanager
-    def held(self, *, blocking: bool = True) -> Iterator[None]:
+    def held(self, *, blocking: bool = True, timeout: float = 30) -> Iterator[None]:
         with self._path.open("a+b") as file:
-            self._acquire(file, blocking=blocking)
+            if blocking:
+                self._wait(file, timeout)
+            else:
+                self._acquire(file, blocking=False)
             try:
                 yield
             finally:
                 self._release(file)
+
+    def _wait(self, file: BinaryIO, timeout: float) -> None:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                self._acquire(file, blocking=False)
+                return
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        f"Timed out waiting for Harness lock: {self._path}"
+                    ) from None
+                time.sleep(0.05)
 
     def _acquire(self, file: BinaryIO, *, blocking: bool = True) -> None:
         if os.name != "nt":
@@ -30,6 +47,7 @@ class FileLock:
                 flags |= self._backend.LOCK_NB
             self._backend.flock(file.fileno(), flags)
             return
+        file.seek(0, os.SEEK_END)
         if file.tell() == 0:
             file.write(b"0")
             file.flush()

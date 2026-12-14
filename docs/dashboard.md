@@ -9,6 +9,10 @@ icon: i-lucide-monitor
 
 ## Open the installer
 
+Choose Linux `.run`, Windows `.exe` or macOS `.dmg` in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python 3.12+ environment, port and optional shared tools. Shared tools use existing Node.js and npm without changing project dependencies. Open the address shown after setup or your existing PWA icon and choose **Global → Installation**.
+
+For a manual installation from PyPI, run
+
 ```sh
 python -m pip install "codex-harness[pwa]"
 codex-harness init --global --pwa
@@ -33,10 +37,10 @@ When hook updates are available, choose **Review changes** to preview missing re
 
 ## Reconnect
 
-Install the PWA through **Settings** or your browser. Keep its origin stable (default `http://127.0.0.1:8765`); `--port` creates a different origin. Opening the existing PWA wakes a small per-user listener, which starts the backend only when requested. There is no second icon and no background analysis. Registration happens on UI launch, or on the next normal Codex request after upgrading a previously used GUI installation.
+Install the PWA through **Settings** or your browser. Keep the original port (default `http://127.0.0.1:8765`). If several origins are detected, choose the port used by your existing icon. Desktop setup starts the listener immediately and registers it for login unless previously disabled. It starts the backend on demand without a second shortcut or background analysis.
 
 **Turn off panel** stops the backend for all panel windows after confirmation. Active operations must finish first. Open the PWA again to restart it. Closing a window only closes the interface; hooks keep working. **Start from the existing PWA icon** in Settings controls the listener and its OS login entry. CLI: `ui --enable-autostart`, `ui --disable-autostart`, and `ui --stop`. With activation disabled, start `codex-harness ui` manually. The optional `ui --install-app` system launcher is independent of the browser PWA.
 
 Local sign-in is restored automatically only when the OS verifies that the browser's loopback connection belongs to the same user. Host, Origin and request checks still apply. If ownership cannot be verified (for example through a proxy), use the private one-use link printed by `codex-harness ui --no-browser`. Keep it private. Session cookies last 30 days and renew on use. The documentation site cannot access your project.
 
-The cached shell explains an unavailable backend and reconnects when it returns. On a first upgrade from a version without activation, native Harness must run once before an offline PWA can wake Python; the next normal Codex request performs this without a separate setup command. Follow the [upgrade instructions](cli.md#upgrade). `codex-harness --version` shows the installed version.
+The cached shell reconnects when the backend returns. A pip upgrade alone cannot start a missing listener. Run `codex-harness ui` once after a manual upgrade or use the [desktop installer](cli.md#upgrade).

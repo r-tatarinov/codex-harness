@@ -12,6 +12,7 @@ from .hook_registration import HookRegistration
 from .installation_schema import InstallationOptions, InstallationPlan
 from .project_setup import ProjectSetup
 from .setup_menu import SetupMenu
+from .toolchain import SharedToolchain
 
 
 def run_init(arguments: argparse.Namespace) -> int:
@@ -93,28 +94,64 @@ def run_repair(arguments: argparse.Namespace) -> int:
         )
     registration = HookRegistration(root, InstallationInspector().scripts())
     setup = ProjectSetup(policy, registration, StackDetector())
-    options = InstallationOptions(
-        install_deps=True, package_manager=arguments.package_manager
+    options = InstallationOptions(package_manager=arguments.package_manager)
+    settings = setup.settings()
+    plan = setup.plan(settings, options)
+    shared = None
+    if (
+        plan.packages
+        and arguments.package_manager is None
+        and "nuxt" not in plan.packages
+    ):
+        shared = SharedToolchain()
+    elif plan.packages:
+        options = InstallationOptions(
+            install_deps=True, package_manager=arguments.package_manager
+        )
+        plan = setup.plan(settings, options)
+    print(
+        json.dumps(
+            plan.summary
+            | {
+                "changes": plan.diffs,
+                "shared_tools": shared.plan() if shared else None,
+            },
+            indent=2,
+        )
     )
-    plan = setup.plan(setup.settings(), options)
-    print(json.dumps(plan.summary, indent=2))
     if arguments.dry_run:
         return 0
-    if not arguments.yes:
-        if not sys.stdin.isatty():
+    if not arguments.yes and not confirm_repair():
+        return 0
+    if shared is not None:
+        shared.install()
+        updated = setup.plan(settings, options)
+        if (updated.previous, updated.changes, updated.digest) != (
+            plan.previous,
+            plan.changes,
+            plan.digest,
+        ):
             raise ValueError(
-                "No changes applied; use --yes to approve the displayed repair plan"
+                "Project configuration changed during repair; review it again"
             )
-        try:
-            answer = input("Apply this repair plan and approve its policy? [y/N] ")
-        except (EOFError, KeyboardInterrupt):
-            print("No changes applied")
-            return 0
-        if answer.strip().lower() not in {"y", "yes"}:
-            print("No changes applied")
-            return 0
+        plan = updated
     run_setup(setup, plan)
     return 0
+
+
+def confirm_repair() -> bool:
+    if not sys.stdin.isatty():
+        raise ValueError(
+            "No changes applied; use --yes to approve the displayed repair plan"
+        )
+    try:
+        answer = input("Apply this repair plan and approve its policy? [y/N] ")
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer.strip().lower() in {"y", "yes"}:
+        return True
+    print("No changes applied")
+    return False
 
 
 def run_policy(arguments: argparse.Namespace) -> int:

@@ -1,8 +1,8 @@
-import shutil
 from pathlib import Path
 
 from ...config.schema import ToolConfig
 from ..schema import SourceDocument, ToolFinding
+from .environment import FrontendEnvironment
 from .normalization import findings
 from .process import NodeProcess
 
@@ -23,9 +23,10 @@ class EslintAdapter:
 
     def available(self, root: Path) -> bool:
         package = {"tsc": "typescript"}.get(self.name, self.name)
+        directory = FrontendEnvironment(root).resolve({package})
         return (
-            shutil.which("node") is not None
-            and (root / "node_modules" / package / "package.json").is_file()
+            FrontendEnvironment(root).executable("node") is not None
+            and (directory / "node_modules" / package / "package.json").is_file()
         )
 
     def analyze(
@@ -34,6 +35,7 @@ class EslintAdapter:
         config: ToolConfig,
         *,
         baseline: bool,
+        project: bool = False,
     ) -> list[ToolFinding]:
         if not documents and not self.project_only:
             return []

@@ -33,7 +33,11 @@ class AnalyzerOrchestrator:
         self._selection = ProjectFiles(settings.project) if settings.project else None
 
     def analyze_files(
-        self, paths: Iterable[Path], *, cwd: Path | None = None
+        self,
+        paths: Iterable[Path],
+        *,
+        cwd: Path | None = None,
+        progress: Callable[[str], None] | None = None,
     ) -> list[ToolFinding]:
         directory = cwd or Path.cwd()
         documents = tuple(
@@ -41,7 +45,7 @@ class AnalyzerOrchestrator:
             for path in map(Path.resolve, paths)
             if self.applicable(path) and path.is_file()
         )
-        return self.analyze_documents(documents)
+        return self.analyze_documents(documents, progress=progress)
 
     def applicable(self, path: Path) -> bool:
         if self._selection is not None and self._selection.excluded(path):
@@ -49,7 +53,11 @@ class AnalyzerOrchestrator:
         return any(path.suffix in adapter.suffixes for adapter, _ in self._analyzers)
 
     def analyze_documents(
-        self, documents: tuple[SourceDocument, ...], *, baseline: bool = False
+        self,
+        documents: tuple[SourceDocument, ...],
+        *,
+        baseline: bool = False,
+        progress: Callable[[str], None] | None = None,
     ) -> list[ToolFinding]:
         if not documents and not self._project:
             return []
@@ -57,12 +65,18 @@ class AnalyzerOrchestrator:
             self._verify()
         findings: list[ToolFinding] = []
         for adapter, config in self._analyzers:
+            if progress is not None:
+                progress(config.name)
             selected = tuple(
                 document
                 for document in documents
                 if document.path.suffix in adapter.suffixes
             )
-            findings.extend(adapter.analyze(selected, config, baseline=baseline))
+            findings.extend(
+                adapter.analyze(
+                    selected, config, baseline=baseline, project=self._project
+                )
+            )
         if self._verify is not None:
             self._verify()
         return findings

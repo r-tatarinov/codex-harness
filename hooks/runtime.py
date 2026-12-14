@@ -57,7 +57,7 @@ class HookRuntime:
             return
         settings = self._settings(event)
         scope = self._retries.scope(event)
-        with scope.locked():
+        with scope.locked(blocking=False):
             state = scope.load()
             operations = OperationStore(scope, event, settings)
             previous = operations.get(state)

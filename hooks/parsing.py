@@ -4,10 +4,12 @@ from .validation import identifier
 
 
 def request_findings(state: dict, policy: str, maximum: int) -> list[ToolFinding]:
-    if type(state.get("schema_version")) is not int or state["schema_version"] != 1:
-        raise ValueError("Invalid request baseline version")
-    if state.get("policy") != policy or state.get("status") != "prepared":
-        raise ValueError("Request baseline policy mismatch or interrupted capture")
+    validate_request_policy(state, policy)
+    if state.get("status") != "prepared":
+        analyzer = state.get("analyzer", "file discovery")
+        raise ValueError(
+            f"Request baseline capture was interrupted during {analyzer}; no complete baseline exists. Start a new Codex request."
+        )
     if (
         not isinstance(state.get("findings"), list)
         or type(state.get("continuations")) is not int
@@ -16,6 +18,30 @@ def request_findings(state: dict, policy: str, maximum: int) -> list[ToolFinding
         raise ValueError("Invalid request baseline")
     validate_fingerprint(state.get("last_failed_input"), "request input")
     return [ToolFinding(**item) for item in state["findings"]]
+
+
+def validate_request_policy(state: dict, policy: str) -> None:
+    if type(state.get("schema_version")) is not int or state["schema_version"] != 1:
+        raise ValueError("Invalid request baseline version")
+    if state.get("policy") != policy:
+        raise ValueError("Request baseline policy changed; start a new Codex request")
+
+
+def capture_input(state: dict, policy: str) -> str:
+    validate_request_policy(state, policy)
+    value = state.get("input")
+    if (
+        state.get("status") != "processing"
+        or value is None
+        or "findings" in state
+        or type(state.get("continuations")) is not int
+        or state["continuations"] != 0
+    ):
+        raise ValueError(
+            "Interrupted request has no verifiable original input; start a new Codex request"
+        )
+    validate_fingerprint(value, "capture input")
+    return value
 
 
 def parse_operation(raw: object, scope: str) -> OperationRecord:

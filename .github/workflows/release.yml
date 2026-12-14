@@ -23,5 +23,11 @@ jobs:
           name: python-package-distributions
           path: dist/
 
+      - name: Download verified desktop installers
+        uses: actions/download-artifact@v6
+        with:
+          pattern: desktop-installer-*
+          path: native-dist/
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

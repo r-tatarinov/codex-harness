@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     defaults:
       run:
         shell: bash
@@ -220,3 +220,163 @@ jobs:
                   time.sleep(0.2)
               print(sys.platform, "desktop launcher, repeated and concurrent opening, restart and removal passed")
           PY
+
+  native-installers:
+    needs: distribution
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+          - os: macos-15-intel
+            platform: macos
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-package-distributions
+          path: dist/
+      - name: Install the Linux packaging tool
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes makeself
+      - name: Locate or install the Windows packaging tool
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Build native and portable installer artifacts
+        env:
+          INSTALLER_PLATFORM: ${{ matrix.platform }}
+        run: |
+          wheel=(dist/*.whl)
+          python installers/build.py --wheel "${wheel[0]}" --platform "$INSTALLER_PLATFORM" --output native-dist
+          python installers/build.py --wheel "${wheel[0]}" --platform payload --output native-dist
+      - name: Upgrade a stopped 0.3.3 installation and activate its original origin
+        env:
+          INSTALLER_PLATFORM: ${{ matrix.platform }}
+        run: |
+          python -I - <<'PY'
+          import json
+          import os
+          import socket
+          import subprocess
+          import sys
+          import tempfile
+          import time
+          from pathlib import Path
+          from urllib.request import ProxyHandler, Request, build_opener
+
+          artifacts = Path("native-dist").resolve()
+          platform = os.environ["INSTALLER_PLATFORM"]
+          payload = next(artifacts.glob("*.pyz"))
+          with tempfile.TemporaryDirectory(prefix="harness-native-upgrade-") as temporary:
+              root = Path(temporary).resolve()
+              home = root / "home with spaces"
+              home.mkdir()
+              project = root / "project"
+              project.mkdir()
+              (project / "main.py").write_text("def answer():\n    return 42\n", encoding="utf-8")
+              (project / "AGENTS.md").write_text("User engineering instructions\n", encoding="utf-8")
+              (project / "AGENTS.override.md").write_text("User override instructions\n", encoding="utf-8")
+              environment = root / "python environment"
+              subprocess.run([sys.executable, "-m", "venv", str(environment)], check=True)
+              python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+              scripts = python.parent
+              env = dict(os.environ)
+              env.update(
+                  HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(home / ".codex"),
+                  XDG_DATA_HOME=str(home / "share"), XDG_CONFIG_HOME=str(home / ".config"),
+                  APPDATA=str(home / "Roaming"), LOCALAPPDATA=str(home / "Local"),
+                  PATH=str(scripts) + os.pathsep + env["PATH"], HARNESS_PYTHON=str(python),
+              )
+              def run(arguments, *, check=True):
+                  result = subprocess.run(arguments, cwd=home, env=env, text=True, capture_output=True, timeout=600)
+                  if check and result.returncode:
+                      raise AssertionError((arguments, result.returncode, result.stdout[-16000:], result.stderr[-16000:]))
+                  return result
+              command = [str(python), "-I", "-c", "from codex_harness.cli import main; raise SystemExit(main())"]
+              run([str(python), "-m", "pip", "install", "codex-harness[pwa]==0.3.3"])
+              run([*command, "init", "--cwd", str(project), "--non-interactive", "--yes", "--languages", "python", "--analyzers", "ruff"])
+              with socket.socket() as available:
+                  available.bind(("127.0.0.1", 0))
+                  port = available.getsockname()[1]
+              flags = ["--port", str(port)]
+              run([*command, "ui", "--background", "--no-browser", *flags])
+              run([*command, "ui", "--stop", *flags])
+              ui = home / ".codex/harness/ui"
+              state = ui / f"server-{port}.json"
+              assert not state.exists()
+              assert not list(ui.glob("activation-*.json"))
+              protected = {
+                  path: path.read_bytes()
+                  for path in (*project.rglob("*"), *(home / ".codex").rglob("*"))
+                  if path.is_file() and not path.is_relative_to(ui)
+              }
+              mount = root / "mounted installer"
+              try:
+                  if platform == "linux":
+                      run([str(next(artifacts.glob("*.run"))), "--", "--python", str(python), "--frontend-tools", "--yes"])
+                  elif platform == "windows":
+                      run([str(next(artifacts.glob("*.exe"))), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/PYTHON={python}", "/FRONTEND=1", f"/LOG={root / 'installer.log'}"])
+                  else:
+                      image = next(artifacts.glob("*.dmg"))
+                      subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mount), str(image)], check=True)
+                      launcher = mount / "Codex Harness Setup.app/Contents/MacOS/setup"
+                      run([str(launcher), "--python", str(python), "--frontend-tools", "--yes"])
+                  assert not state.exists(), "Installer must finish with the backend stopped"
+                  assert all(path.read_bytes() == value for path, value in protected.items())
+                  assert (ui / f"activation-{port}.json").is_file()
+                  origin = f"http://127.0.0.1:{port}"
+                  http = build_opener(ProxyHandler({}))
+                  with http.open(origin + "/", timeout=30) as response:
+                      assert response.status == 200
+                  request = Request(origin + "/session", headers={"Origin": origin, "X-Harness": "1"})
+                  with http.open(request, timeout=20) as response:
+                      assert response.status == 200
+                      assert "HttpOnly" in response.headers["Set-Cookie"]
+                  assert state.is_file()
+                  run([*command, "ui", "--stop", *flags])
+                  assert not state.exists()
+                  preview = run([str(python), "-I", str(payload), "--python", str(python), "--frontend-tools", "--preview"])
+                  assert json.loads(preview.stdout)["port"] == port
+                  print(platform, "native upgrade, original cold origin, shared tools and preserved configuration passed")
+              except BaseException:
+                  for log in ui.glob("*.log"):
+                      print(log.name, log.read_text(errors="replace")[-16000:])
+                  if (root / "installer.log").exists():
+                      print((root / "installer.log").read_text(errors="replace")[-16000:])
+                  raise
+              finally:
+                  run([*command, "ui", "--disable-autostart", *flags], check=False)
+                  run([*command, "ui", "--stop", *flags], check=False)
+                  deadline = time.monotonic() + 15
+                  while (ui / f"activation-{port}.json").exists() and time.monotonic() < deadline:
+                      time.sleep(0.1)
+                  assert not (ui / f"activation-{port}.json").exists()
+                  if mount.is_dir():
+                      subprocess.run(["hdiutil", "detach", str(mount)], check=True)
+          PY
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-installer-${{ matrix.platform }}
+          path: native-dist/

@@ -22,7 +22,7 @@ def parse_diagnostic(diagnostic: dict, path: Path) -> RuffFinding:
     return RuffFinding(code, message, str(path), row, column)
 
 
-def parse_output(output: str, returncode: int, path: Path) -> list[RuffFinding]:
+def parse_output(output: str, returncode: int, path: Path | None) -> list[RuffFinding]:
     try:
         diagnostics = json.loads(output)
     except json.JSONDecodeError as exc:
@@ -31,4 +31,7 @@ def parse_output(output: str, returncode: int, path: Path) -> list[RuffFinding]:
         raise TypeError("Ruff diagnostics must be a JSON array")
     if bool(diagnostics) != (returncode == 1):
         raise RuntimeError("Ruff diagnostics do not match its exit status")
-    return [parse_diagnostic(item, path) for item in diagnostics]
+    return [
+        parse_diagnostic(item, path if path is not None else Path(item["filename"]))
+        for item in diagnostics
+    ]

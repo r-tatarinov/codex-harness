@@ -57,6 +57,24 @@ class PanelClient:
                     self.stop()
                 self._spawn(None, activation=True)
 
+    def restart_listener(self) -> None:
+        with FileLock(self.directory / f"start-{self.port}.lock").held():
+            self.activation.path.unlink(missing_ok=True)
+            self.stop()
+            deadline = time.monotonic() + 10
+            while self.listener_running():
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Previous panel listener did not stop")
+                time.sleep(0.1)
+            self._spawn(None, activation=True)
+
+    def verify_activation(self) -> None:
+        self._wake()
+        status = self.status()
+        if status is None or status["version"] != __version__:
+            raise RuntimeError("The updated panel failed its activation check")
+        self.stop()
+
     def listener_running(self) -> bool:
         try:
             with FileLock(self.directory / f"activation-{self.port}.lock").held(

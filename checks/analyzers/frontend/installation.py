@@ -1,5 +1,5 @@
 import json
-import shutil
+import os
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -7,6 +7,7 @@ from pathlib import Path
 from ...config.schema import QualityConfig, ToolConfig
 from ...projects.parsing import declared_packages
 from ...projects.schema import ProjectSettings
+from .environment import FrontendEnvironment
 from .process import NodeProcess
 
 LOCKFILES = {"pnpm": "pnpm-lock.yaml", "yarn": "yarn.lock", "npm": "package-lock.json"}
@@ -46,6 +47,16 @@ def dependency_plan(
     settings: ProjectSettings, manager: str | None = None, *, install: bool = False
 ) -> tuple[str | None, tuple[str, ...]]:
     required = required_packages(settings)
+    if not install:
+        environment = FrontendEnvironment(settings.path)
+        provided = set()
+        for tool in settings.frontend_analyzers:
+            packages = tool_packages(tool, settings)
+            if environment.resolve(packages) == environment.shared:
+                provided.update(packages - {"nuxt"})
+        required = tuple(
+            pin for pin in required if pin.rsplit("@", 1)[0] not in provided
+        )
     if not required:
         return None, ()
     root = settings.path
@@ -77,15 +88,25 @@ def _missing_packages(
 def install_dependencies(
     root: Path, manager: str, packages: tuple[str, ...], *, quiet: bool
 ) -> None:
-    if shutil.which("node") is None:
+    environment = FrontendEnvironment(root)
+    node = environment.executable("node")
+    if node is None:
         raise RuntimeError("Node is missing; Harness never installs Node")
-    binary = shutil.which(manager)
+    binary = environment.executable(manager)
     if binary is None:
         raise RuntimeError(f"Install {manager} yourself before installing dependencies")
     arguments = _install_arguments(root, manager, packages)
     output = subprocess.DEVNULL if quiet else None
+    command = [binary]
+    if os.name == "nt" and manager == "npm":
+        script = Path(binary).parent / "node_modules/npm/bin/npm-cli.js"
+        if not script.is_file():
+            raise RuntimeError(
+                "Cannot find npm-cli.js beside the installed npm launcher"
+            )
+        command = [node, str(script)]
     subprocess.run(
-        [str(Path(binary).absolute()), *arguments],
+        [*command, *arguments],
         cwd=root,
         stdin=output,
         stdout=output,

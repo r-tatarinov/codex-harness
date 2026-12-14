@@ -1,3 +1,11 @@
+codex-harness (0.3.8-1) UNRELEASED; urgency=medium
+
+  * Bound project analyzer execution and resume unchanged interrupted captures.
+  * Add explicit shared frontend tool installation and desktop activation setup.
+  * Preserve the existing PWA origin during desktop upgrades.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 19:00:00 +0300
+
 codex-harness (0.3.6-1) UNRELEASED; urgency=medium
 
   * Normalize Ruff nesting metrics reported on enclosing class or module blocks.
