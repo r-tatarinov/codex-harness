@@ -1,3 +1,11 @@
+codex-harness (0.3.10-1) UNRELEASED; urgency=medium
+
+  * Normalize both supported Black 26 syntax report formats.
+  * Simplify analyzer output parsing and protected project file discovery.
+  * Add the upstream contact email to package and installer metadata.
+
+ -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 23:20:00 +0300
+
 codex-harness (0.3.9-1) UNRELEASED; urgency=medium
 
   * Make native setup independent of pip and ensurepip in the target Python.

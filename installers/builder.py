@@ -18,8 +18,8 @@ class InstallerBuilder:
         self.pip_wheel = pip_wheel.resolve(strict=True)
         self.output = output.resolve()
         self.sources = Path(__file__).parent
-        self.version = self._version(self.wheel, "codex-harness")
-        self.pip_version = self._version(self.pip_wheel, "pip")
+        self.version, self.contact = self._metadata(self.wheel, "codex-harness")
+        self.pip_version, _ = self._metadata(self.pip_wheel, "pip")
 
     def build(self, platform: str) -> Path:
         self.output.mkdir(parents=True, exist_ok=True)
@@ -40,7 +40,7 @@ class InstallerBuilder:
                 return self._macos(root, payload)
             raise ValueError("Unsupported installer platform")
 
-    def _version(self, wheel: Path, expected: str) -> str:
+    def _metadata(self, wheel: Path, expected: str) -> tuple[str, str | None]:
         with zipfile.ZipFile(wheel) as archive:
             names = [
                 name
@@ -55,7 +55,7 @@ class InstallerBuilder:
         version = metadata.get("Version", "")
         if not re.fullmatch(r"[0-9][A-Za-z0-9.!+-]*", version):
             raise ValueError("Invalid release version")
-        return version
+        return version, metadata.get("Author-email")
 
     def _payload(self, root: Path) -> Path:
         entries = {
@@ -70,6 +70,7 @@ class InstallerBuilder:
             entries["storage.py"] = archive.read("codex_harness/checks/storage.py")
         release = {
             "version": self.version,
+            "contact": self.contact,
             "wheel": self.wheel.name,
             "sha256": hashlib.sha256(entries[self.wheel.name]).hexdigest(),
             "frontend_packages": self._frontend_packages(),

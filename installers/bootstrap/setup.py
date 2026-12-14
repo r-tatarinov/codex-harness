@@ -49,6 +49,7 @@ class DesktopInstall:
             )
         return {
             "release": self.release["version"],
+            "contact": self.release["contact"],
             "installer_pip": self.release["pip"]["version"],
             "target": asdict(self.target),
             "destination": str(self.destination),

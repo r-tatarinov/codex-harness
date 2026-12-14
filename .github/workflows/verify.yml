@@ -458,7 +458,10 @@ jobs:
                   run([*command, "ui", "--stop", *flags])
                   assert not state.exists()
                   preview = run([str(python), "-I", str(payload), "--python", str(python), "--frontend-tools", "--preview"])
-                  assert json.loads(preview.stdout)["port"] == port
+                  plan = json.loads(preview.stdout)
+                  assert plan["port"] == port
+                  assert "r.tatarinov@codex-harness.net" in plan["contact"]
+                  assert run([*command, "--version"]).stdout.strip() == f"codex-harness {plan['release']}"
                   print(platform, "native upgrade, original cold origin, shared tools and preserved configuration passed")
               except BaseException:
                   for log in ui.glob("*.log"):
