@@ -47,7 +47,7 @@ Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict con
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.4.0-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.4.1-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
 python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
@@ -66,7 +66,7 @@ From the repository root, build the installer from a clean release wheel and the
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
-python installers/build.py --wheel dist/codex_harness-0.4.0-py3-none-any.whl \
+python installers/build.py --wheel dist/codex_harness-0.4.1-py3-none-any.whl \
   --pip-wheel installer-dependencies/pip-26.3.1-py3-none-any.whl \
   --platform linux --output native-dist
 ```
@@ -259,5 +259,7 @@ The [initial ITP](https://bugs.debian.org/1157008) is recorded in `debian/change
 ## Agent Workspace smoke checks
 
 Use a temporary home and synthetic Git repositories. Run `.github/scripts/hooks.sh` and the installed-wheel API smoke in `.github/scripts/api.py`. Check the installed CLI schema with `codex app-server generate-json-schema --experimental --out DIR`. With a signed-in test profile, send a short edit, switch chats, reopen the thread, inspect both diff layouts and compare the working tree. Choose a directory from Chat and verify the selection only fills the field. Cancel the picker and check that the previous path remains. Add the same project manually and through the picker and check that only one group appears. Verify cancellation, rejection of symlinks and unchanged project files and trust settings. Verify approval and trust prompts separately. Check that unrelated roots stay hidden, cleanup rejects a changed selection and a CLI-only install loads no UI dependencies.
+
+Switch chats twice and reload mid-reply. Check the text before and after the turn for gaps and duplicates. Open a long thread, load older messages, expand a command and toggle the review pane. Check the reading position. Answer both blocking and asynchronous questions, including after the turn ends. Interrupt the connection with an unsent answer and verify that it survives. Stop an idle panel with the stream open.
 
 For usage and billing, compare synthetic local sessions against known token counts. Include repeated counters, archived chats, subagents, incomplete data and different owners. Verify period comparisons, filters and links back to Chat. Use a disconnected App Server mock for reset selection, expiry, account changes, duplicate confirmations and lost replies. Real account verification is read-only. Never redeem a reset, spend credits or change billing during verification.

@@ -49,7 +49,7 @@ class PanelCommand:
             return self.run_foreground_panel(mode)
         try:
             panel = server.PanelServer(self.arguments.cwd, mode, self.client.port)
-            return panel.run(
+            return panel.launch(
                 no_browser=self.arguments.no_browser,
                 background_child=True,
             )

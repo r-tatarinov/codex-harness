@@ -1,6 +1,27 @@
 import asyncio
 from dataclasses import dataclass, field
+from io import StringIO
 from pathlib import Path
+
+from .questions import ChatQuestions
+
+OUTPUT_LIMIT = 16384
+
+
+@dataclass
+class StreamingItem:
+    item: dict
+    text: StringIO = field(default_factory=StringIO, init=False)
+
+    def append(self, delta: str) -> str:
+        if self.item["type"] == "commandExecution":
+            delta = delta[: OUTPUT_LIMIT - self.text.tell()]
+        self.text.write(delta)
+        return delta
+
+    def snapshot(self) -> dict:
+        key = "aggregatedOutput" if self.item["type"] == "commandExecution" else "text"
+        return self.item | {key: self.item.get(key, "") + self.text.getvalue()}
 
 
 @dataclass
@@ -9,12 +30,15 @@ class Conversation:
     root: Path
     workspace: str
     loaded: bool = False
+    paginated: bool = False
     starting: bool = False
     started: asyncio.Event = field(default_factory=asyncio.Event)
     turn: str = ""
     usage: dict = field(default_factory=dict)
     plan: list = field(default_factory=list)
     requests: dict[str, dict] = field(default_factory=dict)
+    streaming: dict[str, StreamingItem] = field(default_factory=dict)
+    questions: ChatQuestions = field(default_factory=ChatQuestions)
     hooks: list = field(default_factory=list)
     previews: set[str] = field(default_factory=set)
     memory: bool = False
@@ -26,6 +50,7 @@ class Conversation:
             "usage": self.usage,
             "plan": self.plan,
             "approvals": list(self.requests.values()),
+            "questions": self.questions.pending,
             "hooks": self.hooks,
             "memory": self.memory,
         }

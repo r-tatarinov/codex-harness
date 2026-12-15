@@ -7,6 +7,7 @@ from ..agent.schemas import HistoryPage, Thread
 
 class Changes(HistoryPage):
     mode: Literal["turn", "session", "tree"]
+    turn: str | None = None
 
 
 class FileView(Thread):

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { watchDebounced } from "@vueuse/core";
+import { items } from "./transcript";
 import { request } from "../api";
 import {
   thread,
+  active,
   conversation,
   pane,
   attempt,
@@ -20,13 +23,15 @@ const source = ref("");
 const line = ref(0);
 const report = ref<Report>();
 const session = thread.value;
-let loading = 0;
-let opening = 0;
-const id = computed(() => {
-  const active = conversation.value?.active;
-  if (active) return active;
-  return conversation.value?.turns.at(-1)?.id;
+let loading: AbortController | undefined;
+let opening: AbortController | undefined;
+onBeforeUnmount(() => {
+  loading?.abort();
+  opening?.abort();
 });
+const id = computed(() =>
+  active.value ? conversation.value?.active : items.at(-1)?.turnId,
+);
 const findings = computed(
   () =>
     report.value?.items.filter((row) => row.path === chosen.value?.path) ?? [],
@@ -50,31 +55,51 @@ function count(change: Change): string {
   );
 }
 async function load(more = false): Promise<void> {
-  const version = ++loading;
+  loading?.abort();
+  loading = new AbortController();
+  const { signal } = loading;
   const turn = id.value;
   if (turn && !more) {
-    const data = await request("/quality/report", { thread: session, turn });
-    if (version !== loading) return;
+    const data = await request(
+      "/quality/report",
+      { thread: session, turn },
+      signal,
+    );
+    if (signal.aborted) return;
     report.value = data;
   }
-  if (pane.value === "quality" || session !== thread.value) return;
-  const page = await request("/changes/list", {
-    thread: session,
-    mode: mode.value,
-    cursor: more ? cursor.value : null,
-  });
-  if (version !== loading) return;
+  if (pane.value === "quality") return;
+  await loadChanges(more, signal);
+}
+async function loadChanges(more: boolean, signal: AbortSignal): Promise<void> {
+  const page = await request(
+    "/changes/list",
+    {
+      thread: session,
+      mode: mode.value,
+      turn: id.value ?? null,
+      cursor: more ? cursor.value : null,
+    },
+    signal,
+  );
+  if (signal.aborted) return;
   files.value = more ? [...files.value, ...page.files] : page.files;
   cursor.value = page.cursor;
 }
 async function open(change: Change, start = 0): Promise<void> {
-  const version = ++opening;
-  const preview = await request("/changes/file", {
-    thread: session,
-    path: change.path,
-    tree: mode.value === "tree" && !start,
-  });
-  if (version !== opening) return;
+  opening?.abort();
+  opening = new AbortController();
+  const { signal } = opening;
+  const preview = await request(
+    "/changes/file",
+    {
+      thread: session,
+      path: change.path,
+      tree: mode.value === "tree" && !start,
+    },
+    signal,
+  );
+  if (signal.aborted) return;
   if (preview.patch !== undefined) change.patch = preview.patch;
   chosen.value = change;
   source.value = preview.content;
@@ -97,20 +122,22 @@ async function inspect(row: Finding): Promise<void> {
     ),
   );
 }
+watchDebounced(revision, () => attempt(() => load()), {
+  debounce: 450,
+  maxWait: 2000,
+});
 watch(
-  [revision, mode, pane, id],
+  [mode, pane, id],
   async () => {
+    opening?.abort();
+    chosen.value = undefined;
+    report.value = undefined;
+    files.value = [];
+    cursor.value = null;
     await attempt(() => load());
   },
   { immediate: true },
 );
-watch([mode, pane, id], () => {
-  opening++;
-  chosen.value = undefined;
-  report.value = undefined;
-  files.value = [];
-  cursor.value = null;
-});
 </script>
 <template>
   <div v-if="pane === 'changes'" class="space-y-2">
@@ -173,7 +200,7 @@ watch([mode, pane, id], () => {
           hook.entries.map((e) => e.text).join("\n")
         }}</pre>
     </details>
-    <p v-if="!report?.source">{{ t("noReport") }}</p>
+    <p v-if="!report?.source">{{ t("noTurnReport") }}</p>
     <template v-else>
       <p class="text-xs text-muted">
         {{ report.source }} · {{ report.status }} {{ report.analyzer }} ·

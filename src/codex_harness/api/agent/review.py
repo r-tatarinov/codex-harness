@@ -18,15 +18,17 @@ class Review:
         self.history = history
         self.retries = RetryStore(HARNESS_ROOT / "state", {})
 
-    async def changes(self, chat: Conversation, mode: str, cursor: str | None) -> dict:
+    async def changes(
+        self, chat: Conversation, mode: str, cursor: str | None, turn_id: str | None
+    ) -> dict:
         tree = WorkingTree(chat.root)
         if mode == "tree":
             return {"files": await asyncio.to_thread(tree.summary), "cursor": None}
         turns, next_cursor = await self.history.page(
-            chat, cursor, limit=1 if mode == "turn" else 20
+            chat, cursor, review=mode, turn=turn_id if mode == "turn" else None
         )
         files = []
-        for turn in reversed(turns):
+        for turn in turns:
             for item in turn["items"]:
                 if item["type"] != "fileChange" or item["status"] != "completed":
                     continue
@@ -34,7 +36,7 @@ class Review:
         chat.previews.update(item["path"] for item in files)
         return {
             "files": files,
-            "cursor": next_cursor if mode == "session" else None,
+            "cursor": next_cursor,
         }
 
     def findings(self, chat: Conversation, turn: str) -> dict:

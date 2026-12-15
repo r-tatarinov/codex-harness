@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { archived, files, prompt, select, thread } from "../agent/chat";
+import { archived, select } from "../agent/chat";
 import { state } from "../app";
 import { t } from "../i18n";
 import type { ProjectRef } from "../types";
@@ -114,12 +114,6 @@ async function drill(value: string): Promise<void> {
   }
   const entry = byId.value.get(value);
   if (!entry) return;
-  if (
-    thread.value !== entry.id &&
-    (prompt.value || files.value.length) &&
-    !window.confirm(t("discardAsk"))
-  )
-    return;
   archived.value = entry.archived;
   select(entry.workspace, entry.id);
   await router.push("/chat");

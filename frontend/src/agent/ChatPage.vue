@@ -23,12 +23,12 @@ import {
   currentTitle,
   select,
   target,
-  sync,
   archived,
   threads,
 } from "./chat";
 import { useStream } from "./stream";
-import AgentMessage from "./AgentMessage.vue";
+import ChatFeed from "./ChatFeed.vue";
+import ChatQuestions from "./ChatQuestions.vue";
 import AgentPrompt from "./AgentPrompt.vue";
 import ChatUsage from "./ChatUsage.vue";
 import AgentApproval from "./AgentApproval.vue";
@@ -41,37 +41,26 @@ async function compose(): Promise<void> {
   await nextTick();
   document.querySelector<HTMLTextAreaElement>("main textarea")?.focus();
 }
-const feed = ref<HTMLElement>();
-const { live, online } = useStream();
+const online = useStream();
+const showQuestions = ref(false);
+const pending = computed(() =>
+  Object.keys(conversation.value?.questions ?? {}),
+);
+const questionCount = computed(() =>
+  Object.values(conversation.value?.questions ?? {}).reduce(
+    (total, group) => total + Object.keys(group).length,
+    0,
+  ),
+);
+watch(pending, (ids) => {
+  if (!ids.length) showQuestions.value = false;
+});
 const actions = [
   { value: "changes", label: "changesChat", icon: "i-lucide-git-compare" },
   { value: "quality", label: "qualityChat", icon: "i-lucide-shield-check" },
   { value: "memory", label: "memoryChat", icon: "i-lucide-brain" },
   { value: "goal", label: "goalChat", icon: "i-lucide-target" },
 ] as const;
-const items = computed(() => {
-  const saved = conversation.value?.turns.flatMap((turn) => turn.items) ?? [];
-  const ids = new Set(live.value.map((i) => i.id));
-  return [...saved.filter((i) => !ids.has(i.id)), ...live.value];
-});
-const messages = computed(() =>
-  items.value.map((i) => ({
-    id: i.id,
-    role: i.type === "userMessage" ? ("user" as const) : ("assistant" as const),
-    parts: [{ type: "text" as const, text: i.text ?? "" }],
-    item: i,
-  })),
-);
-watch(
-  () => items.value.at(-1)?.text ?? items.value.length,
-  async () => {
-    const node = feed.value;
-    if (!node || node.scrollHeight - node.clientHeight - node.scrollTop > 150)
-      return;
-    await nextTick();
-    node.scrollTop = node.scrollHeight;
-  },
-);
 onMounted(async () => {
   if (state.project.id !== "global" && target.value !== state.project.id)
     select(state.project.id);
@@ -108,9 +97,38 @@ watch(
             {{ title }}
           </h2>
           <p class="text-xs text-muted truncate">
-            {{ projectName }} <span v-if="online">· {{ t("liveChat") }}</span>
+            {{ projectName }}
+            <span v-if="online" :class="{ 'text-primary': active }"
+              >· {{ t(active ? "working" : "liveChat") }}</span
+            >
           </p>
         </div>
+        <USlideover
+          v-if="pending.length"
+          v-model:open="showQuestions"
+          :title="t('questionsChat')"
+        >
+          <UButton
+            icon="i-lucide-message-circle-question-mark"
+            :aria-label="t('questionsChat')"
+            variant="subtle"
+            size="xs"
+          >
+            <span v-if="!narrow && !pane">{{ t("questionsChat") }}</span>{{
+              questionCount
+            }}
+          </UButton>
+          <template #body>
+            <div class="divide-y divide-default">
+              <ChatQuestions
+                v-for="key in pending"
+                :key="key"
+                class="py-4"
+                :item="key"
+              />
+            </div>
+          </template>
+        </USlideover>
         <UTooltip
           v-for="action in actions"
           :key="action.value"
@@ -162,41 +180,22 @@ watch(
         size="xs"
         :aria-label="t('loading')"
       />
-      <div ref="feed" class="flex-1 overflow-y-auto min-h-0">
-        <div
-          v-if="!thread"
-          class="h-full flex flex-col justify-center items-center text-center gap-3"
-        >
-          <img src="/harness.svg" alt="" class="size-10" />
-          <h2 class="text-2xl tracking-tight font-semibold text-highlighted">
-            {{ t("startChat") }}
-          </h2>
-          <p class="text-sm text-muted max-w-lg">
-            {{ target === "global" ? t("chatIntro") : projectName }}
-          </p>
-        </div>
-        <div v-else class="max-w-3xl mx-auto">
-          <UButton
-            v-if="conversation?.cursor"
-            variant="ghost"
-            loading-auto
-            @click="attempt(() => sync(true))"
-            >{{ t("older") }}</UButton
-          >
-          <UChatMessages
-            :messages="messages"
-            compact
-            :should-scroll-to-bottom="false"
-          >
-            <template #content="{ message }"
-              ><AgentMessage :item="message.item"
-            /></template>
-          </UChatMessages>
-          <UAlert
-            v-if="conversation?.turns.at(-1)?.error"
-            color="error"
-            :title="conversation.turns.at(-1)?.error ?? ''"
-          />
+      <div
+        v-if="!thread"
+        class="flex-1 min-h-0 overflow-auto flex flex-col justify-center items-center text-center gap-3"
+      >
+        <img src="/harness.svg" alt="" class="size-10" />
+        <h2 class="text-2xl tracking-tight font-semibold text-highlighted">
+          {{ t("startChat") }}
+        </h2>
+        <p class="text-sm text-muted max-w-lg">
+          {{ target === "global" ? t("chatIntro") : projectName }}
+        </p>
+      </div>
+      <ChatFeed v-else-if="conversation" :key="thread" />
+      <div v-else class="flex-1" />
+      <div class="mx-auto w-full max-w-3xl">
+        <div v-if="conversation?.plan.length" class="max-h-24 overflow-auto">
           <div
             v-for="step in conversation?.plan"
             :key="step.step"
@@ -211,21 +210,17 @@ watch(
               class="text-primary shrink-0"
             />{{ step.step }}
           </div>
-          <UBadge
-            v-if="active"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-activity"
-            >{{ t("working") }}</UBadge
-          >
         </div>
-      </div>
-      <div class="mx-auto w-full max-w-3xl">
-        <AgentApproval
-          v-for="approval in conversation?.approvals"
-          :key="approval.key"
-          :approval="approval"
-        />
+        <div
+          v-if="conversation?.approvals.length"
+          class="max-h-[38dvh] overflow-auto"
+        >
+          <AgentApproval
+            v-for="approval in conversation?.approvals"
+            :key="approval.data.itemId ?? approval.key"
+            :approval="approval"
+          />
+        </div>
         <AgentPrompt
           v-if="!archived || !threads.some((s) => s.id === thread)"
         />
@@ -233,9 +228,11 @@ watch(
         <div
           class="flex justify-between gap-2 text-xs text-muted pt-2 flex-wrap"
         >
-          <MetricsBar v-if="thread" :key="thread" :thread="thread" /><span
-            >Codex {{ info?.version }} {{ info?.plan }}</span
-          >
+          <MetricsBar
+            v-if="thread && conversation"
+            :key="thread"
+            :thread="thread"
+          /><span>Codex {{ info?.version }} {{ info?.plan }}</span>
         </div>
       </div>
     </div>

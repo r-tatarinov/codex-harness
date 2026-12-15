@@ -2,15 +2,8 @@
 import { onMounted, ref } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
-import {
-  thread,
-  pane,
-  target,
-  conversation,
-  sync,
-  info,
-  addPrompt,
-} from "./chat";
+import { thread, pane, target, conversation, info, addPrompt } from "./chat";
+import { items } from "./transcript";
 import ProjectMemory from "./ProjectMemory.vue";
 const { name } = defineProps<{ name: string }>();
 const id = thread.value;
@@ -71,7 +64,8 @@ async function toggle(value: boolean): Promise<void> {
     summary.value =
       (await request("/memory/native", { thread: id, enabled: value }))
         .summary ?? "";
-    if (thread.value === id) await sync();
+    if (thread.value === id && conversation.value)
+      conversation.value.memory = value;
   });
 }
 async function readSummary(): Promise<void> {
@@ -93,7 +87,7 @@ async function readSummary(): Promise<void> {
       />
       <USwitch
         v-else-if="
-          conversation?.turns.length && info?.memory.v2Ready !== undefined
+          conversation && items.length && info?.memory.v2Ready !== undefined
         "
         :model-value="conversation.memory"
         :disabled="!!conversation.active || loading"
@@ -104,7 +98,8 @@ async function readSummary(): Promise<void> {
       <UButton
         v-if="
           (enabled || (conversation?.memory && workspace === 'global')) &&
-          conversation?.turns.length
+          conversation &&
+          items.length
         "
         variant="outline"
         loading-auto

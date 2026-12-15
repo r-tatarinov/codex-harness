@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { useIntervalFn, watchDebounced } from "@vueuse/core";
+import { useTimeoutPoll, watchDebounced } from "@vueuse/core";
 import { state, workspaces } from "../app";
 import { t } from "../i18n";
 import type { Thread } from "./types";
@@ -15,7 +15,6 @@ import {
   attempt,
   list,
   manage,
-  issue,
   info,
 } from "./chat";
 const emit = defineEmits<{ select: []; connect: [] }>();
@@ -31,6 +30,10 @@ const grouped = computed(() =>
   })),
 );
 function choose(id: string, key = ""): void {
+  if (!key) {
+    archived.value = false;
+    search.value = "";
+  }
   select(id, key);
   emit("select");
 }
@@ -54,16 +57,14 @@ function actions(entry: Thread) {
   ];
 }
 onMounted(async () => {
-  if (info.value) await attempt(() => list());
+  if (info.value && !threads.value.length) await attempt(() => list());
 });
-useIntervalFn(() => {
+useTimeoutPoll(async () => {
   if (
     threads.value.some((s) => s.active && s.id !== thread.value) &&
     !document.hidden
   )
-    list().catch((error: unknown) => {
-      issue.value = String(error);
-    });
+    await attempt(() => list());
 }, 10000);
 watchDebounced(search, () => attempt(() => list()), { debounce: 350 });
 watch(archived, () => attempt(() => list()));

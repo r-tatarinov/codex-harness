@@ -3,7 +3,7 @@ from pathlib import Path
 from litestar import Controller, Request, Response, get, post
 from litestar.background_tasks import BackgroundTask
 from litestar.di import NamedDependency
-from litestar.exceptions import PermissionDeniedException
+from litestar.exceptions import HTTPException, PermissionDeniedException
 from litestar.params import JSONBody
 
 from ....desktop import DesktopLauncher
@@ -56,7 +56,10 @@ class StopApplicationRouter(Controller):
         if not data.confirmed:
             raise ValueError("Confirm stopping the panel")
         if agent.busy:
-            raise ValueError("Stop active Codex tasks before stopping the panel")
+            raise HTTPException(
+                status_code=409,
+                detail="Stop active Codex tasks before stopping the panel",
+            )
         panel.stop(space)
         return Response(
             content={"status": "stopped"},

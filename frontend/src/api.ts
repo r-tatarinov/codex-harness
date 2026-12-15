@@ -85,6 +85,7 @@ type Connection =
   | "error"
   | "stopped";
 export const connection = ref<Connection>("connecting");
+export const reconnecting = ref(false);
 let currentProject = "";
 
 function launchToken(): string | null {
@@ -96,8 +97,17 @@ function launchToken(): string | null {
 
 let token = launchToken();
 
-export async function session(): Promise<Session> {
-  const response = await request("/session", token ? { token } : undefined);
+export async function session(): Promise<Session | null> {
+  const response = await request(
+    "/session",
+    token ? { token } : undefined,
+  ).catch((error: unknown) => {
+    if (connection.value !== "ready") throw error;
+    reconnecting.value = true;
+    return null;
+  });
+  if (!response) return null;
+  reconnecting.value = false;
   token = null;
   if (!currentProject) currentProject = response.project_id;
   return response;
@@ -124,7 +134,7 @@ function requestTimeout(path: string): number {
     return 300000;
   return 30000;
 }
-export async function fetchLocal(
+export function fetchLocal(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
@@ -144,13 +154,25 @@ export async function fetchLocal(
     init.method = "POST";
     init.body = JSON.stringify(body);
   }
+  return send(path, init);
+}
+
+async function send(path: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(path, init);
+    const response = await fetch(path, init);
+    if (response.status === 401 && connection.value !== "stopped") {
+      token = null;
+      connection.value = "login";
+    }
+    return response;
   } catch (error) {
-    if (signal?.aborted) throw error;
-    if (error instanceof DOMException && error.name === "TimeoutError")
-      throw new Error(t("requestTimedOut"), { cause: error });
-    if (connection.value !== "stopped") connection.value = "offline";
+    if (init.signal?.aborted) {
+      if (error instanceof DOMException && error.name === "TimeoutError")
+        throw new Error(t("requestTimedOut"), { cause: error });
+      throw error;
+    }
+    if (connection.value === "ready") reconnecting.value = true;
+    else if (connection.value !== "stopped") connection.value = "offline";
     throw error;
   }
 }
@@ -174,20 +196,26 @@ export async function* streamLines(
       for (const line of lines) if (line) yield line;
     }
   } finally {
+    await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 }
 
 export function request<T extends keyof Routes>(
   path: T,
-  ...params: T extends keyof Payloads ? [Payloads[T]] : []
+  ...params: T extends keyof Payloads ? [Payloads[T], AbortSignal?] : []
 ): Promise<Routes[T]>;
-export async function request(path: string, body?: unknown): Promise<unknown> {
-  const response = await fetchLocal(path, body);
-  if (response.status === 401 && connection.value !== "stopped") {
-    token = null;
-    connection.value = "login";
-  }
+export async function request(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const response = await fetchLocal(
+    path,
+    body,
+    signal &&
+      AbortSignal.any([signal, AbortSignal.timeout(requestTimeout(path))]),
+  );
   const data: unknown = await response.json();
   if (!response.ok)
     throw new Error(detail(data, response.status), { cause: response.status });

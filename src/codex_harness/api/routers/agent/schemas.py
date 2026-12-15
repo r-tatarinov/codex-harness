@@ -25,6 +25,12 @@ class HistoryPage(Thread):
     cursor: str | None = None
 
 
+class ItemOutput(Thread):
+    turn: str
+    item: str
+    page: int = Field(ge=0)
+
+
 class Change(Thread):
     action: Literal["rename", "archive", "restore", "delete"]
     title: str = Field(default="", max_length=240)
@@ -36,20 +42,30 @@ class Attachment(Input):
     value: str = Field(max_length=900000)
 
 
-class Prompt(Thread):
-    text: str = Field(min_length=1, max_length=150000)
+class TurnOptions(Thread):
     model: str
     effort: str = ""
     mode: Literal["default", "plan"] = "default"
+
+
+class Prompt(TurnOptions):
+    text: str = Field(min_length=1, max_length=150000)
     files: list[Attachment] = Field(default_factory=list, max_length=8)
+
+
+Answers = dict[str, Annotated[str, Field(max_length=16384)]]
+
+
+class QuestionReply(TurnOptions):
+    item: str
+    turn: str
+    answers: Answers
 
 
 class Reply(Thread):
     key: str
     accept: bool
-    answers: dict[str, Annotated[str, Field(max_length=16384)]] = Field(
-        default_factory=dict
-    )
+    answers: Answers = Field(default_factory=dict)
 
 
 class Notes(WorkspaceScope):

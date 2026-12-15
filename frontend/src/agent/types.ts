@@ -22,9 +22,25 @@ export interface Thread {
   workspace: string;
   active: boolean;
   waiting: boolean;
-  updated: number;
+  provisional?: boolean;
+}
+export interface Question {
+  title: string;
+  options?: string[] | null;
+}
+export interface InputQuestion {
+  id: string;
+  header?: string;
+  question: string;
+  isOther?: boolean;
+  isSecret?: boolean;
+  options?: { label: string; description?: string }[] | null;
 }
 export interface Item {
+  turnId: string;
+  delivery?: "async" | null;
+  questions?: Question[] | null;
+  deferred?: boolean;
   id: string;
   type: string;
   text?: string;
@@ -37,8 +53,7 @@ export interface Item {
 }
 export interface Turn {
   id: string;
-  status: string;
-  error: string | null;
+  error?: string | null;
   items: Item[];
 }
 export interface Approval {
@@ -46,12 +61,8 @@ export interface Approval {
   key: string;
   method: string;
   data: {
-    questions?: {
-      id: string;
-      header: string;
-      question: string;
-      options?: { label: string; description: string }[];
-    }[];
+    questions?: InputQuestion[];
+    itemId?: string;
     command?: string;
     reason?: string;
     message?: string;
@@ -67,9 +78,7 @@ export interface HookRun {
   entries: { text: string }[];
 }
 export interface Conversation {
-  workspace: string;
-  turns: Turn[];
-  cursor: string | null;
+  questions: Record<string, Record<string, Question>>;
   active: string;
   usage: {
     total?: { totalTokens: number };
@@ -152,12 +161,24 @@ export interface Goal {
   tokenBudget: number | null;
   tokensUsed: number;
 }
+interface TurnOptions {
+  thread: string;
+  model: string;
+  mode: string;
+  effort: string;
+}
 export interface AgentRoutes {
   "/agent/status": AgentInfo;
   "/agent/hooks": { review: boolean };
   "/threads/list": { threads: Thread[]; cursor: string | null };
   "/threads/new": { id: string; workspace: string };
-  "/threads/read": Conversation;
+  "/threads/read": Conversation & {
+    workspace: string;
+    turns: Turn[];
+    cursor: string | null;
+  };
+  "/threads/output": { text: string; more: boolean };
+  "/turns/answer": object;
   "/threads/manage": object;
   "/turns/start": { id: string };
   "/turns/stop": object;
@@ -181,18 +202,25 @@ export interface AgentPayloads {
   "/threads/list": { archived: boolean; search: string; cursor: string | null };
   "/threads/new": { workspace: string };
   "/threads/read": { thread: string; cursor?: string | null };
+  "/threads/output": {
+    thread: string;
+    turn: string;
+    item: string;
+    page: number;
+  };
   "/threads/manage": {
     thread: string;
     action: string;
     title: string;
     confirmed: boolean;
   };
-  "/turns/start": {
-    thread: string;
+  "/turns/answer": TurnOptions & {
+    item: string;
+    turn: string;
+    answers: Record<string, string>;
+  };
+  "/turns/start": TurnOptions & {
     text: string;
-    model: string;
-    mode: string;
-    effort: string;
     files: { name: string; value: string }[];
   };
   "/turns/stop": { thread: string };
@@ -207,7 +235,12 @@ export interface AgentPayloads {
   "/memory/workspace": { workspace: string; enabled?: boolean };
   "/memory/summary": { thread: string };
   "/memory/native": { thread: string; enabled: boolean };
-  "/changes/list": { thread: string; mode: string; cursor: string | null };
+  "/changes/list": {
+    thread: string;
+    mode: string;
+    cursor: string | null;
+    turn: string | null;
+  };
   "/changes/file": { thread: string; path: string; tree: boolean };
   "/quality/report": { thread: string; turn: string };
   "/resources": { thread?: string; workspace?: string };

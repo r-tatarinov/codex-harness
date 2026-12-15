@@ -9,10 +9,12 @@ from .schemas import (
     Change,
     Goal,
     HistoryPage,
+    ItemOutput,
     Listing,
     MemoryChoice,
     Notes,
     Prompt,
+    QuestionReply,
     Reply,
     Thread,
     WorkspaceMemory,
@@ -54,8 +56,8 @@ class AgentRouter(Controller):
     ) -> dict:
         chat = await agent.thread(project, data.thread)
         agent.approvals.respond(chat, data.key, data.accept, data.answers)
-        agent.events.emit(chat.id, "sync", {})
-        return chat.state()
+        agent.events.approvals(chat)
+        return {}
 
 
 class ThreadsRouter(Controller):
@@ -95,6 +97,16 @@ class ThreadsRouter(Controller):
         page = await agent.history.turns(chat, data.cursor)
         return page | chat.state() | {"workspace": chat.workspace}
 
+    @post("/output", status_code=200)
+    async def output(
+        self,
+        agent: NamedDependency[Agent],
+        project: NamedDependency[ProjectContext],
+        data: JSONBody[ItemOutput],
+    ) -> dict:
+        chat = await agent.thread(project, data.thread)
+        return await agent.history.output(chat, data.turn, data.item, data.page)
+
     @post("/manage", status_code=200)
     async def manage(
         self,
@@ -126,6 +138,19 @@ class TurnsRouter(Controller):
             data.mode,
             [(f.name, f.value) for f in data.files],
         )
+
+    @post("/answer", status_code=200)
+    async def answer(
+        self,
+        agent: NamedDependency[Agent],
+        project: NamedDependency[ProjectContext],
+        data: JSONBody[QuestionReply],
+    ) -> dict:
+        chat = await agent.thread(project, data.thread)
+        await agent.answer(
+            chat, data.item, data.turn, data.answers, data.model, data.effort, data.mode
+        )
+        return {}
 
     @post("/stop", status_code=200)
     async def stop(

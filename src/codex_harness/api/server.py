@@ -12,11 +12,12 @@ from ..checks.storage import AtomicFile
 from ..ui_browser import PanelBrowser
 from ..ui_client import PanelClient
 from .access import BrowserSession
+from .agent.events import AgentEvents
 from .application import create_app
 from .panel_control import PanelControl
 
 
-class PanelServer:
+class PanelServer(uvicorn.Server):
     CLIENT = PanelClient
 
     def __init__(
@@ -35,9 +36,11 @@ class PanelServer:
             raise RuntimeError(
                 "Missing UI bundle. Install the release wheel with [pwa] or build frontend/ first."
             )
-        self._server = uvicorn.Server(
+        app = create_app(cwd, self.session, static, self.control)
+        self.events: AgentEvents = app.state.agent.events
+        super().__init__(
             uvicorn.Config(
-                create_app(cwd, self.session, static, self.control),
+                app,
                 access_log=False,
                 proxy_headers=False,
                 log_level="warning",
@@ -47,7 +50,7 @@ class PanelServer:
             )
         )
 
-    def run(
+    def launch(
         self,
         *,
         no_browser: bool,
@@ -64,7 +67,7 @@ class PanelServer:
             try:
                 if not background_child:
                     self._announce(no_browser)
-                self._server.run(sockets=[active])
+                super().run(sockets=[active])
             finally:
                 self._clear_record()
         if not inherited:
@@ -72,6 +75,10 @@ class PanelServer:
             if client.startup.enabled:
                 client.listen()
         return 0
+
+    async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
+        self.events.close(self.control.stopping)
+        await super().shutdown(sockets)
 
     def _listen(self) -> socket.socket:
         try:
@@ -104,4 +111,4 @@ class PanelServer:
             self._record.path.unlink()
 
     def _stop(self) -> None:
-        self._server.should_exit = True
+        self.should_exit = True

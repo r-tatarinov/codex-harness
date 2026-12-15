@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, watch } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
-import { active, attempt, files, info, prompt, target, thread } from "./chat";
-const mode = ref("default");
-const model = ref("");
-const effort = ref("");
-const busy = ref(false);
+import {
+  active,
+  attempt,
+  beginThread,
+  info,
+  prompt,
+  target,
+  thread,
+  mode,
+  model,
+  effort,
+} from "./chat";
 const models = computed(() => info.value?.models ?? []);
 const selected = computed(() =>
   models.value.find((m) => m.model === model.value),
@@ -19,6 +26,7 @@ const levels = computed(
 watch(
   models,
   (items) => {
+    if (items.some((m) => m.model === model.value)) return;
     model.value =
       items.find((m) => m.isDefault)?.model ?? items[0]?.model ?? "";
   },
@@ -27,7 +35,12 @@ watch(
 watch(
   selected,
   (m) => {
-    effort.value = m?.defaultReasoningEffort ?? "";
+    if (
+      !m?.supportedReasoningEfforts.some(
+        (level) => level.reasoningEffort === effort.value,
+      )
+    )
+      effort.value = m?.defaultReasoningEffort ?? "";
   },
   { immediate: true },
 );
@@ -48,37 +61,35 @@ async function attachment(file: File) {
   return { name: file.name, value };
 }
 async function send(): Promise<void> {
-  if (
-    files.value.length > 8 ||
-    files.value.reduce((sum, f) => sum + f.size, 0) > 655360
-  )
+  const draft = prompt.value;
+  const { text, files } = draft;
+  if (files.length > 8 || files.reduce((sum, f) => sum + f.size, 0) > 655360)
     throw new Error(t("attachLimit"));
   const workspace = target.value;
   const current = thread.value;
-  const text = prompt.value;
-  const switched = () => workspace !== target.value || current !== thread.value;
-  const attachments = await Promise.all(files.value.map(attachment));
-  if (switched()) return;
+  const attachments = await Promise.all(files.map(attachment));
+  if (draft !== prompt.value) return;
   const id = current || (await request("/threads/new", { workspace })).id;
-  if (switched()) return;
-  thread.value = id;
+  if (draft !== prompt.value) return;
+  const message = text.trim() || t("fileComment");
+  if (!current) beginThread(id, message);
   await request("/turns/start", {
     thread: id,
-    text: text.trim() || t("fileComment"),
+    text: message,
     mode: mode.value,
     model: model.value,
     effort: effort.value,
     files: attachments,
   });
-  if (thread.value !== id) return;
-  if (text === prompt.value) prompt.value = "";
-  files.value = [];
+  if (text === draft.text) draft.text = "";
+  if (files === draft.files) draft.files = [];
 }
 async function submit(): Promise<void> {
-  if (busy.value || active.value) return;
-  busy.value = true;
+  const draft = prompt.value;
+  if (draft.sending || active.value) return;
+  draft.sending = true;
   await attempt(send);
-  busy.value = false;
+  draft.sending = false;
 }
 async function stop(): Promise<void> {
   await attempt(async () => {
@@ -88,14 +99,14 @@ async function stop(): Promise<void> {
 </script>
 <template>
   <UChatPrompt
-    v-model="prompt"
-    :files="files"
+    v-model="prompt.text"
+    :files="prompt.files"
     :maxrows="6"
     :placeholder="t('placeholder')"
     :status="active ? 'streaming' : 'ready'"
-    :disabled="!model || !info?.account || busy"
+    :disabled="!model || !info?.account || prompt.sending"
     accept="image/png,image/jpeg,image/webp,text/*,.ts,.vue,.py,.json,.md,.js"
-    @update:files="files = $event ?? []"
+    @update:files="prompt.files = $event ?? []"
     @submit="submit"
   >
     <template #footer="{ open }">
@@ -136,10 +147,12 @@ async function stop(): Promise<void> {
       </div>
       <UChatPromptSubmit
         :status="active ? 'streaming' : 'ready'"
-        :loading="busy"
+        :loading="prompt.sending"
         :disabled="
           !active &&
-          (!info?.account || !model || (!files.length && !prompt.trim()))
+          (!info?.account ||
+            !model ||
+            (!prompt.files.length && !prompt.text.trim()))
         "
         :aria-label="t(active ? 'stopChat' : 'sendChat')"
         @stop="stop"

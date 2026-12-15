@@ -1,5 +1,11 @@
 import { computed, reactive, ref, shallowRef, toRaw, watch } from "vue";
-import { connection, request, selectProject, session } from "./api";
+import {
+  connection,
+  reconnecting,
+  request,
+  selectProject,
+  session,
+} from "./api";
 import { t } from "./i18n";
 import type {
   Catalog,
@@ -292,7 +298,7 @@ let connecting = false;
 let heartbeat: number | undefined;
 const panelChannel = new BroadcastChannel("codex-harness-panel");
 
-function panelStopped(): void {
+export function panelStopped(): void {
   window.clearTimeout(heartbeat);
   connection.value = "stopped";
 }
@@ -309,13 +315,18 @@ function preserveDraft(operation: Operation): boolean {
 }
 
 async function synchronize(): Promise<void> {
-  const { mode, project_id, version = state.project.version } = await session();
-  if (connection.value === "stopped") return;
+  const current = await session();
+  if (!current || connection.value === "stopped") return;
+  const { mode, project_id, version = state.project.version } = current;
   if (started.value && state.project.id !== project_id) {
     connection.value = "changed";
     return;
   }
   if (connection.value === "ready" && state.project.version === version) return;
+  await loadPanel(mode);
+}
+
+async function loadPanel(mode: string): Promise<void> {
   const operation = await request("/installation/status");
   if (operation.status === "running") {
     resuming.value = true;
@@ -332,7 +343,7 @@ async function synchronize(): Promise<void> {
   }
   initialPage.value = defaultPage(mode, operation);
   resuming.value = false;
-  if (!["stopped"].includes(connection.value)) connection.value = "ready";
+  if (connection.value !== "stopped") connection.value = "ready";
 }
 
 function defaultPage(mode: string, operation: Operation): string {
@@ -341,7 +352,7 @@ function defaultPage(mode: string, operation: Operation): string {
 }
 
 function pollInterval(): number {
-  if (connection.value === "ready") return 12000;
+  if (connection.value === "ready" && !reconnecting.value) return 12000;
   return resuming.value && connection.value === "connecting" ? 550 : 3000;
 }
 

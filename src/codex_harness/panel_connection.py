@@ -20,9 +20,7 @@ class PanelConnection:
             return None
 
     def request(self, route: str, payload: dict | None = None) -> dict:
-        instance = PanelInstance(**self.record.read_json())
-        if instance.port != self.port:
-            raise ValueError("Panel state does not match the requested port")
+        instance = self.read_instance()
         request = Request(
             instance.origin + route,
             data=json.dumps(payload).encode() if payload is not None else None,
@@ -38,6 +36,12 @@ class PanelConnection:
             with self._http.open(request, timeout=5) as response:
                 result = json.load(response)
         except HTTPError as exc:
+            if (
+                route == "/application"
+                and exc.code == 401
+                and self.read_instance().identity != instance.identity
+            ):
+                raise
             if exc.code == 409:
                 raise PanelBusyError(
                     "Panel has active work; wait for it to finish"
@@ -53,6 +57,12 @@ class PanelConnection:
         ):
             raise RuntimeError("The port does not belong to this Harness instance")
         return result
+
+    def read_instance(self) -> PanelInstance:
+        instance = PanelInstance(**self.record.read_json())
+        if instance.port != self.port:
+            raise ValueError("Panel state does not match the requested port")
+        return instance
 
     def wake(self) -> None:
         origin = (

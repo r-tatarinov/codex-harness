@@ -9,7 +9,6 @@ from .checks.storage import AtomicFile
 from .panel_connection import PanelConnection
 from .panel_process import PanelProcess
 from .startup import PanelStartup
-from .ui_schema import PanelInstance
 
 
 class PanelClient:
@@ -73,7 +72,7 @@ class PanelClient:
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
             try:
-                current = PanelInstance(**self.connection.record.read_json())
+                current = self.connection.read_instance()
             except FileNotFoundError:
                 return
             if current.identity != original["identity"]:

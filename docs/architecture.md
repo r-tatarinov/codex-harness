@@ -73,7 +73,7 @@ Blocking file locks wait at most 30 seconds. Node timeout cleanup waits for the 
 
 ## Agent Workspace
 
-The optional Litestar application starts a single Codex App Server on demand over stdio. The browser uses authenticated local routes and a bounded event stream per open chat. Codex stores threads. Harness resolves their working directories against the active workspace and keeps only live turn state, scoped notes and review references. Closing a stream does not interrupt a turn.
+The optional Litestar application starts a single Codex App Server on demand over stdio. The browser uses authenticated local routes and a bounded event stream per open chat. Codex stores threads. Harness resolves their working directories against the active workspace and keeps only live turn state, scoped notes and review references. Closing a stream does not interrupt a turn. On connection or queue overflow the server sends the in-progress items for that thread, then subsequent deltas. The browser merges these with a page of history by item ID. Completed items leave the live buffer.
 
 Child hooks opt in to per-turn reports via `HARNESS_REPORT_CHECKS`. Reports reuse the canonical comparison, contain up to 5,000 findings and have no authority over retries or baseline decisions. Process sampling uses psutil. Storage removal accepts a short-lived preview identifier and checks the same files again. CLI and hooks do not import the optional UI.
 

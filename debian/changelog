@@ -1,3 +1,11 @@
+codex-harness (0.4.1-1) UNRELEASED; urgency=medium
+
+  * Keep in-progress replies visible when switching conversations.
+  * Restore Codex question choices and replies in the optional chat.
+  * Load long conversations in pages and keep the panel open on reconnect.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Tue, 15 Dec 2026 20:05:00 +0300
+
 codex-harness (0.4.0-1) UNRELEASED; urgency=medium
 
   * New upstream version with optional Agent Workspace.

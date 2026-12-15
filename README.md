@@ -75,9 +75,11 @@ PostToolUse leaves the edit on disk. Codex receives the diagnostic and can remov
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
-## Agent Workspace in 0.4.0
+## Agent Workspace in 0.4.1
 
 Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
+
+Chat opens at the latest messages. Switch chats and come back to see the reply as it streams. Scroll up for earlier history. Choose an option or type an answer to a Codex question. If the turn has ended, **Reply and continue** sends your answers in a new turn.
 
 Codex memory is off by default. You can enable it for all Harness chats in a project. It can include information from other projects. Project notes stay separate.
 

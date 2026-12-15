@@ -8,12 +8,13 @@ from ..workspace import Workspace
 from .events import AgentEvents
 from .memory import Memory
 from .protocol import AppServer
-from .schema import Conversation
+from .schema import OUTPUT_LIMIT, Conversation
 from .usage_schema import UsageThread
 
 
 class History:
     GENERAL = HARNESS_ROOT / "chats"
+    PAGE_SIZE = 40
     SOURCES = ("cli", "vscode", "appServer", "exec", "unknown")
 
     def __init__(
@@ -61,6 +62,7 @@ class History:
                 cursor=cursor,
                 archived=archived,
                 searchTerm=search or None,
+                useStateDbOnly=True,
                 sortKey="updated_at",
                 sourceKinds=self.SOURCES,
             )
@@ -125,7 +127,7 @@ class History:
             "title": thread.get("name") or thread.get("preview", "")[:160],
             "updated": thread["updatedAt"],
             "active": bool(chat and chat.turn),
-            "waiting": bool(chat and chat.requests),
+            "waiting": bool(chat and (chat.requests or chat.questions.pending)),
         }
 
     async def hooks(self, project: ProjectContext, workspace: str) -> dict:
@@ -203,26 +205,39 @@ class History:
         return chat
 
     def _register(self, raw: dict, owner: str) -> Conversation:
-        chat = Conversation(raw["id"], Path(raw["cwd"]), owner)
+        chat = Conversation(
+            raw["id"],
+            Path(raw["cwd"]),
+            owner,
+            paginated=raw.get("historyMode") == "paginated",
+        )
         if raw.get("path"):
             chat.rollout = Path(raw["path"])
         return self.events.threads.setdefault(chat.id, chat)
 
     async def turns(self, chat: Conversation, cursor: str | None = None) -> dict:
         records, next_cursor = await self.page(chat, cursor)
-        turns = [
-            {
-                "id": turn["id"],
-                "status": turn["status"],
-                "error": (turn.get("error") or {}).get("message"),
-                "items": [self.events.item(item) for item in turn["items"]],
-            }
-            for turn in reversed(records)
-        ]
-        return {"turns": turns, "cursor": next_cursor}
+        if chat.paginated and records and not cursor and not chat.turn:
+            latest = await self._latest(chat)
+            if latest and latest["id"] == records[-1]["id"] and latest.get("error"):
+                records[-1]["error"] = latest["error"]["message"]
+        for turn in records:
+            items = [
+                self.events.item(item, turn["id"], defer_output=chat.paginated)
+                for item in turn["items"]
+            ]
+            for item in items:
+                chat.questions.observe(item)
+            turn["items"] = items
+        return {"turns": records, "cursor": next_cursor}
 
     async def page(
-        self, chat: Conversation, cursor: str | None, *, limit: int = 20
+        self,
+        chat: Conversation,
+        cursor: str | None,
+        *,
+        review: str = "",
+        turn: str | None = None,
     ) -> tuple[list[dict], str | None]:
         if (
             chat.loaded
@@ -230,15 +245,76 @@ class History:
             and (not chat.rollout or not chat.rollout.exists())
         ):
             return [], None
+        if chat.paginated:
+            if review == "turn" and not turn:
+                latest = await self._latest(chat)
+                if not latest:
+                    return [], None
+                turn = latest["id"]
+            return await self._items(chat, cursor, turn)
         page = await self.server.call(
             "thread/turns/list",
             threadId=chat.id,
-            limit=limit,
+            limit=1,
             itemsView="full",
             cursor=cursor,
             sortDirection="desc",
         )
-        return page["data"], page.get("nextCursor")
+        records = [
+            {
+                "id": entry["id"],
+                "status": entry["status"],
+                "error": (entry.get("error") or {}).get("message"),
+                "items": entry["items"],
+            }
+            for entry in reversed(page["data"])
+        ]
+        return records, None if review == "turn" else page.get("nextCursor")
+
+    async def _latest(self, chat: Conversation) -> dict | None:
+        page = await self.server.call(
+            "thread/turns/list",
+            threadId=chat.id,
+            limit=1,
+            itemsView="notLoaded",
+            sortDirection="desc",
+        )
+        return next(iter(page["data"]), None)
+
+    async def _items(
+        self, chat: Conversation, cursor: str | None, turn: str | None
+    ) -> tuple[list[dict], str | None]:
+        defer = {"commandExecution": True, "mcpToolCall": True}
+        page = await self.server.call(
+            "thread/items/list",
+            threadId=chat.id,
+            turnId=turn,
+            limit=self.PAGE_SIZE,
+            cursor=cursor,
+            sortDirection="desc",
+            deferOutput=defer if turn else None,
+        )
+        records: dict[str, dict] = {}
+        for entry in reversed(page["data"]):
+            key = entry["turnId"]
+            if key not in records:
+                records[key] = {"id": key, "items": []}
+            records[key]["items"].append(entry["item"])
+        return list(records.values()), page.get("nextCursor")
+
+    async def output(
+        self, chat: Conversation, turn: str, item: str, number: int
+    ) -> dict:
+        page = await self.server.call(
+            "thread/items/read", threadId=chat.id, turnId=turn, itemIds=[item]
+        )
+        for entry in page["data"]:
+            if entry["turnId"] == turn and entry["item"]["id"] == item:
+                output = self.events.output(entry["item"])
+                offset = number * OUTPUT_LIMIT
+                end = offset + OUTPUT_LIMIT
+                return {"text": output[offset:end], "more": end < len(output)}
+        raise ValueError("Output unavailable")
 
     async def resume(self, chat: Conversation) -> None:
         enabled = self.memory.enabled(chat)

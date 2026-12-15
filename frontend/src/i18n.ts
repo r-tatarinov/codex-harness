@@ -199,6 +199,10 @@ const messages = {
     "The draft changed. Preview it again.",
     "Черновик изменился. Обновите предпросмотр.",
   ],
+  reconnecting: [
+    "Reconnecting to Harness…",
+    "Восстанавливаем соединение с Harness…",
+  ],
   offline: ["Local server unavailable", "Локальный сервер недоступен"],
   offlineBody: [
     "Local activation is unavailable or disabled. Check the activation setting or start the panel with the fallback command. The app reconnects automatically.",
@@ -351,8 +355,8 @@ const messages = {
     "Harness не смог подтвердить локальный браузер. Откройте проект на компьютере, где запущен Harness.",
   ],
   discardChatInput: [
-    "Discard your unsent message and attachments and open the project?",
-    "Удалить неотправленное сообщение и вложения и открыть проект?",
+    "Discard unsent messages, answers and attachments in this workspace?",
+    "Удалить неотправленные сообщения, ответы и вложения в этом рабочем пространстве?",
   ],
   interface: ["Interface", "Интерфейс"],
   theme: ["Theme", "Тема"],

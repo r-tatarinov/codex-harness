@@ -72,15 +72,7 @@ class Agent:
 
     async def status(self) -> dict:
         status = await self.account.read(details=False)
-        if not self.models:
-            models = await self.server.call("model/list")
-            self.models = {m["model"]: m for m in models["data"] if not m.get("hidden")}
-            modes = await self.optional("collaborationMode/list")
-            self.modes = [
-                m["mode"]
-                for m in modes.get("data", [])
-                if m["mode"] in ("default", "plan")
-            ]
+        await self._load_models()
         return {
             "version": self.server.version.split(" ")[0].partition("/")[2],
             "account": status.account.type if status.account else None,
@@ -90,6 +82,16 @@ class Agent:
             "limits": status.limits.rateLimits if status.limits else None,
             "memory": await self.optional("memory/status"),
         }
+
+    async def _load_models(self) -> None:
+        if self.models:
+            return
+        models = await self.server.call("model/list")
+        modes = await self.optional("collaborationMode/list")
+        self.models = {m["model"]: m for m in models["data"] if not m.get("hidden")}
+        self.modes = [
+            m["mode"] for m in modes.get("data", []) if m["mode"] in ("default", "plan")
+        ]
 
     async def optional(self, method: str, **params: object) -> dict:
         try:
@@ -112,10 +114,11 @@ class Agent:
     ) -> dict:
         if self._occupied(chat):
             raise ValueError("A task is already running in this workspace")
-        settings = self._settings(model, effort, mode)
-        content = self._content(text, files)
         chat.starting = True
         try:
+            await self._load_models()
+            settings = self._settings(model, effort, mode)
+            content = self._content(text, files)
             await self.history.resume(chat)
             notes = self.memory.context(chat)
             if "plan" in self.modes:
@@ -138,6 +141,30 @@ class Agent:
             return {"id": turn["id"]}
         finally:
             chat.starting = False
+
+    async def answer(
+        self,
+        chat: Conversation,
+        item: str,
+        turn: str,
+        answers: dict[str, str],
+        model: str,
+        effort: str,
+        mode: str,
+    ) -> None:
+        if turn != chat.turn or chat.starting:
+            raise ValueError("Turn has changed. Review your answer and try again.")
+        with chat.questions.reply(item, answers) as text:
+            if turn:
+                await self.server.call(
+                    "turn/steer",
+                    threadId=chat.id,
+                    expectedTurnId=turn,
+                    input=[{"type": "text", "text": text}],
+                )
+            else:
+                await self.start(chat, text, model, effort, mode, [])
+        self.events.emit(chat.id, "state", {"questions": chat.questions.pending})
 
     def _occupied(self, chat: Conversation) -> bool:
         if chat.workspace == "global":

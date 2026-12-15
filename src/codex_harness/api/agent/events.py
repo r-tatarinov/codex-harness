@@ -2,30 +2,15 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 
-from .schema import Conversation
+from .schema import Conversation, StreamingItem
 
 
 class AgentEvents:
-    METHODS = frozenset(
-        {
-            "item/agentMessage/delta",
-            "item/plan/delta",
-            "item/commandExecution/outputDelta",
-            "item/mcpToolCall/progress",
-            "item/started",
-            "item/completed",
-            "turn/started",
-            "turn/completed",
-            "turn/plan/updated",
-            "turn/diff/updated",
-            "thread/tokenUsage/updated",
-            "hook/started",
-            "hook/completed",
-            "serverRequest/resolved",
-            "error",
-            "thread/goal/updated",
-            "thread/goal/cleared",
-        }
+    TERMINAL = ("disconnected", "stopped")
+    DELTAS = (
+        "item/agentMessage/delta",
+        "item/plan/delta",
+        "item/commandExecution/outputDelta",
     )
     REQUESTS = frozenset(
         {
@@ -38,18 +23,14 @@ class AgentEvents:
     )
 
     def __init__(self) -> None:
+        self.closed = False
         self.threads: dict[str, Conversation] = {}
-        self.listeners: dict[asyncio.Queue, str] = {}
+        self.listeners: dict[asyncio.Queue, Conversation] = {}
 
     def receive(self, message: dict) -> None:
         method = message["method"]
         if method == "disconnected":
-            for active in self.threads.values():
-                active.loaded = False
-                active.turn = ""
-                active.started.set()
-                active.requests.clear()
-                self.emit(active.id, "disconnected", {})
+            self._disconnect()
             return
         data = message.get("params", {})
         chat = self.threads.get(data.get("threadId"))
@@ -65,67 +46,98 @@ class AgentEvents:
                 "canAccept": chat.workspace != "global"
                 or method == "item/tool/requestUserInput",
             }
-            self.emit(chat.id, "sync", {})
-        elif method in self.METHODS:
+            self.approvals(chat)
+        elif method in self.DELTAS:
+            self._delta(chat, method, data)
+        elif method in {"item/started", "item/completed"}:
+            self._item_event(chat, method, data)
+        elif method == "turn/diff/updated":
+            self.emit(chat.id, method, {})
+        elif method == "error":
+            self.emit(
+                chat.id, method, data.get("error") or {"message": data.get("message")}
+            )
+        else:
             self._update(chat, method, data)
-            if method in {
-                "thread/tokenUsage/updated",
-                "hook/started",
-                "hook/completed",
-                "turn/plan/updated",
-            }:
-                self.emit(
-                    chat.id,
-                    "hooks" if method.startswith("hook/") else "state",
-                    chat.state(),
-                )
-            else:
-                self.emit(chat.id, method, self._event(method, data))
+
+    def _disconnect(self) -> None:
+        for chat in self.threads.values():
+            chat.loaded = False
+            chat.turn = ""
+            chat.started.set()
+            chat.requests.clear()
+            chat.streaming.clear()
+        self.emit("", "disconnected", {})
+
+    def approvals(self, chat: Conversation) -> None:
+        self.emit(chat.id, "state", {"approvals": list(chat.requests.values())})
+
+    def _delta(self, chat: Conversation, method: str, data: dict) -> None:
+        key = data["itemId"]
+        current = chat.streaming.get(key)
+        if current and (delta := current.append(data["delta"])):
+            self.emit(chat.id, method, {"itemId": key, "delta": delta})
+
+    def _item_event(self, chat: Conversation, method: str, data: dict) -> None:
+        item = self.item(data["item"], data["turnId"], defer_output=chat.paginated)
+        key = item["id"]
+        if method == "item/completed":
+            chat.streaming.pop(key, None)
+        elif item["type"] in {"agentMessage", "plan", "commandExecution"}:
+            chat.streaming[key] = StreamingItem(item)
+        if chat.questions.observe(item):
+            self.emit(chat.id, "state", {"questions": chat.questions.pending})
+        self.emit(chat.id, method, item)
 
     def _update(self, chat: Conversation, method: str, data: dict) -> None:
         match method:
             case "turn/started":
                 chat.turn = data["turn"]["id"]
                 chat.started.set()
+                chat.streaming.clear()
                 chat.plan = []
                 chat.hooks = []
+                self.emit(
+                    chat.id, "state", {"active": chat.turn, "plan": [], "hooks": []}
+                )
             case "turn/completed":
                 if chat.turn == data["turn"]["id"]:
                     chat.turn = ""
                     chat.requests.clear()
+                    chat.streaming.clear()
+                    self.emit(chat.id, "state", {"active": "", "approvals": []})
+                if data["turn"].get("error"):
+                    self.emit(chat.id, "error", data["turn"]["error"])
             case "turn/plan/updated":
                 chat.plan = data["plan"]
+                self.emit(chat.id, "state", {"plan": chat.plan})
             case "thread/tokenUsage/updated":
                 chat.usage = data["tokenUsage"]
+                self.emit(chat.id, "state", {"usage": chat.usage})
             case "serverRequest/resolved":
-                chat.requests.pop(str(data["requestId"]), None)
+                if chat.requests.pop(str(data["requestId"]), None):
+                    self.approvals(chat)
             case "hook/started" | "hook/completed":
-                run = data["run"]
-                chat.hooks = [h for h in chat.hooks[-39:] if h["id"] != run["id"]]
-                chat.hooks.append(
-                    {
-                        k: run.get(k)
-                        for k in (
-                            "id",
-                            "eventName",
-                            "status",
-                            "durationMs",
-                            "statusMessage",
-                            "entries",
-                        )
-                    }
+                self._hook(chat, data["run"])
+
+    def _hook(self, chat: Conversation, run: dict) -> None:
+        chat.hooks = [h for h in chat.hooks[-39:] if h["id"] != run["id"]]
+        chat.hooks.append(
+            {
+                k: run.get(k)
+                for k in (
+                    "id",
+                    "eventName",
+                    "status",
+                    "durationMs",
+                    "statusMessage",
+                    "entries",
                 )
+            }
+        )
+        self.emit(chat.id, "state", {"hooks": chat.hooks})
 
-    def _event(self, method: str, data: dict) -> dict:
-        if method in {"item/started", "item/completed"}:
-            return self.item(data["item"])
-        if method == "turn/completed":
-            return {"error": (data["turn"].get("error") or {}).get("message")}
-        return {
-            k: data[k] for k in ("itemId", "delta", "message", "turnId") if k in data
-        }
-
-    def item(self, item: dict) -> dict:
+    def item(self, item: dict, turn: str, *, defer_output: bool) -> dict:
         kind = item["type"]
         result = {
             k: item[k]
@@ -134,7 +146,8 @@ class AgentEvents:
                 "id",
                 "text",
                 "command",
-                "aggregatedOutput",
+                "delivery",
+                "questions",
                 "status",
                 "tool",
                 "server",
@@ -145,42 +158,74 @@ class AgentEvents:
             )
             if k in item
         }
+        result["turnId"] = turn
         if kind == "fileChange":
             result["changes"] = [{"path": change["path"]} for change in item["changes"]]
         if kind == "userMessage":
             result["text"] = "\n".join(
                 part.get("text", "[" + part["type"] + "]") for part in item["content"]
             )
-        if kind == "mcpToolCall":
-            result["text"] = json.dumps(
-                item.get("error") or item.get("result"), ensure_ascii=False
-            )[:50000]
+        if kind in {"commandExecution", "mcpToolCall"}:
+            if defer_output and item.get("status") != "inProgress":
+                result["deferred"] = bool(
+                    item.get("aggregatedOutput")
+                    or item.get("result")
+                    or item.get("error")
+                )
+            else:
+                result["aggregatedOutput"] = self.output(item)
         return result
 
+    def close(self, stopped: bool) -> None:
+        self.closed = True
+        self.emit("", "stopped" if stopped else "disconnected", {})
+
     def emit(self, thread: str, method: str, data: dict) -> None:
-        event = json.dumps({"method": method, "data": data}, ensure_ascii=False)
+        if not self.listeners:
+            return
+        event = self._event(method, data)
         for queue, selected in self.listeners.items():
-            if thread and selected != thread:
+            if thread and selected.id != thread:
                 continue
             if queue.full():
                 while not queue.empty():
                     queue.get_nowait()
-                queue.put_nowait(("sync", '{"method":"sync","data":{}}'))
-            else:
-                queue.put_nowait((method, event))
+                if method not in self.TERMINAL:
+                    queue.put_nowait(self._sync(selected))
+                    continue
+            queue.put_nowait(event)
 
     async def stream(self, chat: Conversation) -> AsyncIterator[bytes]:
+        if self.closed:
+            return
         queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue(128)
-        self.listeners[queue] = chat.id
+        self.listeners[queue] = chat
         try:
-            yield b'data: {"method":"sync","data":{}}\n\n'
+            queue.put_nowait(self._sync(chat))
             while True:
                 try:
                     method, event = await asyncio.wait_for(queue.get(), 10)
                     yield f"data: {event}\n\n".encode()
-                    if method == "disconnected":
+                    if method in self.TERMINAL:
                         return
                 except TimeoutError:
                     yield b": heartbeat\n\n"
         finally:
             del self.listeners[queue]
+
+    def _sync(self, chat: Conversation) -> tuple[str, str]:
+        items = [live.snapshot() for live in chat.streaming.values()]
+        return self._event("sync", {"items": items})
+
+    @staticmethod
+    def _event(method: str, data: dict) -> tuple[str, str]:
+        return method, json.dumps({"method": method, "data": data}, ensure_ascii=False)
+
+    @staticmethod
+    def output(item: dict) -> str:
+        if item["type"] == "commandExecution":
+            return item.get("aggregatedOutput") or ""
+        if item["type"] == "mcpToolCall":
+            value = item.get("error") or item.get("result")
+            return json.dumps(value, ensure_ascii=False) if value is not None else ""
+        return ""

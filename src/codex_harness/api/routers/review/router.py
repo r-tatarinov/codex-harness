@@ -21,7 +21,7 @@ class ReviewRouter(Controller):
         data: JSONBody[Changes],
     ) -> dict:
         chat = await agent.thread(project, data.thread)
-        return await agent.review.changes(chat, data.mode, data.cursor)
+        return await agent.review.changes(chat, data.mode, data.cursor, data.turn)
 
     @post("/changes/file", status_code=200)
     async def file(

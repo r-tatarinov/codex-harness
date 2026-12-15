@@ -11,4 +11,4 @@ def backend() -> None:
         listener = socket.socket(fileno=int(sys.argv[2]))
     server = importlib.import_module("codex_harness.api.server")
     panel = server.PanelServer(None, "ui", port)
-    panel.run(no_browser=True, background_child=True, listener=listener)
+    panel.launch(no_browser=True, background_child=True, listener=listener)

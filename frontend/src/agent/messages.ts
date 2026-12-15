@@ -85,6 +85,17 @@ export const agentMessages = {
     "Delete this conversation and all its child threads permanently?",
     "Навсегда удалить этот чат и все его дочерние ветки?",
   ],
+  questionsChat: ["Questions", "Вопросы"],
+  sendAnswers: ["Send answers", "Отправить ответы"],
+  continueWithAnswers: ["Reply and continue", "Ответить и продолжить"],
+  customAnswer: ["Your own answer", "Свой ответ"],
+  answerChat: ["Your answer", "Ваш ответ"],
+  answeredChat: ["Answered", "Ответ отправлен"],
+  olderMessages: ["Earlier messages", "Предыдущие сообщения"],
+  latestMessages: ["Jump to latest", "К последним сообщениям"],
+  newMessages: ["New messages", "Новые сообщения"],
+  outputPrevious: ["Previous output", "Предыдущая часть вывода"],
+  outputNext: ["Next output", "Следующая часть вывода"],
   older: ["Load more", "Загрузить ещё"],
   startChat: ["What are we working on?", "Над чем работаем?"],
   placeholder: [
@@ -166,7 +177,7 @@ export const agentMessages = {
   askChat: ["Add to prompt", "В запрос"],
   debtChat: ["Existing", "Прежнее"],
   newDebt: ["Regression", "Регрессия"],
-  noReport: [
+  noTurnReport: [
     "No Harness report for this turn",
     "Нет отчёта Harness за этот ход",
   ],

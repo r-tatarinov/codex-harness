@@ -29,7 +29,7 @@ class Approvals:
             values = {}
             for question in data["questions"]:
                 key = question["id"]
-                if accept and not answers.get(key):
+                if accept and not answers.get(key, "").strip():
                     raise ValueError("Answer every question")
                 values[key] = {"answers": [answers[key]] if accept else []}
             return {"answers": values}
