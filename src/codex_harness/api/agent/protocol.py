@@ -2,17 +2,22 @@ import asyncio
 import json
 import os
 import shutil
+import subprocess
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
+from queue import SimpleQueue
 
 from ... import __version__
 
 
 class AppServer:
+    MAX_LINE = 32 * 1024 * 1024 + 1
+
     def __init__(self, notify: Callable[[dict], None]) -> None:
         self.notify = notify
-        self.process: asyncio.subprocess.Process | None = None
+        self.process: subprocess.Popen[bytes] | None = None
+        self.outbox: SimpleQueue[bytes | None] | None = None
         self.reader: asyncio.Task | None = None
         self.pending: dict[int, asyncio.Future] = {}
         self.sequence = 0
@@ -27,27 +32,25 @@ class AppServer:
             executable = shutil.which("codex")
             if not executable:
                 raise RuntimeError("Codex CLI not found on PATH")
-            self.process = await asyncio.create_subprocess_exec(
-                executable,
-                "app-server",
-                "--listen",
-                "stdio://",
+            self.process = await asyncio.to_thread(
+                subprocess.Popen,
+                [executable, "app-server", "--listen", "stdio://"],
                 cwd=Path.home(),
                 env=os.environ | {"HARNESS_REPORT_CHECKS": "1"},
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
-                limit=32 * 1024 * 1024,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
             )
-            self.reader = asyncio.create_task(self._read(self.process))
+            self.outbox = SimpleQueue()
+            self.reader = asyncio.create_task(self._read(self.process, self.outbox))
             try:
                 info = await self.call(
                     "initialize",
                     clientInfo={"name": "codex_harness", "version": __version__},
                     capabilities={"experimentalApi": True},
                 )
-                self.send({"method": "initialized"})
                 self.home = await asyncio.to_thread(Path(info["codexHome"]).resolve)
+                self.send({"method": "initialized"})
                 self.version = info["userAgent"]
             finally:
                 if not self.version:
@@ -69,32 +72,37 @@ class AppServer:
             self.pending.pop(key, None)
 
     def send(self, message: dict) -> None:
-        if (
-            not self.process
-            or not self.process.stdin
-            or self.process.returncode is not None
-        ):
+        if self.outbox is None:
             raise RuntimeError("Codex disconnected")
-        self.process.stdin.write(
-            json.dumps(message, ensure_ascii=False).encode() + b"\n"
-        )
+        self.outbox.put(json.dumps(message, ensure_ascii=False).encode() + b"\n")
 
-    async def _read(self, process: asyncio.subprocess.Process) -> None:
+    async def _read(
+        self, process: subprocess.Popen[bytes], outbox: SimpleQueue[bytes | None]
+    ) -> None:
         assert process.stdout
+        writer = asyncio.create_task(asyncio.to_thread(self._write, process, outbox))
         try:
-            while line := await process.stdout.readline():
+            while line := await asyncio.to_thread(
+                process.stdout.readline, self.MAX_LINE + 1
+            ):
+                if len(line) > self.MAX_LINE:
+                    raise ValueError("Codex message is too large")
                 self._dispatch(json.loads(line))
         except (ValueError, TypeError, OSError, KeyError):
             return
         finally:
             self.version = ""
+            self.outbox = None
+            outbox.put(None)
             for future in self.pending.values():
                 if not future.done():
                     future.set_exception(RuntimeError("Codex disconnected"))
             self.notify({"method": "disconnected"})
-            if process.returncode is None:
-                with suppress(ProcessLookupError):
-                    process.terminate()
+            with suppress(ProcessLookupError):
+                process.terminate()
+            await writer
+            await asyncio.to_thread(process.wait)
+            process.stdout.close()
 
     def _dispatch(self, message: dict) -> None:
         if "method" in message:
@@ -109,13 +117,26 @@ class AppServer:
             future.set_result(message.get("result") or {})
 
     async def close(self) -> None:
-        process = self.process
-        if process and process.stdin:
-            process.stdin.close()
-            try:
-                await asyncio.wait_for(process.wait(), 4)
-            except TimeoutError:
-                process.kill()
-                await process.wait()
-        if self.reader:
+        if not self.reader or not self.process:
+            return
+        if self.outbox is not None:
+            self.outbox.put(None)
+        try:
+            await asyncio.wait_for(asyncio.shield(self.reader), 4)
+        except TimeoutError:
+            self.process.kill()
             await self.reader
+
+    @staticmethod
+    def _write(
+        process: subprocess.Popen[bytes], outbox: SimpleQueue[bytes | None]
+    ) -> None:
+        assert process.stdin
+        try:
+            with process.stdin as stream:
+                while message := outbox.get():
+                    stream.write(message)
+                    stream.flush()
+        except OSError:
+            with suppress(ProcessLookupError):
+                process.terminate()

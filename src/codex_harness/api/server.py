@@ -41,7 +41,7 @@ class PanelServer:
                 access_log=False,
                 proxy_headers=False,
                 log_level="warning",
-                loop="asyncio:ProactorEventLoop" if sys.platform == "win32" else "auto",
+                loop="asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
                 host="127.0.0.1",
                 port=port,
             )
