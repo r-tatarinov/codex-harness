@@ -36,6 +36,7 @@ class ProjectsBaseRouter(Controller):
         revision = project.revision()
         global_python = project.loader.merged_values()
         defaults = project.policy.defaults
+        choices = None
         if project.global_scope:
             detected: tuple[str, ...] = ()
             local = {}
@@ -43,11 +44,14 @@ class ProjectsBaseRouter(Controller):
         else:
             detected = project.policy.detector.detect(project.root)
             local = project.policy.local_values()
+            if defaults.enabled and "languages" not in local:
+                choices = local.get("language_overrides", {})
             settings = project.setup.settings(detected=detected)
         python = project.loader.mapping.merge(global_python, local.get("python", {}))
         draft = Draft(
             revision=revision,
             global_scope=project.global_scope,
+            language_overrides=choices,
             settings=ProjectOptions.model_validate(settings.values()),
             python=PythonConfig.model_validate(python),
         )
@@ -56,6 +60,7 @@ class ProjectsBaseRouter(Controller):
             resolved = defaults.resolve(project.root, {}, detected)
             inherited = Draft(
                 revision=revision,
+                language_overrides={},
                 settings=ProjectOptions.model_validate(resolved.values()),
                 python=PythonConfig.model_validate(global_python),
             )

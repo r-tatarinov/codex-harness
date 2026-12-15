@@ -110,6 +110,8 @@ class ProjectPolicy:
             raise ValueError("Project schema_version must be 1")
         raw.pop("inherit_global", None)
         raw.pop("python", None)
+        if overrides and "languages" in overrides:
+            raw.pop("language_overrides", None)
         values = raw | (overrides or {})
         if not detected and "languages" not in values:
             detected = self.detector.detect(self.root)
@@ -190,11 +192,12 @@ class ProjectPolicy:
     ) -> QualityConfig:
         if project.path != self.root:
             raise ValueError("Invalid project root")
+        active = project.active_analyzers
         tools = {
-            name: replace(tool, enabled=name in project.analyzers)
+            name: replace(tool, enabled=name in active)
             for name, tool in original.tools.items()
         }
-        project_eslint = "eslint" in project.analyzers and any(
+        project_eslint = "eslint" in project.frontend_analyzers and any(
             self.root.glob("eslint.config.*")
         )
         catalog = self.CATALOG(project)

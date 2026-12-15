@@ -10,8 +10,13 @@
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "5.3.1",
+    "@internationalized/date": "3.12.4",
     "@nuxt/ui": "4.13.2",
+    "@pierre/diffs": "1.7.3",
+    "@tanstack/charts": "1.5.1",
     "@vueuse/core": "14.4.0",
+    "dompurify": "3.5.1",
+    "marked": "17.0.6",
     "tailwindcss": "4.3.5",
     "vue": "3.5.47",
     "vue-router": "5.6.1"

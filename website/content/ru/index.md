@@ -1,9 +1,9 @@
 ---
-title: Codex Harness — контроль качества кода в OpenAI Codex CLI
-description: Отслеживайте новые нарушения и рост сложности кода на Python, JavaScript, TypeScript, Vue и Nuxt с помощью детерминированных хуков Codex.
+title: Codex Harness — ревью и проверка кода для Codex CLI
+description: Находите новые нарушения в правках Codex, сравнивайте код и отслеживайте расход токенов. Локальная панель для Python, JavaScript, TypeScript, Vue и Nuxt.
 ---
 
-::u-page-hero{class="dark:bg-gradient-to-b from-neutral-900 to-neutral-950"}
+::u-page-hero
 ---
 orientation: horizontal
 ---
@@ -11,50 +11,48 @@ orientation: horizontal
 :hero-background
 
 #title
-Codex [Harness]{.text-primary}
+Проверяйте правки Codex
 
 #description
-Контроль качества кода в OpenAI Codex CLI. Хуки находят новые нарушения и рост сложности в коде агента, позволяя работать с накопленным техническим долгом.
+Даже если в проекте сотни предупреждений, Codex Harness найдёт новые и вернёт их агенту для исправления.
+
+#body
+  ```sh [venv (Python 3.12+)]
+  pip install "codex-harness[pwa]"
+  codex-harness init --global --pwa
+  ```
 
 #links
   :::u-button
   ---
-  to: /ru/getting-started/
-  size: xl
-  trailing-icon: i-lucide-arrow-right
+  to: https://github.com/r-tatarinov/codex-harness/releases/latest
+  icon: i-lucide-download
+  size: lg
   ---
-  Начать
+  Скачать установщик
   :::
 
   :::u-button
   ---
-  icon: i-simple-icons-github
+  to: /ru/getting-started/
   color: neutral
   variant: outline
-  size: xl
-  to: https://github.com/r-tatarinov/codex-harness
-  target: _blank
+  size: lg
   ---
-  GitHub
+  Быстрый старт
   :::
 
 #default
-  ```sh [install.sh]
-  python -m pip install \
-    "codex-harness[init,pwa]"
-
-  codex-harness init --global --pwa
-
-  codex-harness doctor
-  ```
+:dashboard-shot
 ::
 
-::u-page-section{class="dark:bg-neutral-950"}
+::u-page-section{class="border-y border-default bg-muted/40"}
+---
+ui:
+  container: py-10 sm:py-12 lg:py-16 gap-8 sm:gap-10
+---
 #title
-Что считается регрессией?
-
-#description
-Ruff сообщает о C901 в функции price() со сложностью 12 при лимите 10. Снижение до 11 допустимо. Рост до 13 блокируется. Новый F401 в другом файле блокируется даже при улучшении price().
+Рабочая среда Codex
 
 #features
   :::u-page-feature
@@ -63,10 +61,22 @@ Ruff сообщает о C901 в функции price() со сложность�
   icon: i-lucide-shield-check
   ---
   #title
-  Детерминированные проверки
+  Проверки качества
 
   #description
-  Единые правила сравнивают результаты анализаторов до и после правки. Для решения не нужна вторая LLM.
+  Находите новые нарушения и рост сложности. Хуки продолжают работать и после закрытия панели.
+  :::
+
+  :::u-page-feature
+  ---
+  as: li
+  icon: i-lucide-messages-square
+  ---
+  #title
+  Чаты проектов
+
+  #description
+  Выберите папку и продолжите диалог из Codex CLI или IDE с прежними инструментами и разрешениями.
   :::
 
   :::u-page-feature
@@ -75,46 +85,10 @@ Ruff сообщает о C901 в функции price() со сложность�
   icon: i-lucide-git-compare
   ---
   #title
-  Исходное состояние запроса
+  Ревью кода
 
   #description
-  Хуки фиксируют исходные нарушения в начале запроса. При повторных проверках проект сравнивается с тем же состоянием.
-  :::
-
-  :::u-page-feature
-  ---
-  as: li
-  icon: i-lucide-code-xml
-  ---
-  #title
-  Работа с техническим долгом
-
-  #description
-  Можно постепенно упрощать сложную функцию. При этом новые нарушения в других местах не останутся незамеченными.
-  :::
-
-  :::u-page-feature
-  ---
-  as: li
-  icon: i-lucide-workflow
-  ---
-  #title
-  Хуки Codex CLI
-
-  #description
-  UserPromptSubmit → PreToolUse → PostToolUse → Stop. Проверяйте каждую правку и выявляйте ошибки в зависимом коде в конце запроса.
-  :::
-
-  :::u-page-feature
-  ---
-  as: li
-  icon: i-lucide-message-square-code
-  ---
-  #title
-  Обратная связь для агента
-
-  #description
-  Codex получает диагностику и может исправить код в пределах лимита попыток. PostToolUse сохраняет внесённые изменения.
+  Сравните версии файла рядом. Передайте агенту комментарий к строке или результат проверки.
   :::
 
   :::u-page-feature
@@ -123,10 +97,34 @@ Ruff сообщает о C901 в функции price() со сложность�
   icon: i-lucide-sliders-horizontal
   ---
   #title
-  Профили качества
+  Правила и память
 
   #description
-  Выберите Strict, Recommended или Custom для фронтенда. Настройте правила Python отдельно и меняйте общие лимиты для конкретного проекта.
+  Задайте общие правила, уточните их для проекта и сохраните решения для следующих диалогов.
+  :::
+
+  :::u-page-feature
+  ---
+  as: li
+  icon: i-lucide-chart-no-axes-combined
+  ---
+  #title
+  Аналитика
+
+  #description
+  Сравните расход токенов по моделям, проектам и сессиям. Следите за остатком лимита в чате.
+  :::
+
+  :::u-page-feature
+  ---
+  as: li
+  icon: i-lucide-activity
+  ---
+  #title
+  Монитор ресурсов
+
+  #description
+  Проверьте нагрузку на процессор, расход памяти и место на диске. Просмотрите старые логи и кеши перед очисткой.
   :::
 
 #links
@@ -135,10 +133,10 @@ Ruff сообщает о C901 в функции price() со сложность�
   color: neutral
   variant: subtle
   size: lg
-  to: /ru/hooks/
+  to: /ru/dashboard/
   trailingIcon: i-lucide-arrow-right
   ---
-  Как работают хуки
+  Руководство по рабочей среде
   :::
 ::
 
@@ -234,13 +232,22 @@ Ruff сообщает о C901 в функции price() со сложность�
 
 ::u-page-section{class="dark:bg-neutral-950"}
 #title
-Проверьте настройки перед применением
+Что считается регрессией?
 
 #description
-Команда codex-harness ui открывает общие настройки и параметры проектов. Хуки продолжают работать после закрытия панели.
+По оценке Ruff сложность функции равна 12 при лимите 10. Снижение до 11 пройдёт проверку, рост до 13 вызовет замечание. Новый неиспользуемый импорт останется нарушением, даже если функция стала проще.
 
-#default
-:dashboard-shot
+#links
+  :::u-button
+  ---
+  color: neutral
+  variant: subtle
+  size: lg
+  to: /ru/hooks/
+  trailingIcon: i-lucide-arrow-right
+  ---
+  Как работают хуки
+  :::
 ::
 
 ::u-page-section{class="dark:bg-gradient-to-b from-neutral-950 to-neutral-900"}

@@ -1,3 +1,4 @@
+import os
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -11,6 +12,7 @@ from ..checks.projects.files import ProjectLocator
 from ..checks.projects.global_policy import GlobalPolicy
 from ..checks.storage import AtomicFile
 from .context import ProjectContext
+from .folder_picker import FolderPicker
 from .project_schema import ProjectRef
 
 
@@ -29,6 +31,7 @@ class Workspace:
         self._selection = AtomicFile(directory / f"workspace-{port}.json")
         self._guard = FileLock(directory / "recent.lock")
         self.changes = threading.Lock()
+        self.picker = FolderPicker()
         self._policy = GlobalPolicy(HARNESS_ROOT)
         self._locator = ProjectLocator(HARNESS_ROOT)
         initial = Path.home() if global_scope else self._initial_root(root)
@@ -76,10 +79,9 @@ class Workspace:
             return self._connect(Path.home())
         entry = next((p for p in self.projects() if p.id == project_id), None)
         if entry is None:
-            raise ValueError("Open a new project with codex-harness ui --cwd PATH")
+            raise ValueError("Reconnect this directory from the workspace menu")
         root = Path(entry.root)
-        if self._locator.find(root) not in (root, None):
-            raise ValueError("Project root changed. Reopen with --cwd.")
+        self._check_root(root)
         return self._connect(root)
 
     def open_local(self, root: Path) -> None:
@@ -87,6 +89,36 @@ class Workspace:
         if not root.is_dir():
             raise ValueError("Project directory does not exist")
         self.activate(self._connect(self._initial_root(root)))
+
+    def add_project(self, path: str) -> ProjectRef:
+        root = Path(path)
+        if root.parts[:1] == ("~",):
+            root = Path.home().joinpath(*root.parts[1:])
+        if not root.is_absolute() or ".." in root.parts or root.drive.startswith("\\"):
+            raise ValueError("Enter an absolute local project path")
+        self._check_directory(root)
+        self._check_root(root)
+        self._remember(root)
+        return ProjectRef.from_root(root)
+
+    def _check_directory(self, root: Path) -> None:
+        if (
+            not self._policy.project_directory(root)
+            or root in Path.home().parents
+            or root.is_relative_to(self._policy.home)
+            or root in self._policy.home.parents
+        ):
+            raise ValueError("Select a project directory")
+        if not root.is_dir() or root.resolve(strict=True) != root:
+            raise ValueError("Use an existing directory without symbolic links")
+        if not os.access(root, os.R_OK | os.X_OK):
+            raise ValueError("Project directory is not accessible")
+        if hasattr(os, "getuid") and root.stat().st_uid != os.getuid():
+            raise ValueError("Select a directory owned by the current user")
+
+    def _check_root(self, root: Path) -> None:
+        if self._locator.find(root) not in (root, None):
+            raise ValueError("Select the project root")
 
     @contextmanager
     def idle(self) -> Iterator[None]:
@@ -105,14 +137,15 @@ class Workspace:
 
     def activate(self, project: ProjectContext) -> None:
         self._selection.write_json(project.ref.id)
-        if project.global_scope:
-            self.current = project
-            return
-        root = str(project.root)
+        if not project.global_scope:
+            self._remember(project.root)
+        self.current = project
+
+    def _remember(self, path: Path) -> None:
+        root = str(path)
         with self._guard.held():
             recent = [item for item in self._recent_paths() if item != root]
             self._recent.write_json([root, *recent[:19]])
-        self.current = project
 
     def projects(self) -> list[ProjectRef]:
         roots = self._recent_paths()

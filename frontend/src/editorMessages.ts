@@ -11,8 +11,8 @@ export const editorMessages = {
   wCompletion: ["Completion", "Результат"],
   wStep: ["Step", "Шаг"],
   wDraft: [
-    "Review your environment. Changes stay in a draft until you approve the preview.",
-    "Проверьте окружение. Изменения останутся в черновике до подтверждения на шаге предпросмотра.",
+    "Review the environment for this workspace.",
+    "Проверьте окружение рабочего пространства.",
   ],
   wSystem: ["Operating system", "Операционная система"],
   wInterpreter: ["Python interpreter", "Интерпретатор Python"],
@@ -179,8 +179,8 @@ export const editorMessages = {
   wSwitchProfile: ["Switch to Custom", "Выбрать свой профиль"],
   wSaveDraft: ["Update draft", "Обновить черновик"],
   wDependenciesReady: [
-    "The selected packages were found. Harness will verify the tools before saving.",
-    "Выбранные пакеты найдены. Harness проверит инструменты перед сохранением.",
+    "The selected packages are available.",
+    "Выбранные пакеты доступны.",
   ],
   wSharedHelp: [
     "Harness uses one set of pinned frontend tools for all projects. Node.js and project dependencies stay unchanged.",

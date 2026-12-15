@@ -1,0 +1,254 @@
+import asyncio
+import base64
+from pathlib import Path
+
+from ...checks.locking import FileLock
+from ..context import ProjectContext
+from ..workspace import Workspace
+from .account import Account
+from .account_schema import Meter
+from .approvals import Approvals
+from .events import AgentEvents
+from .history import History
+from .memory import Memory
+from .protocol import AppServer
+from .resources import Resources
+from .review import Review
+from .schema import Conversation
+from .storage import Storage
+from .usage import Usage
+
+
+class Agent:
+    def __init__(self, space: Workspace, directory: Path) -> None:
+        self.events = AgentEvents()
+        self.server = AppServer(self.receive)
+        self.account = Account(self.server, FileLock(directory / "account-reset.lock"))
+        self.memory = Memory(self.server)
+        self.history = History(space, self.server, self.events, self.memory)
+        self.usage = Usage(self.history, self.account)
+        self.review = Review(self.history)
+        self.storage = Storage()
+        self.resources = Resources()
+        self.approvals = Approvals(self.server)
+
+        self.models: dict[str, dict] = {}
+        self.modes: list[str] = []
+
+    @property
+    def busy(self) -> bool:
+        return any(t.turn or t.starting for t in tuple(self.events.threads.values()))
+
+    def receive(self, message: dict) -> None:
+        method = message["method"]
+        if "id" in message and (
+            method not in self.events.REQUESTS
+            or message.get("params", {}).get("threadId") not in self.events.threads
+        ):
+            self.server.send(
+                {
+                    "id": message["id"],
+                    "error": {"code": -32601, "message": "Unsupported client request"},
+                }
+            )
+            return
+        if method in {"disconnected", "account/updated"}:
+            self.models.clear()
+            self.account.preview = None
+            self.usage.account_changed()
+        if method == "account/updated":
+            self.events.emit("", method, {})
+            return
+        if method == "account/rateLimits/updated":
+            try:
+                meter = Meter.model_validate(message["params"]["rateLimits"])
+            except (ValueError, KeyError, TypeError):
+                return
+            self.events.emit(
+                "", method, {"limits": meter.model_dump(exclude_none=True)}
+            )
+            return
+        self.events.receive(message)
+
+    async def status(self) -> dict:
+        status = await self.account.read(details=False)
+        if not self.models:
+            models = await self.server.call("model/list")
+            self.models = {m["model"]: m for m in models["data"] if not m.get("hidden")}
+            modes = await self.optional("collaborationMode/list")
+            self.modes = [
+                m["mode"]
+                for m in modes.get("data", [])
+                if m["mode"] in ("default", "plan")
+            ]
+        return {
+            "version": self.server.version.split(" ")[0].partition("/")[2],
+            "account": status.account.type if status.account else None,
+            "plan": status.account.planType if status.account else None,
+            "models": list(self.models.values()),
+            "modes": self.modes,
+            "limits": status.limits.rateLimits if status.limits else None,
+            "memory": await self.optional("memory/status"),
+        }
+
+    async def optional(self, method: str, **params: object) -> dict:
+        try:
+            return await self.server.call(method, **params)
+        except RuntimeError:
+            return {}
+
+    async def thread(self, project: ProjectContext, key: str) -> Conversation:
+        await self.server.connect()
+        return await self.history.resolve(project, key)
+
+    async def start(
+        self,
+        chat: Conversation,
+        text: str,
+        model: str,
+        effort: str,
+        mode: str,
+        files: list[tuple[str, str]],
+    ) -> dict:
+        if self._occupied(chat):
+            raise ValueError("A task is already running in this workspace")
+        settings = self._settings(model, effort, mode)
+        content = self._content(text, files)
+        chat.starting = True
+        try:
+            await self.history.resume(chat)
+            notes = self.memory.context(chat)
+            if "plan" in self.modes:
+                settings["additionalContext"] = notes
+            elif notes:
+                content.insert(
+                    0,
+                    {
+                        "type": "text",
+                        "text": "\n".join(n["value"] for n in notes.values()),
+                    },
+                )
+            chat.started.clear()
+            result = await self.server.call(
+                "turn/start", threadId=chat.id, input=content, **settings
+            )
+            turn = result["turn"]
+            if turn["status"] == "inProgress":
+                await asyncio.wait_for(chat.started.wait(), 10)
+            return {"id": turn["id"]}
+        finally:
+            chat.starting = False
+
+    def _occupied(self, chat: Conversation) -> bool:
+        if chat.workspace == "global":
+            return bool(chat.turn or chat.starting)
+        return any(
+            (other.turn or other.starting) and other.workspace == chat.workspace
+            for other in self.events.threads.values()
+        )
+
+    def _settings(self, model: str, effort: str, mode: str) -> dict:
+        if model not in self.models:
+            raise ValueError("Select an available model")
+        levels = self.models[model]["supportedReasoningEfforts"]
+        if effort and not any(level["reasoningEffort"] == effort for level in levels):
+            raise ValueError("Unsupported reasoning effort")
+        if mode in self.modes:
+            return {
+                "collaborationMode": {
+                    "mode": mode,
+                    "settings": {
+                        "model": model,
+                        "reasoning_effort": effort or None,
+                        "developer_instructions": None,
+                    },
+                }
+            }
+        if mode != "default":
+            raise ValueError("Mode unavailable")
+        return {"model": model, "effort": effort or None}
+
+    def _content(self, text: str, files: list[tuple[str, str]]) -> list[dict]:
+        content = [{"type": "text", "text": text}]
+        for name, value in files:
+            if value.startswith(
+                (
+                    "data:image/png;base64,",
+                    "data:image/jpeg;base64,",
+                    "data:image/webp;base64,",
+                )
+            ):
+                base64.b64decode(value.partition(",")[2], validate=True)
+                content.append({"type": "image", "url": value})
+            else:
+                content.append(
+                    {
+                        "type": "text",
+                        "text": f"Attached text file {Path(name).name}:\n{value}",
+                    }
+                )
+        return content
+
+    async def stop(self, chat: Conversation) -> None:
+        if not chat.turn:
+            raise ValueError("No active turn")
+        await self.server.call("turn/interrupt", threadId=chat.id, turnId=chat.turn)
+
+    async def metrics(
+        self, project: ProjectContext, thread: str | None, workspace: str | None
+    ) -> dict:
+        root = project.root
+        scope = project.ref.id
+        if thread:
+            chat = await self.thread(project, thread)
+            chats = [chat]
+            root, scope = chat.root, chat.id
+        else:
+            if workspace:
+                root = await asyncio.to_thread(
+                    self.history.workspace_root, project, workspace
+                )
+                scope = workspace
+            chats = [
+                c
+                for c in self.events.threads.values()
+                if scope == "global" or c.workspace == scope
+            ]
+        terminals = {}
+        for chat in chats:
+            if chat.loaded and (thread or chat.turn):
+                data = await self.optional(
+                    "thread/backgroundTerminals/list", threadId=chat.id
+                )
+                terminals.update(
+                    {
+                        t["osPid"]: chat.id
+                        for t in data.get("data", [])
+                        if t.get("osPid")
+                    }
+                )
+        process = self.server.process
+        pid = process.pid if process and process.returncode is None else None
+        return await asyncio.to_thread(
+            self.resources.measure, scope, root, pid, terminals, chats, self.server.home
+        )
+
+    async def goal(
+        self, chat: Conversation, objective: str, budget: int | None
+    ) -> dict:
+        if not objective:
+            return await self.server.call("thread/goal/clear", threadId=chat.id)
+        if self._occupied(chat):
+            raise ValueError("A task is already running in this workspace")
+        chat.starting = True
+        try:
+            await self.history.resume(chat)
+            return await self.server.call(
+                "thread/goal/set",
+                threadId=chat.id,
+                objective=objective,
+                status="active",
+                tokenBudget=budget,
+            )
+        finally:
+            chat.starting = False

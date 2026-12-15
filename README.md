@@ -1,10 +1,24 @@
-# Codex Harness — Code Quality Hooks for OpenAI Codex CLI
+# Codex Harness
 
-**Deterministic guardrails for AI-generated code.**
+**Codex Harness compares analyzer results before and after each Codex edit so the agent can fix new issues without getting stuck on old warnings.**
 
-Codex Harness (`codex-harness`) is an independent open-source tool by Roman Tatarinov. It runs static analyzers through OpenAI Codex CLI lifecycle hooks in **Python, JavaScript, TypeScript, Vue 3 and Nuxt** projects.
+- **Quality checks** — Catch new violations and rising complexity in Python, JavaScript, TypeScript, Vue 3 and Nuxt.
+- **Chat** — Continue Codex CLI and IDE conversations in the project where they started.
+- **Code review** — Compare changes beside the chat and send line comments or findings back to Codex.
+- **Project settings** — Override shared rules and save notes for future chats.
+- **Usage analytics** — Compare token use by model, project or session and see remaining limits in chat.
+- **Resources** — Track CPU, memory and disk usage. Review old logs and caches before cleanup.
 
-A linter reports every matching issue. Harness compares findings against a baseline and sends new violations and complexity regressions back to the agent for correction. You can adopt it in a legacy codebase with existing technical debt. No additional LLM is needed to decide whether a check passes.
+**[Download the installer](https://github.com/r-tatarinov/codex-harness/releases/latest)** · [Quick start](#quick-start) · [Documentation](https://codex-harness.net/) · [PyPI](https://pypi.org/project/codex-harness/) · [Русский](https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.png">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.png" alt="Demo chat with the new Ruff warning in shipping.py highlighted next to the existing warning in catalog.py" width="960">
+  </picture>
+</p>
+
+*Ruff found two unused imports in this demo. Only the warning in `shipping.py` is new.*
 
 <p align="center">
   <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="PyPI version"></a>
@@ -13,37 +27,30 @@ A linter reports every matching issue. Harness compares findings against a basel
   <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
 </p>
 
-<p align="center">
-  <strong><a href="https://github.com/r-tatarinov/codex-harness/blob/master/README.md">English</a></strong> |
-  <a href="https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md">Русский</a>
-</p>
-
-[Documentation](https://codex-harness.net/) · [Get started](https://codex-harness.net/getting-started/) · [GitHub](https://github.com/r-tatarinov/codex-harness) · [PyPI](https://pypi.org/project/codex-harness/) · [Releases](https://github.com/r-tatarinov/codex-harness/releases)
-
 ## Quick start
 
-Harness requires Python 3.12+ and a Codex client that supports lifecycle hooks. Only frontend analysis needs Node.js. The dashboard and Python checks work without it.
+You need Python 3.12+ and a Codex client with hook support. Chat uses your existing Codex CLI sign-in. Only frontend checks need Node.js.
 
-On Debian/Ubuntu, the system Python is managed by apt. Install applications in an isolated environment, for example with pipx. The `python -m pip` examples below assume the Python environment that owns your Harness installation; they do not target `/usr/bin/python3`. Do not use `sudo pip` or `--break-system-packages`.
+**Desktop** — Run the [installer for Linux, Windows or macOS](https://github.com/r-tatarinov/codex-harness/releases/latest). Open the local address it shows or use your existing PWA icon.
 
-### Configure once, manage checks anytime
-
-For the dashboard, choose Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`) in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the environment, PWA port and optional shared tools. The installer uses your Python 3.12+ to update Harness or create a per-user environment. Starting with 0.3.9, setup runs a temporary copy of pip. The target needs no pip, `ensurepip` or uv. Setup leaves projects and Codex hooks untouched.
-
-Open the existing PWA icon or the local address shown by setup. Select **Global → Installation**. To use [PyPI](https://pypi.org/project/codex-harness/) instead, install the dashboard and open the same wizard from the terminal.
+**PyPI** — In a virtual environment available to Codex, run
 
 ```sh
-python -m pip install --upgrade "codex-harness[pwa]"
+python -m pip install "codex-harness[pwa]"
 codex-harness init --global --pwa
 ```
 
-Choose the analyzers, frontend profile, rules and limits to share. Review the diff and approve the policy. Harness registers user hooks, detects the stack in each trusted Codex project and runs the matching tools. Global setup leaves project files and dependencies untouched.
+1. Open **Global → Settings → Languages**, choose the languages to check and select **Save**.
+2. If verification or hook registration is pending, review the changes and select **Check and apply**. Restart Codex and confirm the hooks in `/hooks`.
+3. In **Chat**, select **Add project → Choose folder**. Pick a trusted project and click **Add and open chat**. Ask Codex for a small edit, then open **Quality**.
 
-After setup, restart Codex and confirm hook activation in `/hooks`. The dashboard shows registrations, but only Codex can confirm that the hooks are active. Until then, `doctor` may report trust as `UNKNOWN`.
+Reopen the workspace with `codex-harness ui`. The [terminal setup](#terminal-setup) works without the interface. See the [installation guide](https://codex-harness.net/getting-started/) and [upgrade instructions](#updating-an-existing-installation).
 
-Run `codex-harness doctor` in a trusted project. Start a new Codex request, ask for a small edit and inspect the hook diagnostics. A passing comparison can still contain baseline findings.
+On Debian and Ubuntu, use the desktop installer, pipx or a virtual environment. Leave the system Python under apt control.
 
 ## What counts as a regression?
+
+Harness uses static analyzers to compare the original findings (the baseline) with the results after an edit. No additional language model decides whether a check passes.
 
 Ruff reports C901 for `price()` in `pricing.py`. Its complexity is 12 and the limit is 10. Compare each edit with the same baseline.
 
@@ -68,9 +75,19 @@ PostToolUse leaves the edit on disk. Codex receives the diagnostic and can remov
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
+## Agent Workspace in 0.4.0
+
+Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
+
+Codex memory is off by default. You can enable it for all Harness chats in a project. It can include information from other projects. Project notes stay separate.
+
+**Usage analytics** breaks down token use by model, reasoning effort, workspace and session. Compare dates and open a chat from the report. The global view separates local history from Codex account totals and recorded limit and credit snapshots.
+
+**Subscription & billing** shows available limits, credit balances and reset times in Global. Chat shows the remaining allowance. Spending a saved reset requires a separate confirmation. Manage payments and renewals on OpenAI’s site.
+
 ## Local dashboard and PWA
 
-Run `codex-harness ui` to open the **local configuration dashboard**. The workspace menu lets you switch between global defaults and individual projects while keeping the same section open. Review active analyzers, inspect hook registrations or adjust a rule for one project. The dashboard and CLI share the same configuration. Codex hooks keep running when you close the dashboard.
+In a configured workspace, `codex-harness ui` opens **Chat**. Select **Dashboard** in the sidebar to review analyzers, hook registrations and diagnostics. First-time setup opens **Settings**. The CLI and PWA share the same configuration. Hooks keep running when you close the interface.
 
 <p align="center">
   <picture>
@@ -84,12 +101,12 @@ Run `codex-harness ui` to open the **local configuration dashboard**. The worksp
 
 | Task | Run |
 | --- | --- |
-| Reopen the dashboard from your project directory | `codex-harness ui` |
-| Manage a specific repository | `codex-harness ui --cwd /path/to/project` |
-| Open the setup wizard for a new or existing project | `codex-harness init --pwa --cwd /path/to/project` |
+| Reopen the workspace from your project directory | `codex-harness ui` |
+| Open a specific repository | `codex-harness ui --cwd /path/to/project` |
+| Open the setup form for a new or existing project | `codex-harness init --pwa --cwd /path/to/project` |
 | Diagnose the current project from the terminal | `codex-harness doctor` |
 
-`ui` opens the current project's dashboard when Harness recognizes it, or the global dashboard otherwise. Use **Installation** for first-time setup. The workspace menu in the top right lists **Global**, recent projects and trusted Codex directories. Search by name or path. Switching keeps the current section open and does not install anything.
+The top-right menu lists **Global**, recent projects and trusted Codex directories. Search by name or path. Switching workspaces keeps your current section open. To start a project chat, choose a folder or paste a path such as `~/projects/shop` under **Add project**. Harness remembers the path without installing packages or granting Codex trust.
 
 Choose **Global** to edit shared defaults. Choose a project to see its effective checks, hook registrations and diagnostics. **Use global settings** on the project dashboard previews removal of its overrides.
 
@@ -109,7 +126,7 @@ Choose **Global** to edit shared defaults. Choose a project to see its effective
 
 Use **Analyzers** to inspect versions and missing dependencies, and **Profiles** to compare Strict, Recommended and Custom for frontend checks. **Hooks** lists commands, timeouts and conflicts. In **Diagnostics**, run `doctor` or check selected files for current findings without a baseline comparison.
 
-Reopen **Installation** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
+Open **Settings → Dependencies** to install missing project dependencies or prepare Nuxt types. Each operation requires explicit permission. Review the policy again after dependency changes.
 
 Install the PWA from **Settings** or the browser menu. Unless you disabled activation, the desktop installer starts a small per-user listener immediately and registers it for login. Open your existing PWA icon to start the backend on demand. The listener adds no second icon and runs no analyzers. Keep the same port (default `http://127.0.0.1:8765`). See [access and recovery](https://codex-harness.net/cli/#local-interface).
 
@@ -160,9 +177,9 @@ For each frontend analyzer, Harness first looks for all required packages in `~/
 
 Harness reuses local ESLint, Prettier and TypeScript configurations. Mandatory ESLint rules also run in an isolated pass with `noInlineConfig: true`; existing settings cannot silently disable them. Formatting is checked without rewriting source files, and strict compiler settings use temporary configurations without overwriting `tsconfig.json`.
 
-On first global setup without Node.js, Harness proposes Python tools only. Existing selections are preserved. For frontend checks, review [SonarJS licensing](#license) and the shared tools under **Global → Installation → Dependencies** or run `codex-harness init --global --install-deps --dry-run`. After reviewing the plan, replace `--dry-run` with `--non-interactive --yes` to apply it. With approval, npm installs eight pinned packages in Harness storage. Harness verifies the selected tools before approving the policy. Project dependencies stay unchanged.
+On first global setup without Node.js, Harness proposes Python tools only. Existing selections are preserved. For frontend checks, review [SonarJS licensing](#license) and the shared tools under **Global → Settings → Dependencies** or run `codex-harness init --global --install-deps --dry-run`. After reviewing the plan, replace `--dry-run` with `--non-interactive --yes` to apply it. With approval, npm installs eight pinned packages in Harness storage. Harness verifies the selected tools before approving the policy. Project dependencies stay unchanged.
 
-To install dependencies in the project instead, use the project wizard or run
+To install dependencies in the project instead, use the project setup form or run
 
 ```sh
 codex-harness init --cwd /path/to/project --install-deps
@@ -300,6 +317,8 @@ Harness supports one project root with internal TypeScript references. External 
 Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI includes installer checks for Linux, Windows and macOS. WSL and interactive installation and browser use on Windows and macOS remain unverified. Analyzer requirements determine Node compatibility. `project_timeout` gives each analyzer a budget for its entire project pass. Large projects may need more time.
 
 ## Contact
+
+Codex Harness is an independent open-source project by Roman Tatarinov.
 
 [r.tatarinov@codex-harness.net](mailto:r.tatarinov@codex-harness.net)
 

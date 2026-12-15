@@ -20,6 +20,7 @@ class Preview(BaseModel):
     warnings: list[str]
     blockers: list[str]
     package_files: list[str]
+    required_actions: list[str]
     requires_execution: bool
     changes_python: bool
 

@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { state } from "./app";
 import { t } from "./i18n";
-import type { Analyzer, Language } from "./types";
+import type { Analyzer, Language, Catalog } from "./types";
 
 export const technologies = computed(
   () =>
@@ -35,10 +35,16 @@ export const technologyFilters = computed(() => [
   })),
 ]);
 
+function enabledTools(catalog: Catalog, names: string[]): Analyzer[] {
+  return catalog.analyzers.filter(
+    (tool) => tool.applicable && names.includes(tool.id),
+  );
+}
 export const selected = computed(() =>
-  state.catalog.analyzers.filter((tool) =>
-    state.draft.settings.analyzers.includes(tool.id),
-  ),
+  enabledTools(state.catalog, state.draft.settings.analyzers),
+);
+export const appliedTools = computed(() =>
+  enabledTools(state.savedCatalog, state.project.draft.settings.analyzers),
 );
 
 export function stackNames(languages: Language[]): string {

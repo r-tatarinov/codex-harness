@@ -18,7 +18,7 @@ const overrides = computed(() => ({
     <UButton
       v-if="route.query.from === 'profile'"
       :label="t('wReturnWizard')"
-      to="/installation?step=profile"
+      to="/settings?tab=profile"
       icon="i-lucide-arrow-left"
       color="neutral"
       variant="outline"

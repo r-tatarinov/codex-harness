@@ -9,6 +9,7 @@ from litestar.params import JSONBody
 from ....desktop import DesktopLauncher
 from ....startup import PanelStartup
 from ....ui_schema import LauncherStatus, PanelStatus
+from ...agent.service import Agent
 from ...panel_control import PanelControl
 from ...workspace import Workspace
 from .schemas import ApplicationAction, LauncherAction, OpenApplication, StartupAction
@@ -48,11 +49,14 @@ class StopApplicationRouter(Controller):
     def post(
         self,
         data: JSONBody[ApplicationAction],
+        agent: NamedDependency[Agent],
         panel: NamedDependency[PanelControl],
         space: NamedDependency[Workspace],
     ) -> Response[dict[str, str]]:
         if not data.confirmed:
             raise ValueError("Confirm stopping the panel")
+        if agent.busy:
+            raise ValueError("Stop active Codex tasks before stopping the panel")
         panel.stop(space)
         return Response(
             content={"status": "stopped"},

@@ -8,8 +8,9 @@ from pathlib import Path
 from codex_harness.checks.projects.parsing import ProjectConfiguration
 
 from .global_policy import GlobalPolicy
-from .schema import ProjectSettings
+from .schema import SCRIPT_SUFFIXES, ProjectSettings
 
+NUXT_CONFIG_SUFFIXES = SCRIPT_SUFFIXES["javascript"] | SCRIPT_SUFFIXES["typescript"]
 EXCLUDED_DIRECTORIES = frozenset(
     {
         ".git",
@@ -102,6 +103,12 @@ class ProjectFiles:
     ) -> None:
         self._settings = settings
         self._suffixes = suffixes
+        self._disabled = {
+            suffix
+            for name, extensions in SCRIPT_SUFFIXES.items()
+            if name not in settings.languages
+            for suffix in extensions
+        }
 
     def verify_unchanged(self, expected: str, stage: str) -> None:
         _, current = self.snapshot()
@@ -166,8 +173,15 @@ class ProjectFiles:
             for name in sorted(names):
                 yield (directory / name)
 
+    def language_enabled(self, path: Path) -> bool:
+        if path.name.startswith("nuxt.config.") and path.suffix in NUXT_CONFIG_SUFFIXES:
+            return "nuxt" in self._settings.languages
+        return path.suffix not in self._disabled
+
     def excluded(self, path: Path) -> bool:
-        if not path.is_relative_to(self._settings.path):
+        if not self.language_enabled(path) or not path.is_relative_to(
+            self._settings.path
+        ):
             return True
         relative = path.relative_to(self._settings.path)
         return bool(set(relative.parts) & EXCLUDED_DIRECTORIES) or any(

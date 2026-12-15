@@ -194,13 +194,9 @@ class HarnessArguments:
         if server_options and (not arguments.pwa):
             parser.error("--no-browser and --port require init --pwa or ui")
         if arguments.global_scope and (
-            arguments.languages
-            or arguments.prepare_nuxt is not None
-            or arguments.package_manager
+            arguments.prepare_nuxt is not None or arguments.package_manager
         ):
-            parser.error(
-                "--global detects languages automatically. Choose a package manager and Nuxt preparation per project."
-            )
+            parser.error("Choose a package manager and Nuxt preparation per project.")
         if not arguments.pwa:
             return
         for name in (

@@ -83,6 +83,7 @@ class AnalyzerOrchestrator:
                 results = adapter.analyze(
                     selected, config, baseline=baseline, project=self._project
                 )
+                findings.extend(results)
             except (
                 OSError,
                 ValueError,
@@ -94,8 +95,6 @@ class AnalyzerOrchestrator:
                 subprocess.SubprocessError,
             ) as exc:
                 failures[config.name] = exc
-            else:
-                findings.extend(results)
         if self._verify is not None:
             self._verify()
         if failures:
@@ -103,4 +102,10 @@ class AnalyzerOrchestrator:
             if on_unavailable is None:
                 raise error
             on_unavailable(str(error))
+        if self._project and self._selection:
+            return [
+                item
+                for item in findings
+                if self._selection.language_enabled(Path(item.path))
+            ]
         return findings

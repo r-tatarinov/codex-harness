@@ -1,12 +1,24 @@
-from dataclasses import asdict
+from collections.abc import Collection
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 from ..config.parsing import positive_integer
 
 LIST_FIELDS = ("languages", "analyzers", "exclude", "policy_files")
-from dataclasses import dataclass, field
-from pathlib import Path
 
 LANGUAGES = ("python", "javascript", "typescript", "vue", "nuxt")
+SCRIPT_SUFFIXES = {
+    "javascript": frozenset({".js", ".jsx", ".mjs", ".cjs"}),
+    "typescript": frozenset({".ts", ".tsx", ".mts", ".cts"}),
+    "vue": frozenset({".vue"}),
+}
+SCRIPT_LANGUAGES = LANGUAGES[1:]
+TOOL_LANGUAGES = {
+    "eslint": SCRIPT_LANGUAGES,
+    "prettier": SCRIPT_LANGUAGES,
+    "tsc": ("typescript",),
+    "vue-tsc": ("vue", "nuxt"),
+}
 LEGACY_POLICY_VERSIONS = ("0.2.0", "0.2.1", "0.3.0", "0.3.1", "0.3.2", "0.3.3")
 PYTHON_ANALYZERS = ("ruff", "flake8", "pylint", "black", "mypy")
 FRONTEND_ANALYZERS = ("eslint", "prettier", "tsc", "vue-tsc")
@@ -42,8 +54,16 @@ class ProjectSettings:
         return Path(self.root)
 
     @property
+    def active_analyzers(self) -> tuple[str, ...]:
+        return self.selected_analyzers(
+            self.languages, self.analyzers, global_scope=True
+        )
+
+    @property
     def frontend_analyzers(self) -> tuple[str, ...]:
-        return tuple(name for name in FRONTEND_ANALYZERS if name in self.analyzers)
+        return tuple(
+            name for name in self.active_analyzers if name in FRONTEND_ANALYZERS
+        )
 
     @property
     def allows_nuxt_preparation(self) -> bool:
@@ -52,7 +72,7 @@ class ProjectSettings:
     @property
     def prepares_nuxt(self) -> bool:
         return self.allows_nuxt_preparation and (
-            not {"tsc", "vue-tsc"}.isdisjoint(self.analyzers)
+            not {"tsc", "vue-tsc"}.isdisjoint(self.frontend_analyzers)
         )
 
     def values(self) -> dict:
@@ -77,10 +97,8 @@ class ProjectSettings:
         self._validate_rules()
 
     def _validate_global(self) -> None:
-        if self.languages != LANGUAGES or not self.analyzers:
-            raise ValueError(
-                "Global setup detects all stacks and requires at least one analyzer"
-            )
+        if not self.languages or not self.analyzers:
+            raise ValueError("Select at least one global language and analyzer")
         if self.prepare_nuxt or self.policy_files:
             raise ValueError("Nuxt preparation and policy files require project setup")
 
@@ -93,3 +111,19 @@ class ProjectSettings:
             positive_integer(value, f"limits.{name}")
         if self.rules and self.profile != "custom":
             raise ValueError("Rule overrides require the custom profile")
+
+    @staticmethod
+    def selected_analyzers(
+        languages: Collection[str],
+        pool: Collection[str] = RECOMMENDED_ANALYZERS,
+        *,
+        global_scope: bool = False,
+    ) -> tuple[str, ...]:
+        stack = set(languages)
+        if not global_scope and stack.intersection(TOOL_LANGUAGES["vue-tsc"]):
+            stack.discard("typescript")
+        return tuple(
+            name
+            for name in pool
+            if not stack.isdisjoint(TOOL_LANGUAGES.get(name, ("python",)))
+        )

@@ -2,6 +2,7 @@ from litestar import Router
 from litestar.di import Provide
 
 from ..dependencies import (
+    agent,
     browser_session,
     catalog,
     current,
@@ -13,6 +14,8 @@ from ..dependencies import (
 )
 from ..environment import ToolEnvironment
 from ..security import LocalRequests
+from .account.router import AccountRouter
+from .agent.router import AgentRouter, MemoryRouter, ThreadsRouter, TurnsRouter
 from .analyzers import AnalyzersRouter
 from .application import (
     ApplicationRouter,
@@ -31,15 +34,26 @@ from .installation import (
 )
 from .policy import PolicyRouter
 from .projects import CurrentProjectRouter, ProjectsRouter, SelectProjectRouter
+from .resources.router import ResourcesRouter
+from .review.router import ReviewRouter
 from .rules import ProfilesRouter, RulesRouter
 from .session import SessionRouter
+from .usage.router import UsageRouter
 
 
 def includes_routes(local: LocalRequests) -> Router:
     return Router(
         path="/",
         route_handlers=[
+            AccountRouter,
+            UsageRouter,
+            ResourcesRouter,
+            ReviewRouter,
             SessionRouter,
+            AgentRouter,
+            ThreadsRouter,
+            TurnsRouter,
+            MemoryRouter,
             ApplicationRouter,
             OpenApplicationRouter,
             StopApplicationRouter,
@@ -63,6 +77,7 @@ def includes_routes(local: LocalRequests) -> Router:
         ],
         guards=[local.authorize],
         dependencies={
+            "agent": Provide(agent, sync_to_thread=False),
             "browser": Provide(browser_session, sync_to_thread=False),
             "panel": Provide(panel_control, sync_to_thread=False),
             "launcher": Provide(desktop_launcher, sync_to_thread=False),

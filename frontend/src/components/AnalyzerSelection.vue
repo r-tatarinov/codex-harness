@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { refreshCatalog, sharedPython, state } from "../app";
 import { t } from "../i18n";
-import { purpose, stackNames } from "../selection";
+import { purpose, stackNames, selected } from "../selection";
 import type { Analyzer } from "../types";
 import PythonToolFields from "./PythonToolFields.vue";
 
+const changing = ref("");
 const props = defineProps<{ tools?: Analyzer[] }>();
 const chosen = computed(() => state.draft.settings.analyzers);
 const tools = computed(
   () =>
     props.tools ??
     state.catalog.analyzers.filter(
-      (tool) => tool.applicable || chosen.value.includes(tool.id),
+      (tool) =>
+        tool.applicable ||
+        (!state.draft.global_scope && chosen.value.includes(tool.id)),
     ),
 );
 
@@ -28,16 +31,16 @@ function incompatible(tool: Analyzer): boolean {
 async function toggle(tool: Analyzer): Promise<void> {
   if (incompatible(tool) || state.busy) return;
   state.automaticAnalyzers = false;
-  state.draft.install_deps = false;
   state.draft.settings.analyzers = chosen.value.includes(tool.id)
     ? chosen.value.filter((id) => id !== tool.id)
     : [...chosen.value, tool.id];
+  changing.value = tool.id;
   await refreshCatalog();
+  changing.value = "";
 }
 
 async function recommend(): Promise<void> {
   state.automaticAnalyzers = true;
-  state.draft.install_deps = false;
   await refreshCatalog(true);
 }
 </script>
@@ -47,7 +50,7 @@ async function recommend(): Promise<void> {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-sm text-muted" role="status">
         {{ t("wSelectedTools") }}
-        <strong class="text-highlighted">{{ chosen.length }}</strong>
+        <strong class="text-highlighted">{{ selected.length }}</strong>
       </span>
       <UButton
         color="neutral"
@@ -57,6 +60,7 @@ async function recommend(): Promise<void> {
         :disabled="state.busy"
         class="max-w-full"
         :ui="{ label: 'whitespace-normal text-start' }"
+        loading-auto
         @click="recommend"
       />
     </div>
@@ -66,8 +70,9 @@ async function recommend(): Promise<void> {
     >
       <div v-for="tool in tools" :key="tool.id" class="space-y-2 py-4">
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <UCheckbox
+          <USwitch
             :name="tool.id"
+            :loading="changing === tool.id"
             :label="tool.name"
             :description="purpose(tool)"
             :model-value="chosen.includes(tool.id)"
@@ -104,7 +109,7 @@ async function recommend(): Promise<void> {
                 </UBadge>
               </span>
             </template>
-          </UCheckbox>
+          </USwitch>
           <UBadge
             variant="soft"
             :icon="
@@ -161,7 +166,7 @@ async function recommend(): Promise<void> {
               <p v-if="tool.missing.length" class="text-warning wrap-anywhere">
                 {{ t("missing") }} <code>{{ tool.missing.join(", ") }}</code>
               </p>
-              <template v-if="props.tools && state.draft.python.tools[tool.id]">
+              <template v-if="state.draft.python.tools[tool.id]">
                 <UAlert
                   v-if="sharedPython"
                   icon="i-lucide-globe"
@@ -191,7 +196,7 @@ async function recommend(): Promise<void> {
                 />
                 <UButton
                   v-if="props.tools"
-                  to="/settings"
+                  to="/settings?tab=gates"
                   icon="i-lucide-settings-2"
                   :label="t('settings')"
                   color="neutral"
@@ -204,6 +209,11 @@ async function recommend(): Promise<void> {
       </div>
     </div>
     <p v-else class="text-sm text-muted">{{ t("noResults") }}</p>
-    <p v-if="!chosen.length" class="text-sm text-error">{{ t("wNoTools") }}</p>
+    <p
+      v-if="!selected.length && state.draft.settings.languages.length"
+      class="text-sm text-error"
+    >
+      {{ t("wNoTools") }}
+    </p>
   </div>
 </template>

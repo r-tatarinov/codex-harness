@@ -10,7 +10,7 @@ import CheckList from "../components/CheckList.vue";
 const route = useRoute();
 const toast = useToast();
 const action = ref<"doctor" | "check">();
-const authorized = ref(false);
+const running = ref<"doctor" | "check">();
 const input = ref("");
 const paths = computed(() =>
   input.value
@@ -34,11 +34,11 @@ watch(
 
 function cancel(): void {
   action.value = undefined;
-  authorized.value = false;
 }
 
 async function execute(): Promise<void> {
-  if (!authorized.value || !action.value) return;
+  if (!action.value || checking.value) return;
+  running.value = action.value;
   const doctor = action.value === "doctor";
   cancel();
   await run(async () => {
@@ -58,6 +58,7 @@ async function execute(): Promise<void> {
       });
     }
   }, "checking");
+  running.value = undefined;
 }
 
 async function copy(): Promise<void> {
@@ -96,6 +97,7 @@ async function copy(): Promise<void> {
           <UButton
             icon="i-lucide-stethoscope"
             :label="t('runDoctor')"
+            :loading="running === 'doctor'"
             :disabled="checking"
             @click="action = 'doctor'"
           />
@@ -142,6 +144,7 @@ async function copy(): Promise<void> {
         variant="outline"
         icon="i-lucide-file-search"
         :label="t('checkFiles')"
+        :loading="running === 'check'"
         :disabled="!paths.length || checking"
         @click="action = 'check'"
       />
@@ -179,15 +182,13 @@ async function copy(): Promise<void> {
           class="mb-4 block text-sm wrap-anywhere"
           >{{ state.project.root }}</code
         >
-        <UCheckbox
-          :model-value="authorized"
-          :label="
+        <p>
+          {{
             state.draft.global_scope
-              ? t('approveGlobalDoctor')
-              : t('approveRun')
-          "
-          @update:model-value="authorized = $event === true"
-        />
+              ? t("approveGlobalDoctor")
+              : t("approveRun")
+          }}
+        </p>
       </template>
       <template #footer>
         <UButton
@@ -198,7 +199,7 @@ async function copy(): Promise<void> {
         />
         <UButton
           :label="action === 'doctor' ? t('runDoctor') : t('checkFiles')"
-          :disabled="!authorized || checking"
+          :disabled="checking"
           @click="execute"
         />
       </template>

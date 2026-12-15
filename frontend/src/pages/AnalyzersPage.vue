@@ -86,7 +86,7 @@ const tools = computed(() => {
       icon="i-lucide-package-check"
       color="neutral"
       variant="outline"
-      to="/installation?step=dependencies"
+      to="/settings?tab=dependencies"
       :label="t('dependencies')"
     />
   </div>

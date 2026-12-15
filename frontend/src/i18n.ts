@@ -1,10 +1,50 @@
 import { useStorage } from "@vueuse/core";
 import { editorMessages } from "./editorMessages";
 
+import { agentMessages } from "./agent/messages";
+import { usageMessages } from "./usage/messages";
 const messages = {
+  ...usageMessages,
+  ...agentMessages,
   ...editorMessages,
   title: ["Title", "Название"],
   cancel: ["Cancel", "Отмена"],
+  verifyApply: ["Check and apply", "Проверить и применить"],
+  installPackages: ["Install dependencies", "Установить зависимости"],
+  pendingChecks: [
+    "Draft saved · Pending review",
+    "Черновик сохранён · Ожидает проверки",
+  ],
+  pendingInfo: [
+    "Current checks stay in effect until you apply the draft.",
+    "До применения черновика действуют прежние проверки.",
+  ],
+  checkLanguages: ["Languages", "Языки"],
+  languageDefaults: [
+    "Check these languages when detected in a trusted project. Project overrides take priority.",
+    "Проверять отмеченные языки, если они обнаружены в доверенном проекте. Настройки проекта имеют приоритет.",
+  ],
+  languageProject: [
+    "Use automatic detection and global defaults or choose a setting for this project.",
+    "По умолчанию действуют автоопределение и глобальные настройки. Изменения здесь относятся только к этому проекту.",
+  ],
+  languageDefault: ["Default", "Наследовать"],
+  languageOn: ["Enable", "Включить"],
+  languageOff: ["Disable", "Выключить"],
+  resetLanguages: ["Reset languages", "Сбросить выбор языков"],
+  noChecks: [
+    "No checks apply to this project with the current selection.",
+    "При таком выборе в этом проекте проверки не выполняются.",
+  ],
+  noLanguageTool: ["No analyzer selected", "Анализатор не выбран"],
+  noActiveTools: [
+    "Choose analyzers for the selected languages.",
+    "Выберите анализаторы для отмеченных языков.",
+  ],
+  instant: [
+    "Changes here take effect immediately.",
+    "Изменения здесь применяются сразу.",
+  ],
   save: ["Save", "Сохранить"],
   discard: ["Discard", "Отменить изменения"],
   apply: ["Apply changes", "Применить изменения"],
@@ -58,10 +98,6 @@ const messages = {
   globalExecution: [
     "Local tools and configuration may execute project code. Review the hook definitions in /hooks.",
     "Локальные инструменты и конфигурации могут выполнять код проекта. Проверьте регистрации в /hooks.",
-  ],
-  trustedList: [
-    "The workspace menu lists recent directories and trusted Codex projects. Switching changes the workspace in all tabs without installing anything.",
-    "В списке доступны недавние каталоги и доверенные проекты Codex. Выбор меняет рабочее пространство во всех вкладках и ничего не устанавливает.",
   ],
   noAutoTrust: [
     "Codex has no trust entry for this directory. Global checks are inactive here. Review project trust in Codex.",
@@ -220,8 +256,8 @@ const messages = {
     "Перед подтверждением проверьте настройки и файлы политики. После изменения начните новый запрос в Codex.",
   ],
   dependenciesHint: [
-    "Open Installation to check missing packages or select a package manager.",
-    "Перейдите в раздел установки, чтобы проверить недостающие зависимости или выбрать пакетный менеджер.",
+    "Open Settings → Dependencies to check missing packages or select a package manager.",
+    "Откройте «Настройки → Зависимости», чтобы проверить недостающие зависимости или выбрать пакетный менеджер.",
   ],
   isolated: ["Isolated check", "Изолированная проверка"],
   expectedTimeout: ["Minimum", "Минимум"],
@@ -294,12 +330,31 @@ const messages = {
     "Review failed checks and their details below. Run diagnostics again after fixing the reported issues.",
     "Изучите сообщения об ошибках ниже. После исправления повторите диагностику.",
   ],
-  addProject: ["Connect a project", "Подключить проект"],
+  addProject: ["Add project", "Добавить проект"],
+  openProjectChat: ["Add and open chat", "Добавить и открыть чат"],
+  projectFolder: ["Project path", "Путь к проекту"],
+  chooseFolder: ["Choose folder", "Выбрать папку"],
   addHint: [
-    "Stop the current server and start Harness in a trusted directory. Use the same port for the installed app.",
-    "Остановите сервер и запустите Harness для доверенного каталога. Для установленного приложения используйте тот же порт.",
+    "Choose the project folder or paste its path. Adding it leaves project files and Codex trust unchanged.",
+    "Выберите папку проекта или вставьте путь. Файлы проекта и доверие Codex не изменятся.",
   ],
-  interface: ["Appearance", "Внешний вид"],
+  folderDialogUnavailable: [
+    "The system dialog is unavailable. Enter the project path manually.",
+    "Системное окно выбора недоступно. Укажите путь вручную.",
+  ],
+  folderAccess: [
+    "Use the full path to a project root you own. Avoid symbolic links, the home directory and Codex data.",
+    "Укажите полный путь к корню проекта, который принадлежит вам. Символические ссылки, домашний каталог и данные Codex выбрать нельзя.",
+  ],
+  localBrowser: [
+    "Harness could not verify the local browser. Open the project on the machine running Harness.",
+    "Harness не смог подтвердить локальный браузер. Откройте проект на компьютере, где запущен Harness.",
+  ],
+  discardChatInput: [
+    "Discard your unsent message and attachments and open the project?",
+    "Удалить неотправленное сообщение и вложения и открыть проект?",
+  ],
+  interface: ["Interface", "Интерфейс"],
   theme: ["Theme", "Тема"],
   pwaHint: [
     "Install through the browser app menu. With local activation enabled, the PWA starts its backend automatically without a separate launcher.",

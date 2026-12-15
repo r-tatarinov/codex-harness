@@ -1,4 +1,4 @@
-import { computed, reactive, ref, toRaw, watch } from "vue";
+import { computed, reactive, ref, shallowRef, toRaw, watch } from "vue";
 import { connection, request, selectProject, session } from "./api";
 import { t } from "./i18n";
 import type {
@@ -9,6 +9,7 @@ import type {
   Policy,
   Preview,
   Project,
+  ProjectRef,
   Report,
 } from "./types";
 
@@ -32,6 +33,7 @@ interface State extends Workspace {
 }
 
 export let state: State;
+export const workspaces = shallowRef<ProjectRef[]>([]);
 const started = ref(false);
 export const discardPrompt = ref<"reload" | "discard" | "cancel">();
 export const resuming = ref(false);
@@ -45,11 +47,12 @@ export const sharedPython = computed(() => !state.project.inherited);
 export const inheritedSettings = computed(
   () => state.project.inherited?.settings,
 );
-export const reviewPath = "/installation?step=preview";
+export const reviewPath = "/settings?tab=preview";
 export const dirty = computed(
   () =>
     started.value &&
-    JSON.stringify(state.draft) !== JSON.stringify(state.project.draft),
+    JSON.stringify(state.draft) !==
+      JSON.stringify(state.operation.pending_draft ?? state.project.draft),
 );
 const idle: Operation = {
   global_scope: false,
@@ -126,7 +129,11 @@ function load(data: Workspace, operation: Operation = idle): void {
 
 function clearPreview(): void {
   state.preview = null;
-  if (state.operation.status !== "running") state.operation = idle;
+  if (
+    state.operation.status === "completed" ||
+    state.operation.status === "failed"
+  )
+    state.operation = { ...idle, pending_draft: state.operation.pending_draft };
 }
 
 export async function discardChanges(): Promise<boolean> {
@@ -154,8 +161,15 @@ export async function reload(): Promise<boolean> {
   }
   return run(async () => {
     if (dirty.value) await request("/installation/discard", {});
-    load(await workspace(await request("/projects/current")));
+    await restoreProject(
+      await request("/projects/current"),
+      await request("/installation/status"),
+    );
   });
+}
+
+export async function loadWorkspaces(): Promise<void> {
+  workspaces.value = await request("/projects");
 }
 
 export async function switchWorkspace(id: string): Promise<boolean> {
@@ -163,7 +177,7 @@ export async function switchWorkspace(id: string): Promise<boolean> {
   return run(async () => {
     const project = await selectProject(id);
     try {
-      load(await workspace(project));
+      await restoreProject(project, await request("/installation/status"));
     } catch (error) {
       connection.value = "changed";
       throw error;
@@ -171,12 +185,22 @@ export async function switchWorkspace(id: string): Promise<boolean> {
   });
 }
 
-export async function refreshCatalog(updateRecommended = false): Promise<void> {
+export async function refreshCatalog(
+  updateRecommended = false,
+  change?: Draft,
+): Promise<void> {
   await run(async () => {
     state.catalog = await request("/analyzers", {
-      ...state.draft,
+      ...(change ?? state.draft),
       use_recommended: updateRecommended,
+      ...(change && { detected: state.project.detected }),
     });
+    if (change) {
+      state.draft.language_overrides = change.language_overrides;
+      state.draft.settings.languages = state.catalog.languages;
+      if (!state.catalog.languages.includes("nuxt"))
+        state.draft.settings.prepare_nuxt = false;
+    }
     if (updateRecommended) {
       state.draft.settings.analyzers = state.catalog.analyzers
         .filter((tool) => tool.recommended)
@@ -187,17 +211,20 @@ export async function refreshCatalog(updateRecommended = false): Promise<void> {
 
 export async function prepareNuxt(enabled: boolean): Promise<void> {
   state.draft.settings.prepare_nuxt = enabled;
-  const previous = state.catalog.packages;
   await refreshCatalog();
-  if (state.catalog.packages.some((name) => !previous.includes(name)))
-    state.draft.install_deps = false;
 }
 
-export async function previewChanges(): Promise<boolean> {
+export async function previewChanges(
+  action?: "packages" | "disable" | "verify",
+): Promise<boolean> {
   return run(async () => {
     state.preview = null;
     const draft = JSON.stringify(state.draft);
-    const preview = await request("/installation/preview", state.draft);
+    const preview = await request("/installation/preview", {
+      ...(action === "disable" ? state.project.draft : state.draft),
+      disable: action === "disable",
+      install_deps: action === "packages",
+    });
     if (draft !== JSON.stringify(state.draft))
       throw new Error(t("draftChanged"));
     state.preview = preview;
@@ -205,9 +232,7 @@ export async function previewChanges(): Promise<boolean> {
 }
 
 export async function applyChanges(
-  allowExecution: boolean,
-  confirmPython: boolean,
-  confirmGlobal: boolean,
+  action: "save" | "packages" | "verify" | "disable",
 ): Promise<boolean> {
   const plan = state.preview;
   if (!plan) return false;
@@ -215,10 +240,11 @@ export async function applyChanges(
     state.preview = null;
     const operation = await request("/installation/apply", {
       id: plan.id,
+      action,
       confirmed: true,
-      allow_execution: allowExecution,
-      confirm_python: confirmPython,
-      confirm_global: confirmGlobal,
+      allow_execution: action === "verify" || action === "packages",
+      confirm_python: plan.changes_python,
+      confirm_global: state.draft.global_scope,
     });
     await updateOperation(operation);
   });
@@ -239,7 +265,10 @@ let progressTimeout: number | undefined;
 
 async function updateOperation(operation: Operation): Promise<void> {
   window.clearTimeout(progressTimeout);
-  if (operation.status === "completed") {
+  if (
+    operation.status === "completed" ||
+    (operation.pending_draft && state.operation.status === "running")
+  ) {
     await restoreProject(await request("/projects/current"), operation);
     return;
   }
@@ -307,9 +336,8 @@ async function synchronize(): Promise<void> {
 }
 
 function defaultPage(mode: string, operation: Operation): string {
-  if (resuming.value || operation.pending_draft)
-    return "/installation?step=installation";
-  return mode === "ui" ? "/dashboard" : "/installation";
+  if (resuming.value || operation.pending_draft) return "/settings";
+  return mode === "ui" && state.project.configured ? "/chat" : "/settings";
 }
 
 function pollInterval(): number {

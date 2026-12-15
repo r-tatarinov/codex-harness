@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from ...project_schema import Draft
+from ...project_schema import Draft, Language
 
 TOOL_NAMES = {
     "ruff": "Ruff",
@@ -13,18 +13,12 @@ TOOL_NAMES = {
     "tsc": "TypeScript Compiler",
     "vue-tsc": "Vue TypeScript Compiler",
 }
-SCRIPT_LANGUAGES = ("javascript", "typescript", "vue", "nuxt")
-LANGUAGES = {
-    "eslint": SCRIPT_LANGUAGES,
-    "prettier": SCRIPT_LANGUAGES,
-    "tsc": ("typescript",),
-    "vue-tsc": ("vue", "nuxt"),
-}
 CONFLICTS = {"tsc": ("vue-tsc",), "vue-tsc": ("tsc",)}
 
 
 class CatalogRequest(Draft):
     use_recommended: bool = False
+    detected: list[Language] | None = None
 
 
 class Analyzer(BaseModel):
@@ -42,6 +36,7 @@ class Analyzer(BaseModel):
 
 
 class Catalog(BaseModel):
+    languages: tuple[str, ...]
     analyzers: list[Analyzer]
     packages: tuple[str, ...]
     manager: str | None

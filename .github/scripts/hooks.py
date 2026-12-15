@@ -1,4 +1,5 @@
 import json
+import os
 import runpy
 import shlex
 from contextlib import redirect_stdout
@@ -43,6 +44,7 @@ class HookSmoke:
         self.invoke("UserPromptSubmit", "CHECK_UNAVAILABLE")
         assert json.loads(request.read_text())["input"] == interrupted["input"]
         assert self.retries.scope(self.event).load().consecutive_failed_attempts == 0
+        os.environ["HARNESS_REPORT_CHECKS"] = "1"
         self.event["turn_id"] = "prepared"
         self.invoke("UserPromptSubmit", "PREPARED")
         self.invoke("PreToolUse", "PREPARED")
@@ -56,7 +58,13 @@ class HookSmoke:
         self.unavailable("PostToolUse", "CHECK_FAILED")
         self.unavailable("PostToolUse", "CHECK_FAILED")
         self.unavailable("Stop", "CHECK_FAILED")
-        assert self.retries.scope(self.event).load().consecutive_failed_attempts == 1
+        scope = self.retries.scope(self.event)
+        assert scope.load().consecutive_failed_attempts == 1
+        for stage in ("file", "project"):
+            report = json.loads((scope.path / f"{stage}-results.json").read_text())
+            assert report["status"] == "incomplete"
+            assert report["items"][0]["new"]
+            assert any(row["code"] == "F401" and row["new"] for row in report["items"])
 
     def invoke(self, name: str, expected: str) -> str:
         (command,) = shlex.split(self.hooks[name][0]["hooks"][0]["command"])

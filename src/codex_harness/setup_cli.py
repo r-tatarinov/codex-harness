@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+from dataclasses import replace
 
 from .checks.config import HARNESS_ROOT
 from .checks.projects.files import ProjectLocator
@@ -28,10 +29,16 @@ class SetupCommand:
             setup.global_settings if self.arguments.global_scope else setup.settings
         )
         settings = select(self.project_overrides())
+        local = {} if self.arguments.global_scope else policy.local_values()
         options = InstallationOptions(
             install_deps=self.arguments.install_deps,
             package_manager=self.arguments.package_manager,
             global_scope=self.arguments.global_scope,
+            language_overrides=(
+                local.get("language_overrides")
+                if self.arguments.languages is None
+                else None
+            ),
         )
         if self.arguments.non_interactive or self.arguments.dry_run:
             return self.run_non_interactive_init(setup, setup.plan(settings, options))
@@ -41,7 +48,7 @@ class SetupCommand:
             options,
             automatic_analyzers=self.arguments.analyzers is None
             and (not self.arguments.global_scope)
-            and ("analyzers" not in policy.local_values()),
+            and ("analyzers" not in local),
             confirmed=self.arguments.yes,
         )
         return self.run_interactive_init(setup, menu)
@@ -97,7 +104,10 @@ class SetupCommand:
             )
         registration = HookRegistration(root, self._installation.scripts())
         setup = ProjectSetup(policy, registration)
-        options = InstallationOptions(package_manager=self.arguments.package_manager)
+        options = InstallationOptions(
+            package_manager=self.arguments.package_manager,
+            language_overrides=policy.local_values().get("language_overrides"),
+        )
         settings = setup.settings()
         plan = setup.plan(settings, options)
         shared = None
@@ -108,9 +118,7 @@ class SetupCommand:
         ):
             shared = setup.shared
         elif plan.packages:
-            options = InstallationOptions(
-                install_deps=True, package_manager=self.arguments.package_manager
-            )
+            options = replace(options, install_deps=True)
             plan = setup.plan(settings, options)
         print(
             json.dumps(

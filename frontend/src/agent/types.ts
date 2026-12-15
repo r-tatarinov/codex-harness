@@ -1,0 +1,218 @@
+import type { Meter } from "../usage/types";
+
+export interface Model {
+  model: string;
+  displayName: string;
+  isDefault: boolean;
+  defaultReasoningEffort: string;
+  supportedReasoningEfforts: { reasoningEffort: string }[];
+}
+export interface AgentInfo {
+  version: string;
+  account: string | null;
+  plan: string | null;
+  models: Model[];
+  modes: string[];
+  limits: Meter | null;
+  memory: { v2Ready?: boolean; v2ConsolidatedThreads?: number };
+}
+export interface Thread {
+  id: string;
+  title: string;
+  workspace: string;
+  active: boolean;
+  waiting: boolean;
+  updated: number;
+}
+export interface Item {
+  id: string;
+  type: string;
+  text?: string;
+  command?: string;
+  status?: string;
+  aggregatedOutput?: string;
+  tool?: string;
+  summary?: string[];
+  changes?: { path: string }[];
+}
+export interface Turn {
+  id: string;
+  status: string;
+  error: string | null;
+  items: Item[];
+}
+export interface Approval {
+  canAccept: boolean;
+  key: string;
+  method: string;
+  data: {
+    questions?: {
+      id: string;
+      header: string;
+      question: string;
+      options?: { label: string; description: string }[];
+    }[];
+    command?: string;
+    reason?: string;
+    message?: string;
+    requestedSchema?: { properties: Record<string, { description?: string }> };
+  };
+}
+export interface HookRun {
+  id: string;
+  eventName: string;
+  status: string;
+  durationMs: number | null;
+  statusMessage: string | null;
+  entries: { text: string }[];
+}
+export interface Conversation {
+  workspace: string;
+  turns: Turn[];
+  cursor: string | null;
+  active: string;
+  usage: {
+    total?: { totalTokens: number };
+    last?: { totalTokens: number };
+    modelContextWindow?: number;
+  };
+  plan: { step: string; status: string }[];
+  approvals: Approval[];
+  hooks: HookRun[];
+  memory: boolean;
+}
+export interface Change {
+  path: string;
+  kind: string;
+  patch: string;
+  count?: string | null;
+  old: string | null;
+  turn: string;
+}
+export interface Finding {
+  tool: string;
+  code: string;
+  path: string;
+  message: string;
+  line: number;
+  column: number;
+  new?: boolean;
+}
+export interface Report {
+  items: Finding[];
+  total: number;
+  source: string | null;
+  analyzer?: string;
+  status?: string;
+}
+export interface Metrics {
+  cpu: number;
+  rss: number;
+  peak: number;
+  free: number;
+  used: number;
+  sessions: number;
+  shared: boolean;
+  processes: {
+    pid: number;
+    parent: number;
+    started: number;
+    workspace: string | null;
+    name: string;
+    cpu: number;
+    rss: number;
+    thread: string;
+  }[];
+}
+export interface Artifact {
+  id: string;
+  path: string;
+  size: number;
+  modified: number;
+  kind: string;
+  eligible: boolean;
+  reason:
+    | "ownership"
+    | "protected"
+    | "recent"
+    | "tracked"
+    | "inUse"
+    | "unverified"
+    | null;
+  readable: boolean;
+}
+export interface Cleanup {
+  id: string;
+  bytes: number;
+  files: string[];
+}
+export interface Goal {
+  objective: string;
+  status: string;
+  tokenBudget: number | null;
+  tokensUsed: number;
+}
+export interface AgentRoutes {
+  "/agent/status": AgentInfo;
+  "/agent/hooks": { review: boolean };
+  "/threads/list": { threads: Thread[]; cursor: string | null };
+  "/threads/new": { id: string; workspace: string };
+  "/threads/read": Conversation;
+  "/threads/manage": object;
+  "/turns/start": { id: string };
+  "/turns/stop": object;
+  "/turns/goal": { goal?: Goal | null };
+  "/approvals/respond": object;
+  "/memory/notes": { text: string };
+  "/memory/workspace": { enabled: boolean };
+  "/memory/summary": { summary: string | null };
+  "/memory/native": { summary: string | null };
+  "/changes/list": { files: Change[]; cursor: string | null };
+  "/changes/file": { patch?: string; content: string };
+  "/quality/report": Report;
+  "/resources": Metrics;
+  "/storage": { items: Artifact[]; limited: boolean };
+  "/storage/read": { text: string };
+  "/storage/preview": Cleanup;
+  "/storage/remove": { removed: number; errors: string[] };
+}
+export interface AgentPayloads {
+  "/agent/hooks": { workspace: string };
+  "/threads/list": { archived: boolean; search: string; cursor: string | null };
+  "/threads/new": { workspace: string };
+  "/threads/read": { thread: string; cursor?: string | null };
+  "/threads/manage": {
+    thread: string;
+    action: string;
+    title: string;
+    confirmed: boolean;
+  };
+  "/turns/start": {
+    thread: string;
+    text: string;
+    model: string;
+    mode: string;
+    effort: string;
+    files: { name: string; value: string }[];
+  };
+  "/turns/stop": { thread: string };
+  "/turns/goal": { thread: string; objective?: string; budget?: number | null };
+  "/approvals/respond": {
+    thread: string;
+    key: string;
+    accept: boolean;
+    answers: Record<string, string>;
+  };
+  "/memory/notes": { workspace: string; text?: string };
+  "/memory/workspace": { workspace: string; enabled?: boolean };
+  "/memory/summary": { thread: string };
+  "/memory/native": { thread: string; enabled: boolean };
+  "/changes/list": { thread: string; mode: string; cursor: string | null };
+  "/changes/file": { thread: string; path: string; tree: boolean };
+  "/quality/report": { thread: string; turn: string };
+  "/resources": { thread?: string; workspace?: string };
+  "/storage": { workspace: string };
+  "/storage/read": { workspace: string; key: string };
+  "/storage/preview": { workspace: string; keys: string[] };
+  "/storage/remove": { workspace: string; key: string; confirmed: true };
+}

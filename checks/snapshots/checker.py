@@ -28,6 +28,7 @@ class SnapshotChecker:
         current: Snapshot,
         *,
         on_unavailable: Callable[[str], None] | None = None,
+        on_findings: Callable[[list[ToolFinding]], None] | None = None,
     ) -> list[ToolFinding] | None:
         changed = self._snapshots.changed_paths(snapshot, current)
         if not changed:
@@ -39,7 +40,10 @@ class SnapshotChecker:
         after = self._orchestrator.analyze_documents(
             documents, on_unavailable=on_unavailable
         )
-        return self._regression_policy.compare(before, after)
+        regressions = self._regression_policy.compare(before, after)
+        if on_findings is not None:
+            on_findings(after)
+        return regressions
 
     def _baseline(self, snapshot: Snapshot, surviving: set[str]) -> list[ToolFinding]:
         if snapshot.findings is not None:

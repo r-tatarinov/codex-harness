@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { state } from "../app";
 import { t } from "../i18n";
-import { stackNames } from "../selection";
+import { stackNames, selected, appliedTools } from "../selection";
 import type { Settings } from "../types";
 
 const { settings, applied, globalScope } = defineProps<{
@@ -33,7 +33,7 @@ const sameStack = computed(() => {
     </dd>
     <dt class="text-muted">{{ t("wStack") }}</dt>
     <dd>
-      {{ globalScope ? t("autoStack") : stackNames(settings.languages) }}
+      {{ stackNames(settings.languages) || t("disabled") }}
       <UBadge
         v-if="!applied && sameStack"
         color="neutral"
@@ -47,7 +47,10 @@ const sameStack = computed(() => {
     <dd>{{ t(settings.profile) }}</dd>
     <dt class="text-muted">{{ t("analyzers") }}</dt>
     <dd class="font-mono wrap-anywhere">
-      {{ settings.analyzers.join(", ") || t("wNoTools") }}
+      {{
+        (applied ? appliedTools : selected).map((tool) => tool.id).join(", ") ||
+        t("disabled")
+      }}
     </dd>
     <dt
       v-if="!globalScope && settings.languages.includes('nuxt')"

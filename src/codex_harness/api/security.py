@@ -62,19 +62,27 @@ class LocalRequests:
         ):
             return
         session: BrowserSession = connection.app.state.session
-        if not session.authenticated(connection.cookies.get(session.cookie, "")):
-            client = connection.client
-            if (
-                connection.scope.get("method") == "GET"
-                and connection.url.path == "/session"
-                and client is not None
-                and client.host == "127.0.0.1"
-                and await asyncio.to_thread(self.peer.same_user, client.port)
-            ):
-                return
-            raise NotAuthorizedException(
-                detail="Reconnect using the link printed by Harness"
-            )
+        if session.authenticated(connection.cookies.get(session.cookie, "")):
+            if handler.opt.get("local_only") and not await self._same_user(connection):
+                raise PermissionDeniedException(detail="Local browser required")
+            return
+        if (
+            connection.scope.get("method") == "GET"
+            and connection.url.path == "/session"
+            and await self._same_user(connection)
+        ):
+            return
+        raise NotAuthorizedException(
+            detail="Reconnect using the link printed by Harness"
+        )
+
+    async def _same_user(self, connection: ASGIConnection) -> bool:
+        client = connection.client
+        return (
+            client is not None
+            and client.host == "127.0.0.1"
+            and await asyncio.to_thread(self.peer.same_user, client.port)
+        )
 
     def secure_headers(self, message: Message, scope: Scope) -> None:
         if message["type"] == "http.response.start":

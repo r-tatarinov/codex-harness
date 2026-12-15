@@ -1,15 +1,15 @@
 ---
-title: "Dashboard and local PWA"
-description: "Configure hooks in the browser, switch projects and reopen the dashboard after an offline session."
+title: "Agent Workspace and local PWA"
+description: "Chat with Codex, review changes and hooks, compare token usage and check subscription limits in the local PWA."
 position: 6
 icon: i-lucide-monitor
 ---
 
-# Dashboard and local PWA
+# Agent Workspace and local PWA
 
 ## Open the installer
 
-Choose Linux `.run`, Windows `.exe` or macOS `.dmg` in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python 3.12+ environment, port and optional shared tools. Shared tools use existing Node.js and npm without changing project dependencies. Open the address shown after setup or your existing PWA icon and choose **Global → Installation**.
+Choose Linux `.run`, Windows `.exe` or macOS `.dmg` in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python 3.12+ environment, port and optional shared tools. Shared tools use existing Node.js and npm without changing project dependencies. Open the address shown after setup or your existing PWA icon and choose **Global → Settings**.
 
 For a manual installation from PyPI, run
 
@@ -18,9 +18,9 @@ python -m pip install "codex-harness[pwa]"
 codex-harness init --global --pwa
 ```
 
-Without Node.js, first global setup suggests Python tools only. Existing selections are preserved. For frontend checks, open **Dependencies**, review the shared directory, package versions and SonarJS terms, then authorize installation if needed. Harness uses your npm and verifies the selected tools before saving. A failed check leaves the proposed policy unapproved.
+Without Node.js, first global setup suggests Python tools only. Existing selections are preserved. For frontend checks, open **Dependencies**, review the shared directory, package versions and SonarJS terms, then authorize installation if needed. Package installation uses your npm and leaves policy approval pending.
 
-Review the diff, confirm the global settings, restart Codex and check `/hooks`. In a project, installing local packages and preparing Nuxt types require separate permission. Review the new plan after project dependency changes.
+Open **Settings** and switch tabs to edit one draft. **Languages** controls checks for detected technologies. In a workspace, choose **Default**, **Enable** or **Disable** per language. **Reset languages** restores inheritance. Review the selected tools under **Analyzers**, including Python options in each tool’s details. **Quality gates** controls timeouts, retries and exclusions. **Environment** shows runtime details. Use **Preview** to inspect the diff. **Save** applies ordinary settings directly. Changes requiring checks or hook registration are stored as a local draft. Review the diff and use **Check and apply** to activate them. The current policy remains in effect until then. Run **Diagnostics** separately. After hook changes, restart Codex and check `/hooks`. In a project, installing local packages and preparing Nuxt types require separate permission. Review the new plan after project dependency changes.
 
 ## Manage a workspace
 
@@ -38,6 +38,43 @@ Inspect **Analyzers**, **Profiles**, **Rules** and **Hooks**. Use **Diagnostics*
 If a hook reports `CHECK_UNAVAILABLE`, select the project in **Diagnostics** and run `doctor`. Work can continue with incomplete coverage. After fixing the tool, start a new request to capture a complete baseline.
 
 When hook updates are available, choose **Review changes** to preview missing registrations and timeout increases. If the dashboard reports a conflict, open **Hooks** to check the affected command and its configuration file. [Setup rules](cli.md#initialize) explain which registrations need manual review.
+
+## Work with Codex
+
+Install Codex CLI on PATH, run `codex login` if needed and open **Chat**. Tested with Codex 0.177.4. The local App Server uses the CLI account, model access, sandbox, tools and hooks. Codex still needs its provider connection. Experimental goals, memory and thread operations depend on the CLI version and account. A missing CLI does not prevent dashboard use.
+
+In **Global**, expand a workspace or start a general chat in its own empty directory under `~/.codex/harness/chats/`. General chats use a restricted workspace sandbox. Selecting a project narrows history to that workspace. Search, rename, archive, restore or confirm permanent deletion in the chat menu. Codex owns the history. Deleting a conversation does not remove its working directory.
+
+Click **Add project** below **New chat**. Use **Choose folder** to pick the root in the system dialog or enter a path such as `~/projects/shop`. Check the path and click **Add and open chat**. In **Global**, this opens a new chat in the project group alongside its CLI and IDE threads. From a project, it switches workspaces. The top-right menu also offers **Add project** and keeps your current section open. Harness remembers the directory without changing project files or Codex trust.
+
+The dialog runs on the computer running Harness. On Linux it uses Zenity or KDialog. If there is no graphical desktop or picker, enter the path manually. Use a directory you own, without symbolic links. Home, system roots and Codex data are excluded. If Harness cannot verify the local browser user, run `codex-harness ui --cwd PATH` on the host.
+
+Choose a model and reasoning effort. Attach up to eight text files or images (640 KiB total), use Plan for planning or set a Goal and token budget when supported. Review command and tool requests before approving. Switching chats leaves the task running. Stop interrupts the selected turn. This panel allows one concurrent turn per project. Separate CLI clients can still edit the same files.
+
+- **Changes** shows recorded patches from the last turn or session in chronological pages. Select a line and add a comment to the next prompt. Source shows the current file. Working tree includes terminal edits, user edits and other sessions without assigning authorship. Git is required for this view. Symbolic links, sensitive paths, binary and large files are restricted.
+- **Quality** shows observed hook runs and available baseline or comparison results for the latest turn. Open a finding to inspect the line or add it to the prompt. Missing reports do not mean success. Check trust with `/hooks`.
+- **Memory** sends saved workspace notes and explicitly shared global notes in future turns. Save an answer from the chat or edit the notes directly. Use **Use Codex memory in this project** in Settings → Memory or Chat to opt in for every Harness chat in that project. This switch saves immediately, takes effect on the next turn and defaults to off. Native Codex memory may include other workspaces. The CLI may return no summary. Earlier messages retain their original context.
+- **Resources** samples visible processes and disk usage. Session and workspace totals cover attributable terminals and opened session files. Shared RSS and CPU are global. Peaks cover observed samples. Scan storage on demand. Only recognized inactive Harness logs and Ruff cache files older than seven days are deletion candidates, with preview, confirmation and a fresh safety check. Temporary files and build outputs are read-only. Where ownership cannot be verified cleanup is unavailable.
+
+Open a process to inspect its parent and observed children or follow a verified session link. Scan storage, select eligible files and review the paths and total before confirming. Open a protected row to see why removal is unavailable. Session history is managed in Chat.
+
+## Usage analytics
+
+Open **Usage analytics** to see local activity in the current workspace. **Global** includes connected workspaces and general chats. The report reads indexed Codex sessions, including archives. Chats with no confirmed owner are excluded by default. Include them only if you recognize the local history. Chats tied to a different account stay excluded.
+
+Choose dates, day, week or month grouping and an optional comparison with the preceding period of equal length. Select a metric to plot it. Filter by model, reasoning effort, workspace or session, split the chart into series and click a legend item to hide it. Select a breakdown row to list its sessions, then select a session to open Chat.
+
+- Cached input and reasoning output are already included in the token totals. One user turn can involve multiple observed model calls. Attributed subagent calls count towards the parent session. Durations use timed turns only.
+- **Account** displays the daily history and summary returned by Codex. These totals may include other devices. Local filters apply only to local activity.
+- **Limits & credits** uses the last available account snapshot per interval. Gaps indicate missing observations. A balance change alone cannot identify a purchase or charge. Harness does not estimate subscription costs from API prices.
+
+## Subscription & billing
+
+In **Global**, check the plan, remaining usage, reset countdowns and available credits. Chat shows the main windows in every workspace. Refresh to check a window after its reset time. Availability depends on your CLI and account.
+
+**Review reset** opens a preview. If only a count is available, Codex chooses the reset. **Use one reset** spends a saved reset after a fresh check. If the result is uncertain, check [Codex usage](https://chatgpt.com/codex/settings/usage) before acting again. Harness never automatically retries a reset.
+
+Confirm the external link to manage credits or open [ChatGPT billing settings](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform) for subscription status, invoices and renewal options. Check the signed-in account on the destination page. The panel cannot show a full transaction history or renewal date when Codex omits them.
 
 ## Reconnect
 

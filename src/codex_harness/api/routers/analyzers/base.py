@@ -6,10 +6,11 @@ from codex_harness.checks.analyzers.frontend.installation import FrontendDepende
 
 from ....checks.analyzers.base import AnalyzerAdapter
 from ....checks.analyzers.catalog import CONFIGURATIONS
+from ....checks.projects.schema import TOOL_LANGUAGES
 from ...context import ProjectContext
 from ...environment import ToolEnvironment
 from ...project_schema import Draft
-from .schemas import CONFLICTS, LANGUAGES, TOOL_NAMES, Analyzer, Catalog, CatalogRequest
+from .schemas import CONFLICTS, TOOL_NAMES, Analyzer, Catalog, CatalogRequest
 
 
 class AnalyzersBaseRouter(Controller):
@@ -19,6 +20,13 @@ class AnalyzersBaseRouter(Controller):
         self, project: ProjectContext, tools: ToolEnvironment, draft: CatalogRequest
     ) -> Catalog:
         settings = project.settings_for(draft)
+        if draft.detected is not None and draft.language_overrides is not None:
+            inherited = project.policy.defaults.resolve(
+                project.root,
+                {"language_overrides": draft.language_overrides},
+                tuple(draft.detected),
+            )
+            settings = replace(settings, languages=inherited.languages)
         recommended = project.setup.recommended(
             settings.languages, global_scope=draft.global_scope
         )
@@ -35,6 +43,7 @@ class AnalyzersBaseRouter(Controller):
             else dependencies.dependency_plan()
         )
         return Catalog(
+            languages=settings.languages,
             analyzers=[
                 self._describe(
                     adapter, draft, dependencies, tools, adapter.name in recommended
@@ -57,7 +66,7 @@ class AnalyzersBaseRouter(Controller):
     ) -> Analyzer:
         settings = dependencies.settings
         name = adapter.name
-        languages = LANGUAGES.get(name, ("python",))
+        languages = TOOL_LANGUAGES.get(name, ("python",))
         versions = tools.dependency_versions(name, dependencies, draft.python)
         missing = [key for key, value in versions.items() if not value]
         available = adapter.available(settings.path)

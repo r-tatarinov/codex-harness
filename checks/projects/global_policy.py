@@ -8,6 +8,7 @@ from pathlib import Path
 from codex_harness.checks.config.table import ConfigurationTable
 from codex_harness.checks.projects.parsing import ProjectConfiguration
 
+from ..config.parsing import boolean, string_list
 from ..storage import AtomicFile
 from .schema import (
     FRONTEND_ANALYZERS,
@@ -40,22 +41,28 @@ class GlobalPolicy:
         return ProjectSettings(
             str(root),
             languages=LANGUAGES,
-            analyzers=tuple(enabled) or self.PROJECT.selected_analyzers(("python",)),
+            analyzers=tuple(enabled) or ProjectSettings.selected_analyzers(("python",)),
         )
 
     def resolve(
         self, root: Path, overrides: dict, detected: tuple[str, ...]
     ) -> ProjectSettings:
         defaults = self.load(root)
-        languages = overrides.get("languages", detected)
-        if not isinstance(languages, (list, tuple)) or not languages:
-            raise ValueError("Select at least one project language")
-        values = defaults.values()
+        values = defaults.values() | overrides
+        choices = values.pop("language_overrides", {})
+        if "languages" in overrides:
+            if "language_overrides" in overrides:
+                raise ValueError("Choose fixed languages or language overrides")
+            languages = string_list(overrides["languages"], "languages")
+            if not languages:
+                raise ValueError("Select at least one project language")
+        else:
+            languages = self._languages(defaults.languages, detected, choices)
         values["languages"] = list(languages)
-        values["analyzers"] = list(
-            self.PROJECT.selected_analyzers(languages, defaults.analyzers)
-        )
-        values.update(overrides)
+        if "analyzers" not in overrides:
+            values["analyzers"] = list(
+                ProjectSettings.selected_analyzers(languages, defaults.analyzers)
+            )
         if values["profile"] == "custom":
             values["rules"] = defaults.rules | values["rules"]
         elif "rules" not in overrides:
@@ -63,6 +70,18 @@ class GlobalPolicy:
         values["limits"] = defaults.limits | values["limits"]
         configuration = self.PROJECT(root)
         return configuration.parse_project({"schema_version": 1, **values})
+
+    def _languages(
+        self, allowed: tuple[str, ...], detected: tuple[str, ...], choices: dict
+    ) -> tuple[str, ...]:
+        self.table.require(choices, "language_overrides", set(LANGUAGES))
+        for key, value in choices.items():
+            boolean(value, f"language_overrides.{key}")
+        enabled = [name for name in detected if choices.get(name, name in allowed)]
+        enabled.extend(
+            name for name in LANGUAGES if choices.get(name) and name not in detected
+        )
+        return tuple(enabled)
 
     def load(self, root: Path) -> ProjectSettings:
         if self.path.resolve() != self.path:

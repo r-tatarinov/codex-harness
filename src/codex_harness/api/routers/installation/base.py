@@ -12,7 +12,6 @@ from ...context import ProjectContext
 from ...environment import ToolEnvironment
 from ...project_schema import Draft
 from ...state import Preview
-from ..analyzers.schemas import LANGUAGES
 from ..rules.catalog import RuleCatalog
 from .schemas import Confirmation
 
@@ -34,6 +33,7 @@ class InstallationBaseRouter(Controller):
         settings, python_text = self._validate_draft(project, catalog, draft)
         options = InstallationOptions(
             global_scope=draft.global_scope,
+            language_overrides=draft.language_overrides,
             python_config=python_text,
             install_deps=draft.install_deps,
             package_manager=draft.package_manager,
@@ -43,19 +43,24 @@ class InstallationBaseRouter(Controller):
         self._check_revision(
             project, draft, "Configuration changed while preparing the plan"
         )
-        preview = self._describe(plan, python_text is not None, tools)
+        actions = project.setup.required_actions(plan)
+        preview = self._describe(plan, actions, tools)
         project.review = preview, plan, draft
         return preview
 
     def confirm_installation(
         self, project: ProjectContext, payload: Confirmation
-    ) -> tuple[InstallationPlan, Draft]:
+    ) -> tuple[Preview, InstallationPlan, Draft]:
         review = project.review
         if not review or review[0].id != payload.id:
             raise HTTPException(
                 status_code=409, detail="Preview expired. Review the current plan."
             )
-        preview, plan, draft = review
+        preview, _, draft = review
+        if (payload.action == "packages") != draft.install_deps or (
+            payload.action == "disable"
+        ) != draft.disable:
+            raise ValueError("Action does not match preview")
         self._check_permissions(preview, payload)
         if draft.global_scope and not payload.confirm_global:
             raise ValueError(
@@ -65,7 +70,7 @@ class InstallationBaseRouter(Controller):
         self._check_revision(
             project, draft, "Configuration changed. Review the current plan."
         )
-        return plan, draft
+        return review
 
     def _check_revision(
         self, project: ProjectContext, draft: Draft, message: str
@@ -79,8 +84,9 @@ class InstallationBaseRouter(Controller):
         settings = project.settings_for(draft)
         if draft.disable:
             return settings, None
-        if not settings.languages or (
-            not settings.analyzers and project.setup.recommended(settings.languages)
+        if (not settings.languages and draft.language_overrides is None) or (
+            not settings.active_analyzers
+            and project.setup.recommended(settings.languages)
         ):
             raise ValueError("Select a project stack and at least one analyzer")
         catalog.validate(project, settings, global_scope=draft.global_scope)
@@ -94,7 +100,7 @@ class InstallationBaseRouter(Controller):
         return settings, self.writer.dump(python) if changed else None
 
     def _describe(
-        self, plan: InstallationPlan, edits_python: bool, tools: ToolEnvironment
+        self, plan: InstallationPlan, actions: list[str], tools: ToolEnvironment
     ) -> Preview:
         files = []
         if plan.installs_packages and plan.package_manager:
@@ -113,19 +119,19 @@ class InstallationBaseRouter(Controller):
             warnings=self._warnings(plan),
             blockers=self._blockers(plan, tools),
             package_files=files,
-            requires_execution=not (plan.options.disable or plan.options.global_scope),
+            required_actions=actions,
+            requires_execution="verify" in actions,
             changes_python=python_path in plan.changes
-            and (plan.previous[python_path] is not None or edits_python),
+            and (
+                plan.previous[python_path] is not None
+                or plan.options.python_config is not None
+            ),
         )
 
     def _warnings(self, plan: InstallationPlan) -> list[str]:
         if plan.options.disable or plan.options.global_scope:
             return []
-        languages = set(plan.settings.languages)
-        if any(
-            languages.isdisjoint(LANGUAGES.get(name, ("python",)))
-            for name in plan.settings.analyzers
-        ):
+        if plan.settings.active_analyzers != plan.settings.analyzers:
             return ["stack_mismatch"]
         return []
 
@@ -153,8 +159,14 @@ class InstallationBaseRouter(Controller):
         return blockers
 
     def _check_permissions(self, preview: Preview, payload: Confirmation) -> None:
+        if payload.action == "save" and preview.required_actions:
+            return
         if preview.blockers:
             raise ValueError("Resolve preview blockers before applying")
+        if payload.action == "packages":
+            if not preview.package_files or not payload.allow_execution:
+                raise ValueError("Confirm the dependency installation")
+            return
         if preview.requires_execution and not payload.allow_execution:
             raise ValueError("Confirm execution of the selected project tools")
         if preview.changes_python and not payload.confirm_python:

@@ -2,7 +2,7 @@ import importlib
 from collections.abc import Callable
 from dataclasses import replace
 
-from .checks.projects.schema import PYTHON_ANALYZERS, ProjectSettings
+from .checks.projects.schema import LANGUAGES, PYTHON_ANALYZERS, ProjectSettings
 from .installation_schema import InstallationOptions, InstallationPlan
 from .project_setup import ProjectSetup
 
@@ -61,13 +61,10 @@ class SetupMenu:
         languages = ", ".join(self._settings.languages) or "none"
         analyzers = ", ".join(self._settings.analyzers) or "none"
         choices = [
+            choice(f"Languages and frameworks: {languages}", self._languages),
             choice(f"Analyzers: {analyzers}", self._analyzers),
             choice(f"Quality profile: {self._settings.profile}", self._profile),
         ]
-        if not shared:
-            choices.insert(
-                0, choice(f"Languages and frameworks: {languages}", self._languages)
-            )
         return self._questionary.select(
             "Global setup" if shared else "Project setup",
             choices=[
@@ -88,20 +85,18 @@ class SetupMenu:
     def _languages(self) -> None:
         values = self._checkbox(
             "Languages and frameworks",
-            {
-                name: name
-                for name in ("python", "javascript", "typescript", "vue", "nuxt")
-            },
+            {name: name for name in LANGUAGES},
             self._settings.languages,
         )
-        if values is None:
+        if values is None or values == self._settings.languages:
             return
         analyzers = (
             self._setup.recommended(values)
             if self._automatic_analyzers
             else self._settings.analyzers
         )
-        self._update(replace(self._settings, languages=values, analyzers=analyzers))
+        if self._update(replace(self._settings, languages=values, analyzers=analyzers)):
+            self._options = replace(self._options, language_overrides=None)
 
     def _analyzers(self) -> None:
         action = self._questionary.select(

@@ -88,7 +88,7 @@ export function dependencies(request) {
   const missing = packages.filter((name) => !local.filename(name));
   if (missing.length)
     throw new Error(
-      `Frontend setup incomplete. Missing analyzer packages: ${missing.join(", ")}. Update the shared tools through the Harness desktop installer or approve project dependencies in Installation. Hooks do not install packages.`,
+      `Frontend setup incomplete. Missing analyzer packages: ${missing.join(", ")}. Update the shared tools through the Harness desktop installer or approve project dependencies in Settings. Hooks do not install packages.`,
     );
   const seen = new Set();
   for (const name of packages) {

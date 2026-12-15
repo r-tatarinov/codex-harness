@@ -72,6 +72,7 @@ class Draft(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     revision: str
     global_scope: bool = False
+    language_overrides: dict[str, bool] | None = None
     settings: ProjectOptions
     python: PythonConfig
     install_deps: bool = False

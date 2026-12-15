@@ -8,7 +8,7 @@ from ...project_schema import ProjectRef
 from ...workspace import Workspace
 from ..rules.catalog import RuleCatalog
 from .base import ProjectsBaseRouter
-from .schemas import ProjectInfo, Selection
+from .schemas import ProjectDirectory, ProjectInfo, Selection
 
 
 class ProjectsRouter(ProjectsBaseRouter):
@@ -17,6 +17,23 @@ class ProjectsRouter(ProjectsBaseRouter):
     @get(sync_to_thread=True)
     def get(self, space: NamedDependency[Workspace]) -> list[ProjectRef]:
         return space.projects()
+
+    @post(
+        "/pick-directory",
+        status_code=200,
+        sync_to_thread=True,
+        opt={"local_only": True},
+    )
+    def pick_directory(
+        self, locked: NamedDependency[Workspace]
+    ) -> dict[str, str | None]:
+        return {"path": locked.picker.choose()}
+
+    @post("/connect", status_code=200, sync_to_thread=True, opt={"local_only": True})
+    def connect(
+        self, data: JSONBody[ProjectDirectory], locked: NamedDependency[Workspace]
+    ) -> ProjectRef:
+        return locked.add_project(data.path)
 
 
 class CurrentProjectRouter(ProjectsBaseRouter):

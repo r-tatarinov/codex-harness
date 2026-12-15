@@ -19,9 +19,59 @@ with TestClient(app, base_url=origin) as client:
         assert client.get(path).status_code == 404
     client.headers.update({"Origin": origin, "X-Harness": "1"})
     assert client.get("/session").status_code == 401
+    assert client.get("/agent/status").status_code == 401
+    assert client.get("/account").status_code == 401
+    directory = {"path": str(root), "confirmed": True}
+    assert client.post("/projects/pick-directory", json={}).status_code == 401
+    assert client.post("/projects/connect", json=directory).status_code == 401
+    assert client.post("/usage/report", json={}).status_code == 401
+    assert client.post("/resources", json={}).status_code == 401
     login = client.post("/session", json={"token": session.token})
     client.headers["X-Project"] = login.json()["project_id"]
+    assert client.post("/projects/pick-directory", json={}).status_code == 403
+    assert client.post("/projects/connect", json=directory).status_code == 403
+    assert client.get("/account").status_code == 403
+    assert client.get("/account/usage").status_code == 403
+    for _ in range(2):
+        reset = client.post("/account/reset/preview", json={"creditId": None})
+        assert reset.status_code == 403
+    assert client.post("/usage/report", json={"include_unknown": 1}).status_code == 422
     draft = client.get("/projects/current").json()["draft"]
     assert len(client.get("/profiles").json()) == 3
-    assert client.post("/installation/preview", json=draft).status_code == 200
+    preview = client.post("/installation/preview", json=draft).json()
+    assert "hooks" in preview["required_actions"]
+    save = {
+        "id": preview["id"],
+        "action": "save",
+        "confirmed": True,
+        "allow_execution": False,
+        "confirm_python": False,
+    }
+    assert (
+        client.post("/installation/apply", json=save).json()["pending_draft"] == draft
+    )
+    assert client.post("/installation/apply", json=save).status_code == 409
     assert not (root / ".codex").exists()
+    assert client.post("/installation/discard", json={}).json()["pending_draft"] is None
+    scope = {"workspace": client.headers["X-Project"]}
+    assert not client.post("/memory/workspace", json=scope).json()["enabled"]
+    client.post("/memory/workspace", json=scope | {"enabled": True})
+    assert client.post("/memory/workspace", json=scope).json()["enabled"]
+    notes = {"text": "Use the existing project style."}
+    assert client.post("/memory/notes", json=scope | notes).json() == notes
+    assert client.post("/memory/notes", json=scope).json() == notes
+    assert client.post("/memory/notes", json={"workspace": "global"}).status_code == 422
+    assert client.post("/resources", json={}).json()["free"] >= 0
+    assert client.post("/storage", json=scope).status_code == 200
+    assert client.post("/storage", json={"workspace": "global"}).status_code == 422
+    assert (
+        client.post("/storage/preview", json=scope | {"keys": ["main.py"]}).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/storage/remove", json=scope | {"key": "x", "confirmed": False}
+        ).status_code
+        == 422
+    )
+    assert (root / "main.py").exists()

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.3.11"
-description = "Deterministic code quality hooks for OpenAI Codex CLI that prevent new violations and complexity regressions."
+version = "0.4.0"
+description = "Catch new issues in Codex edits and review code alongside chat in a local workspace for OpenAI Codex CLI."
 authors = [{ name = "Roman Tatarinov", email = "r.tatarinov@codex-harness.net" }]
 keywords = [
     "codex", "codex-harness", "openai-codex", "codex-cli", "codex-hooks",
@@ -47,6 +47,7 @@ Changelog = "https://github.com/r-tatarinov/codex-harness/releases"
 [project.optional-dependencies]
 init = ["questionary>=2,<3", "rich>=14,<16"]
 pwa = [
+    "psutil>=7.2,<8",
     "litestar>=2.25,<3",
     "pydantic>=2.14,<3",
     "uvicorn>=0.56,<0.57",
@@ -64,6 +65,12 @@ include-package-data = false
 packages = [
     "codex_harness",
     "codex_harness.api",
+    "codex_harness.api.agent",
+    "codex_harness.api.routers.account",
+    "codex_harness.api.routers.usage",
+    "codex_harness.api.routers.agent",
+    "codex_harness.api.routers.review",
+    "codex_harness.api.routers.resources",
     "codex_harness.api.routers",
     "codex_harness.api.routers.application",
     "codex_harness.api.routers.analyzers",

@@ -59,14 +59,14 @@ class ProjectInspector:
                 "UNKNOWN",
                 "No trusted Codex project entry. Automatic checks will be skipped.",
             )
-        if not project.analyzers:
+        if not project.active_analyzers:
             return Check(
                 "Global checks", "UNKNOWN", "No selected analyzer matches this stack."
             )
         return Check(
             "Global checks",
             "PASS",
-            f"{', '.join(project.languages)} → {', '.join(project.analyzers)}",
+            f"{', '.join(project.languages)} → {', '.join(project.active_analyzers)}",
         )
 
     def _check_tool(self, tool: ToolConfig) -> Check:

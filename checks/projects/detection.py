@@ -4,7 +4,7 @@ from pathlib import Path
 from codex_harness.checks.projects.parsing import ProjectConfiguration
 
 from .files import ProjectFiles
-from .schema import ProjectSettings
+from .schema import SCRIPT_SUFFIXES, ProjectSettings
 
 
 class StackDetector:
@@ -19,8 +19,8 @@ class StackDetector:
             found.append("python")
         found.extend(self._package_languages(root / "package.json"))
         detected = {
-            "javascript": bool(suffixes & {".js", ".jsx", ".mjs", ".cjs"}),
-            "typescript": bool(suffixes & {".ts", ".tsx", ".mts", ".cts"})
+            "javascript": bool(suffixes & SCRIPT_SUFFIXES["javascript"]),
+            "typescript": bool(suffixes & SCRIPT_SUFFIXES["typescript"])
             or (root / "tsconfig.json").exists(),
             "vue": ".vue" in suffixes,
             "nuxt": any(root.glob("nuxt.config.*")),

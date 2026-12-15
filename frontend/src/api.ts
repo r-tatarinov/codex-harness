@@ -1,9 +1,12 @@
+import type { AgentRoutes, AgentPayloads } from "./agent/types";
+import type { UsageRoutes, UsagePayloads } from "./usage/types";
 import { ref } from "vue";
 import type {
   Catalog,
   Draft,
   Finding,
   Hook,
+  Language,
   Operation,
   Policy,
   Preview,
@@ -21,12 +24,14 @@ interface Session {
   project_id: string;
 }
 
-interface Routes {
+interface Routes extends AgentRoutes, UsageRoutes {
   "/application/startup": { enabled: boolean };
   "/application/stop": { status: "stopped" };
   "/application/launcher": { installed: boolean; path: string };
   "/session": Session;
   "/projects": ProjectRef[];
+  "/projects/pick-directory": { path: string | null };
+  "/projects/connect": ProjectRef;
   "/projects/current": Project;
   "/projects/select": Project;
   "/analyzers": Catalog;
@@ -43,20 +48,26 @@ interface Routes {
   "/installation/status": Operation;
 }
 
-interface Payloads {
+interface Payloads extends AgentPayloads, UsagePayloads {
   "/application/startup": { enabled: boolean; confirmed: true } | undefined;
   "/application/stop": { confirmed: true };
   "/application/launcher":
     { action: "install" | "remove"; confirmed: true } | undefined;
   "/session": { token: string } | undefined;
   "/projects/select": { id: string };
-  "/analyzers": Draft & { use_recommended?: boolean };
+  "/projects/pick-directory": Record<string, never>;
+  "/projects/connect": { path: string; confirmed: true };
+  "/analyzers": Draft & {
+    use_recommended?: boolean;
+    detected?: Language[];
+  };
   "/rules": Draft;
   "/diagnostics/run": { allow_execution: true };
   "/diagnostics/check": { files: string[]; allow_execution: true };
   "/installation/preview": Draft;
   "/installation/discard": Record<string, never>;
   "/installation/apply": {
+    action: "save" | "packages" | "verify" | "disable";
     id: string;
     confirmed: true;
     allow_execution: boolean;
@@ -103,19 +114,30 @@ function detail(data: unknown, status: number): string {
   return `${t("requestFailed")} (HTTP ${status.toString()})`;
 }
 
-async function fetchLocal(path: string, body?: unknown): Promise<Response> {
+function requestTimeout(path: string): number {
+  if (path === "/session") return 10000;
+  if (
+    path === "/diagnostics/run" ||
+    path === "/diagnostics/check" ||
+    path === "/projects/pick-directory"
+  )
+    return 300000;
+  return 30000;
+}
+export async function fetchLocal(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<Response> {
   const headers = new Headers({ "X-Harness": "1" });
   if (path !== "/session") headers.set("X-Project", currentProject);
-  let timeout = 30000;
-  if (path === "/session") timeout = 10000;
-  if (path === "/diagnostics/run" || path === "/diagnostics/check")
-    timeout = 300000;
+
   const init: RequestInit = {
     headers,
     mode: "same-origin",
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(timeout),
+    signal: signal ?? AbortSignal.timeout(requestTimeout(path)),
   };
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -125,10 +147,34 @@ async function fetchLocal(path: string, body?: unknown): Promise<Response> {
   try {
     return await fetch(path, init);
   } catch (error) {
+    if (signal?.aborted) throw error;
     if (error instanceof DOMException && error.name === "TimeoutError")
       throw new Error(t("requestTimedOut"), { cause: error });
     if (connection.value !== "stopped") connection.value = "offline";
     throw error;
+  }
+}
+
+export async function* streamLines(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  const response = await fetchLocal(path, body, signal);
+  if (!response.ok || !response.body)
+    throw new Error("HTTP " + response.status.toString());
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || signal.aborted) return;
+      const lines = (pending + value).split("\n");
+      pending = lines.pop() ?? "";
+      for (const line of lines) if (line) yield line;
+    }
+  } finally {
+    reader.releaseLock();
   }
 }
 
@@ -143,7 +189,8 @@ export async function request(path: string, body?: unknown): Promise<unknown> {
     connection.value = "login";
   }
   const data: unknown = await response.json();
-  if (!response.ok) throw new Error(detail(data, response.status));
+  if (!response.ok)
+    throw new Error(detail(data, response.status), { cause: response.status });
   return data;
 }
 

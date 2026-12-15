@@ -34,23 +34,8 @@ watch(
 );
 
 router.beforeEach(
-  (next) =>
-    phase.value !== "running" ||
-    (next.path === "/installation" && next.query.step === "installation") ||
-    "/installation?step=installation",
+  (next) => phase.value !== "running" || next.path === "/settings",
 );
-
-watch(phase, async (status, previous) => {
-  if (status === "running") {
-    await router.replace("/installation?step=installation");
-  } else if (
-    status === "completed" &&
-    (previous === "running" ||
-      router.currentRoute.value.query.step === "installation")
-  ) {
-    await router.replace("/installation?step=completion");
-  }
-});
 
 watch(initialPage, async (path, previous) => {
   if (!previous && launchAtRoot && phase.value !== "running")

@@ -35,11 +35,12 @@ class FrontendCatalog:
         }
         environment = self.dependencies.environment
         tools: dict[str, ToolConfig] = {}
+        active = self.project.frontend_analyzers
         for name in FRONTEND_ANALYZERS:
             packages = self.dependencies.tool_packages(name)
             tools[name] = ToolConfig(
                 name=name,
-                enabled=name in self.project.analyzers,
+                enabled=name in active,
                 use_project_config=True,
                 timeout_seconds=self.project.file_timeout,
                 plugins=(),
@@ -50,7 +51,7 @@ class FrontendCatalog:
                     "packages": sorted(packages),
                     "tool_root": str(
                         environment.resolve(packages)
-                        if name in self.project.analyzers
+                        if name in active
                         else self.project.path
                     ),
                 },

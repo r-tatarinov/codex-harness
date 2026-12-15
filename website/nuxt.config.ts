@@ -20,7 +20,7 @@ const baseURL = "/";
 const domain = origin + baseURL;
 const title = "Codex Harness";
 const description =
-  "Deterministic code quality guardrails for OpenAI Codex CLI by Roman Tatarinov.";
+  "Codex Harness checks Codex edits for new issues and brings chat, code review and quality checks into one local workspace.";
 const pages = readdirSync(resolve(root, "docs"))
   .filter((name) => name.endsWith(".md"))
   .map((name) => name.slice(0, -3));

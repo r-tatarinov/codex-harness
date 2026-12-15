@@ -1,12 +1,15 @@
 import json
+import os
+from collections import Counter
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import asdict
 from pathlib import Path
 
 from codex_harness.hooks.parsing import RetryDocument
 from codex_harness.hooks.validation import HookInput
 
+from ..checks.analyzers.schema import ToolFinding
 from ..checks.locking import FileLock
 from ..checks.storage import AtomicFile
 from .schema import AttemptState
@@ -15,6 +18,7 @@ from .schema import AttemptState
 class RetryScope:
     def __init__(self, path: Path) -> None:
         self.path = path
+        self.reporting = os.environ.get("HARNESS_REPORT_CHECKS") == "1"
         self._parser = RetryDocument(path.name)
         self._attempts = AtomicFile(path / "attempts.json")
 
@@ -23,6 +27,37 @@ class RetryScope:
         self.path.mkdir(parents=True, exist_ok=True)
         with FileLock(self.path / "scope.lock").held(blocking=blocking):
             yield
+
+    def report(
+        self,
+        after: list[ToolFinding],
+        regressions: list[ToolFinding],
+        *,
+        project: bool = False,
+        incomplete: bool,
+    ) -> None:
+        if not self.reporting:
+            return
+        with suppress(OSError, ValueError, TypeError):
+            records = AtomicFile(
+                self.path / ("project-results.json" if project else "file-results.json")
+            )
+            items = [asdict(item) | {"new": True} for item in regressions[:5000]]
+            fresh = Counter(regressions)
+            for item in after:
+                if len(items) == 5000:
+                    break
+                if fresh[item]:
+                    fresh[item] -= 1
+                else:
+                    items.append(asdict(item) | {"new": False})
+            records.write_json(
+                {
+                    "items": items,
+                    "status": "incomplete" if incomplete else "complete",
+                    "total": len(after),
+                }
+            )
 
     def load(self) -> AttemptState:
         try:

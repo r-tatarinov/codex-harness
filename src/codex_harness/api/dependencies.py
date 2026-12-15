@@ -8,10 +8,15 @@ from litestar.exceptions import HTTPException
 from ..desktop import DesktopLauncher
 from ..startup import PanelStartup
 from .access import BrowserSession
+from .agent.service import Agent
 from .context import ProjectContext
 from .panel_control import PanelControl
 from .routers.rules.catalog import RuleCatalog
 from .workspace import Workspace
+
+
+def agent(state: State) -> Agent:
+    return state.agent
 
 
 def browser_session(state: State) -> BrowserSession:

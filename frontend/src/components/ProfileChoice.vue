@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRaw } from "vue";
 import { request } from "../api";
-import { inheritedSettings, run, state } from "../app";
+import { inheritedSettings, state } from "../app";
 import { t } from "../i18n";
 import type { Profile, ProfileName } from "../types";
 import { technologies } from "../selection";
 
-defineProps<{ wizard?: boolean }>();
+defineProps<{ compact?: boolean }>();
 
+const loading = ref(false);
 const profiles = ref<Profile[]>([]);
 const pending = ref<ProfileName>();
 const defaults = computed(() =>
@@ -45,9 +46,14 @@ function restore(): void {
 }
 
 async function load(): Promise<void> {
-  await run(async () => {
+  loading.value = true;
+  try {
     profiles.value = await request("/profiles");
-  });
+  } catch (error) {
+    state.error = error instanceof Error ? error.message : t("requestFailed");
+  } finally {
+    loading.value = false;
+  }
 }
 
 function select(profile: ProfileName): void {
@@ -126,22 +132,22 @@ onMounted(load);
         </span>
       </template>
     </URadioGroup>
-    <USkeleton v-else-if="state.busy" class="h-52" />
+    <USkeleton v-else-if="loading" class="h-52" />
     <UButton v-else :label="t('retry')" variant="outline" @click="load" />
     <div class="flex flex-wrap items-center gap-2">
       <UButton
-        v-if="settings.profile === 'custom' || !wizard"
+        v-if="settings.profile === 'custom' || !compact"
         :label="t('rules')"
         :to="{
           path: '/rules',
-          query: { from: wizard ? 'profile' : undefined },
+          query: { from: compact ? 'profile' : undefined },
         }"
         icon="i-lucide-list-checks"
         color="neutral"
         variant="outline"
       />
       <UModal
-        v-if="!wizard && defaults"
+        v-if="!compact && defaults"
         v-model:open="resetOpen"
         :title="t('wRestoreProfile')"
         :description="t('wRestoreNotice')"
@@ -163,7 +169,7 @@ onMounted(load);
         </template>
       </UModal>
       <UButton
-        v-if="wizard"
+        v-if="compact"
         :label="t('wCompare')"
         to="/profiles?from=profile"
         icon="i-lucide-columns-3"
@@ -172,7 +178,7 @@ onMounted(load);
       />
     </div>
 
-    <section v-if="!wizard && comparisons.length" class="space-y-3">
+    <section v-if="!compact && comparisons.length" class="space-y-3">
       <h2 class="text-base font-semibold text-highlighted">
         {{ t("wCompare") }}
       </h2>

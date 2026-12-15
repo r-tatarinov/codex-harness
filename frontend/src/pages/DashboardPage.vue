@@ -4,7 +4,7 @@ import { useRouter } from "vue-router";
 import type { AlertProps, TableColumn } from "@nuxt/ui";
 import { dirty, editDraft, reload, reviewPath, run, state } from "../app";
 import { t } from "../i18n";
-import { stackNames } from "../selection";
+import { stackNames, appliedTools as tools } from "../selection";
 import type { Analyzer } from "../types";
 import CheckList from "../components/CheckList.vue";
 import HookBadge from "../components/HookBadge.vue";
@@ -20,11 +20,6 @@ const source = computed(() => {
   if (state.project.standalone) return t("standalone");
   return state.project.overrides.length ? t("overrides") : t("inherited");
 });
-const tools = computed(() =>
-  state.savedCatalog.analyzers.filter(({ id }) =>
-    settings.value.analyzers.includes(id),
-  ),
-);
 const missing = computed(() => tools.value.filter((tool) => !tool.available));
 const registered = computed(() =>
   state.hooks.filter((hook) => hook.registered),
@@ -112,6 +107,7 @@ async function inherit(): Promise<void> {
           icon="i-lucide-undo-2"
           :label="t('restoreGlobal')"
           :disabled="state.busy || dirty"
+          loading-auto
           @click="inherit"
         />
         <UButton
@@ -120,12 +116,13 @@ async function inherit(): Promise<void> {
           icon="i-lucide-refresh-cw"
           :aria-label="t('refresh')"
           :disabled="state.busy"
+          loading-auto
           @click="reload()"
         />
         <UButton
           icon="i-lucide-settings-2"
           :label="setupLabel"
-          to="/installation"
+          to="/settings"
         />
       </div>
     </header>
@@ -162,7 +159,11 @@ async function inherit(): Promise<void> {
       <div class="space-y-1">
         <dt class="text-muted">{{ global ? t("scope") : t("wStack") }}</dt>
         <dd class="font-medium text-highlighted">
-          {{ global ? t("trustedScope") : stackNames(settings.languages) }}
+          {{
+            global
+              ? t("trustedScope")
+              : stackNames(settings.languages) || t("disabled")
+          }}
         </dd>
       </div>
       <div class="space-y-1">
@@ -178,13 +179,15 @@ async function inherit(): Promise<void> {
       </div>
       <div v-if="global" class="space-y-1">
         <dt class="text-muted">{{ t("wStack") }}</dt>
-        <dd class="font-medium text-highlighted">{{ t("autoStack") }}</dd>
+        <dd class="font-medium text-highlighted">
+          {{ stackNames(settings.languages) }}
+        </dd>
       </div>
       <div v-else class="space-y-1">
         <dt class="text-muted">{{ t("dependencies") }}</dt>
         <dd>
           <ULink
-            to="/installation?step=dependencies"
+            to="/settings?tab=dependencies"
             class="inline-flex items-center gap-1 font-medium text-highlighted hover:text-primary"
           >
             <UIcon
@@ -243,7 +246,7 @@ async function inherit(): Promise<void> {
       :title="missing.map((tool) => tool.name).join(', ') || t('dependencies')"
       :description="global ? t('wSharedHelp') : t('dependenciesHint')"
       :actions="[
-        { label: t('dependencies'), to: '/installation?step=dependencies' },
+        { label: t('dependencies'), to: '/settings?tab=dependencies' },
       ]"
     />
     <div class="grid gap-7 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

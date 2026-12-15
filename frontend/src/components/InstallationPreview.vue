@@ -1,17 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { applyChanges, previewChanges, state } from "../app";
+import { state } from "../app";
 import { t } from "../i18n";
 import type { Message } from "../i18n";
 import type { Preview } from "../types";
 import ConfigurationSummary from "./ConfigurationSummary.vue";
 
-const { plan } = defineProps<{ plan: Preview }>();
-defineEmits<{ back: [] }>();
-const allowExecution = ref(false);
-const confirmPython = ref(false);
-const confirmGlobal = ref(false);
-
+const { plan } = defineProps<{ plan: Preview; disable?: boolean }>();
 const messages: Record<string, Message> = {
   stack_mismatch: "wMismatchWarning",
   missing_dependencies: "wBlockDependencies",
@@ -27,39 +21,17 @@ function message(code: string): string {
   return key ? t(key) : code;
 }
 
-const confirmed = computed(
-  () =>
-    !plan.blockers.length &&
-    (!state.draft.global_scope || confirmGlobal.value) &&
-    (!plan.requires_execution || allowExecution.value) &&
-    (!plan.changes_python || confirmPython.value),
-);
-const action = computed(() => {
-  if (state.draft.disable) return t("disable");
-  if (plan.digest) return t("wApprove");
-  return t("apply");
-});
-
 function lineStyle(line: string): string {
   if (line.startsWith("+")) return "bg-success/10 text-success";
   if (line.startsWith("-")) return "bg-error/10 text-error";
   if (line.startsWith("@@")) return "text-info";
   return "";
 }
-
-async function apply(): Promise<void> {
-  if (confirmed.value)
-    await applyChanges(
-      allowExecution.value,
-      confirmPython.value,
-      confirmGlobal.value,
-    );
-}
 </script>
 
 <template>
   <div class="space-y-5">
-    <template v-if="state.draft.disable">
+    <template v-if="disable">
       <UAlert
         icon="i-lucide-shield-off"
         color="warning"
@@ -81,7 +53,7 @@ async function apply(): Promise<void> {
     <div v-if="plan.packages.length" class="space-y-2">
       <h3 class="font-medium text-highlighted">
         {{
-          state.draft.install_deps
+          plan.package_files.length
             ? t("wPlannedPackages")
             : t("wMissingDependencies")
         }}
@@ -90,21 +62,13 @@ async function apply(): Promise<void> {
       <p class="font-mono text-sm wrap-anywhere">
         {{ plan.packages.join(", ") }}
       </p>
-      <p v-if="state.draft.install_deps" class="text-sm text-muted">
+      <p v-if="plan.package_files.length" class="text-sm text-muted">
         {{
           state.draft.global_scope
             ? t("wSharedPermission")
             : t("wInstallPermission")
         }}
       </p>
-      <UButton
-        v-else
-        to="/installation?step=dependencies"
-        icon="i-lucide-package-check"
-        color="neutral"
-        variant="outline"
-        :label="t('dependencies')"
-      />
     </div>
     <UAlert
       v-for="blocker in plan.blockers"
@@ -178,63 +142,10 @@ async function apply(): Promise<void> {
       <p class="text-muted">{{ t("policyHint") }}</p>
     </div>
     <p
-      v-else-if="!state.draft.disable && !plan.blockers.length"
+      v-else-if="!disable && !plan.blockers.length"
       class="text-sm text-warning"
     >
       {{ t("wNeedsReview") }}
     </p>
-    <UCheckbox
-      v-if="state.draft.global_scope"
-      :model-value="confirmGlobal"
-      name="confirm_global"
-      :label="t('globalConsent')"
-      :description="t('globalExecution')"
-      @update:model-value="confirmGlobal = $event === true"
-    />
-    <UCheckbox
-      v-if="plan.requires_execution && !plan.blockers.length"
-      :model-value="allowExecution"
-      name="allow_execution"
-      :label="t('wConfirmTools')"
-      :description="t('wEnableWarning')"
-      @update:model-value="allowExecution = $event === true"
-    />
-    <UCheckbox
-      v-if="plan.changes_python && !plan.blockers.length"
-      :model-value="confirmPython"
-      name="confirm_python"
-      :label="t('wConfirmPython')"
-      :description="t('globalWarning')"
-      @update:model-value="confirmPython = $event === true"
-    />
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-4"
-    >
-      <UButton
-        :label="t('back')"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-arrow-left"
-        :disabled="state.busy"
-        @click="$emit('back')"
-      />
-      <UButton
-        v-if="plan.blockers.length"
-        icon="i-lucide-rotate-cw"
-        color="neutral"
-        variant="outline"
-        :label="t('refresh')"
-        @click="previewChanges"
-      />
-      <UButton
-        :label="action"
-        :icon="state.draft.disable ? 'i-lucide-shield-off' : 'i-lucide-check'"
-        :color="state.draft.disable ? 'error' : 'primary'"
-        :disabled="!confirmed"
-        :loading="state.busy"
-        :ui="{ label: 'whitespace-normal text-start' }"
-        @click="apply"
-      />
-    </div>
   </div>
 </template>

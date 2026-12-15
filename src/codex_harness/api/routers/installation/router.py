@@ -38,7 +38,7 @@ class InstallationPreviewRouter(InstallationBaseRouter):
 class InstallationDiscardRouter(InstallationBaseRouter):
     path = "/installation/discard"
 
-    @post(status_code=200, sync_to_thread=False)
+    @post(status_code=200, sync_to_thread=True)
     def post(self, locked: NamedDependency[Workspace]) -> Operation:
         return locked.current.discard_installation()
 
@@ -51,7 +51,9 @@ class InstallationApplyRouter(InstallationBaseRouter):
         self, data: JSONBody[Confirmation], locked: NamedDependency[Workspace]
     ) -> Response[Operation]:
         project = locked.current
-        plan, draft = self.confirm_installation(project, data)
+        preview, plan, draft = self.confirm_installation(project, data)
+        if data.action == "save" and preview.required_actions:
+            return Response(content=project.save_draft(draft), status_code=200)
         operation = project.start_installation(plan)
         return Response(
             content=operation,

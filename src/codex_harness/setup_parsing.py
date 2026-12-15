@@ -48,11 +48,17 @@ class ProjectDocument:
         inherited: ProjectSettings,
         python: dict,
         previous: str | None,
+        choices: dict[str, bool] | None,
     ) -> str | None:
         overrides = self.mapping.differences(settings.values(), inherited.values())
         for key in ("analyzers", "languages"):
             if key in overrides and set(overrides[key]) == set(getattr(inherited, key)):
                 del overrides[key]
+        prior = tomllib.loads(previous) if previous else {}
+        if choices:
+            overrides["language_overrides"] = choices
+        elif choices is None and prior.get("inherit_global") and "languages" in prior:
+            overrides["languages"] = list(settings.languages)
         if overrides.get("rules"):
             overrides["profile"] = settings.profile
         if python:
@@ -60,7 +66,7 @@ class ProjectDocument:
         if not overrides and previous is None:
             return None
         values = {"inherit_global": True, **overrides}
-        if previous and tomllib.loads(previous) == {"schema_version": 1, **values}:
+        if prior == {"schema_version": 1, **values}:
             return previous
         return self.writer.project(values)
 

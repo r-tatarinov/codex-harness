@@ -5,6 +5,8 @@ import { t } from "../i18n";
 import { selected } from "../selection";
 import type { Manager } from "../types";
 
+defineProps<{ loading: boolean }>();
+defineEmits<{ install: [] }>();
 const managers: Manager[] = ["npm", "pnpm", "yarn"];
 const shared = computed(() => state.catalog.shared_root);
 const manager = computed(
@@ -35,7 +37,6 @@ const options = computed(() => {
 
 function choose(value: Manager | "auto"): void {
   state.draft.package_manager = value === "auto" ? null : value;
-  state.draft.install_deps = false;
 }
 </script>
 
@@ -108,13 +109,12 @@ function choose(value: Manager | "auto"): void {
       <p v-if="managerMissing" class="text-sm text-warning">
         {{ t("wManagerMissing") }}
       </p>
-      <UCheckbox
-        :model-value="state.draft.install_deps"
-        name="install_deps"
-        :label="shared ? t('wAllowShared') : t('wAllowInstall')"
-        :description="shared ? t('wSharedPermission') : t('wInstallPermission')"
-        :disabled="!manager || managerMissing"
-        @update:model-value="state.draft.install_deps = $event === true"
+      <UButton
+        :loading="loading"
+        :label="t('installPackages')"
+        icon="i-lucide-package-plus"
+        :disabled="!manager || managerMissing || state.busy"
+        @click="$emit('install')"
       />
       <ULink
         v-if="shared"
@@ -124,7 +124,7 @@ function choose(value: Manager | "auto"): void {
         >{{ t("wSonarTerms") }}</ULink
       >
     </section>
-    <UCheckbox
+    <USwitch
       v-if="!shared && state.draft.settings.languages.includes('nuxt')"
       :model-value="state.draft.settings.prepare_nuxt"
       name="prepare_nuxt"

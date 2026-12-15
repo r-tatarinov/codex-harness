@@ -1,9 +1,9 @@
 ---
-title: Codex Harness — Code Quality Hooks for OpenAI Codex CLI
-description: Catch new lint violations and complexity regressions in AI-generated Python, JavaScript, TypeScript, Vue and Nuxt code with deterministic Codex hooks.
+title: Codex Harness — Code review and quality checks for Codex CLI
+description: Catch new warnings in Codex edits. Review diffs, send feedback and track token usage in a local workspace for Python, JavaScript, TypeScript, Vue and Nuxt.
 ---
 
-::u-page-hero{class="dark:bg-gradient-to-b from-neutral-900 to-neutral-950"}
+::u-page-hero
 ---
 orientation: horizontal
 ---
@@ -11,50 +11,48 @@ orientation: horizontal
 :hero-background
 
 #title
-Codex [Harness]{.text-primary}
+Review Codex edits
 
 #description
-Deterministic code quality guardrails for OpenAI Codex CLI. Catch new violations and rising complexity in AI-generated code while keeping existing technical debt out of the way.
+Codex Harness checks each edit and asks Codex to fix new issues without getting stuck on existing warnings.
+
+#body
+  ```sh [venv (Python 3.12+)]
+  pip install "codex-harness[pwa]"
+  codex-harness init --global --pwa
+  ```
 
 #links
   :::u-button
   ---
-  to: /getting-started/
-  size: xl
-  trailing-icon: i-lucide-arrow-right
+  to: https://github.com/r-tatarinov/codex-harness/releases/latest
+  icon: i-lucide-download
+  size: lg
   ---
-  Get Started
+  Download installer
   :::
 
   :::u-button
   ---
-  icon: i-simple-icons-github
+  to: /getting-started/
   color: neutral
   variant: outline
-  size: xl
-  to: https://github.com/r-tatarinov/codex-harness
-  target: _blank
+  size: lg
   ---
-  GitHub
+  Quick start
   :::
 
 #default
-  ```sh [install.sh]
-  python -m pip install \
-    "codex-harness[init,pwa]"
-
-  codex-harness init --global --pwa
-
-  codex-harness doctor
-  ```
+:dashboard-shot
 ::
 
-::u-page-section{class="dark:bg-neutral-950"}
+::u-page-section{class="border-y border-default bg-muted/40"}
+---
+ui:
+  container: py-10 sm:py-12 lg:py-16 gap-8 sm:gap-10
+---
 #title
-What counts as a regression?
-
-#description
-Ruff reports C901 for price() at complexity 12 with a limit of 10. Reducing it to 11 passes. Raising it to 13 fails. A new F401 in another file fails even if price() improves.
+Agent Workspace
 
 #features
   :::u-page-feature
@@ -63,10 +61,22 @@ Ruff reports C901 for price() at complexity 12 with a limit of 10. Reducing it t
   icon: i-lucide-shield-check
   ---
   #title
-  Deterministic checks
+  Quality checks
 
   #description
-  The same policy compares analyzer results before and after each change. No second LLM decides whether it passes.
+  Catch new warnings and rising complexity. Hooks keep checking code when you close the workspace.
+  :::
+
+  :::u-page-feature
+  ---
+  as: li
+  icon: i-lucide-messages-square
+  ---
+  #title
+  Project chats
+
+  #description
+  Pick a folder and continue a Codex CLI or IDE conversation with the same tools and permissions.
   :::
 
   :::u-page-feature
@@ -75,46 +85,10 @@ Ruff reports C901 for price() at complexity 12 with a limit of 10. Reducing it t
   icon: i-lucide-git-compare
   ---
   #title
-  A baseline for each request
+  Code review
 
   #description
-  Capture existing findings once. The final project check compares against that same baseline through every correction.
-  :::
-
-  :::u-page-feature
-  ---
-  as: li
-  icon: i-lucide-code-xml
-  ---
-  #title
-  Keep working with existing debt
-
-  #description
-  A function can stay over its limit while you improve it. New violations elsewhere still count.
-  :::
-
-  :::u-page-feature
-  ---
-  as: li
-  icon: i-lucide-workflow
-  ---
-  #title
-  Codex lifecycle hooks
-
-  #description
-  UserPromptSubmit → PreToolUse → PostToolUse → Stop. Check each patch and catch effects on unchanged consumers at the end.
-  :::
-
-  :::u-page-feature
-  ---
-  as: li
-  icon: i-lucide-message-square-code
-  ---
-  #title
-  Feedback for the agent
-
-  #description
-  Codex receives diagnostics and can correct the change within the retry limit. PostToolUse leaves the edit in place.
+  Compare changes side by side. Send a line comment or an analyzer finding back to Codex.
   :::
 
   :::u-page-feature
@@ -123,10 +97,34 @@ Ruff reports C901 for price() at complexity 12 with a limit of 10. Reducing it t
   icon: i-lucide-sliders-horizontal
   ---
   #title
-  Configurable profiles
+  Rules and memory
 
   #description
-  Choose Strict, Recommended or Custom for frontend checks. Set Python rules separately and override shared limits per project.
+  Set shared rules, adjust them per project and save decisions for future chats.
+  :::
+
+  :::u-page-feature
+  ---
+  as: li
+  icon: i-lucide-chart-no-axes-combined
+  ---
+  #title
+  Usage analytics
+
+  #description
+  Compare token usage by model, project or session. See remaining limits in chat.
+  :::
+
+  :::u-page-feature
+  ---
+  as: li
+  icon: i-lucide-activity
+  ---
+  #title
+  Resource monitor
+
+  #description
+  Inspect CPU, memory and disk usage. Review old logs and cache files before cleanup.
   :::
 
 #links
@@ -135,10 +133,10 @@ Ruff reports C901 for price() at complexity 12 with a limit of 10. Reducing it t
   color: neutral
   variant: subtle
   size: lg
-  to: /hooks/
+  to: /dashboard/
   trailingIcon: i-lucide-arrow-right
   ---
-  How the hooks work
+  Workspace guide
   :::
 ::
 
@@ -234,13 +232,22 @@ One policy across your stack
 
 ::u-page-section{class="dark:bg-neutral-950"}
 #title
-Review the checks before you apply them
+What counts as a regression?
 
 #description
-Run codex-harness ui to switch between global defaults and project settings. Closing the dashboard leaves the hooks running.
+Ruff measures a function’s complexity at 12 against a limit of 10. Lowering it to 11 passes. Raising it to 13 fails. A new unused import still counts as a regression, even if the function improves.
 
-#default
-:dashboard-shot
+#links
+  :::u-button
+  ---
+  color: neutral
+  variant: subtle
+  size: lg
+  to: /hooks/
+  trailingIcon: i-lucide-arrow-right
+  ---
+  How the hooks work
+  :::
 ::
 
 ::u-page-section{class="dark:bg-gradient-to-b from-neutral-950 to-neutral-900"}

@@ -18,7 +18,7 @@ from .checks.config.schema import QualityConfig
 from .checks.locking import FileLock
 from .checks.projects.files import ProjectFiles
 from .checks.projects.policy import ProjectPolicy
-from .checks.projects.schema import RECOMMENDED_ANALYZERS, ProjectSettings
+from .checks.projects.schema import ProjectSettings
 from .checks.storage import AtomicFile
 from .hook_registration import HookRegistration
 from .installation_schema import InstallationOptions, InstallationPlan
@@ -68,7 +68,7 @@ class ProjectSetup:
             )
         if "analyzers" not in values:
             values["analyzers"] = list(
-                self._parser.selected_analyzers(values["languages"])
+                ProjectSettings.selected_analyzers(values["languages"])
             )
         return self._parser.parse_project({"schema_version": 1, **values})
 
@@ -76,14 +76,14 @@ class ProjectSetup:
         self, languages: tuple[str, ...], *, global_scope: bool = False
     ) -> tuple[str, ...]:
         if global_scope and (not self.shared.environment.executable("node")):
-            return self._parser.selected_analyzers(("python",))
+            return ProjectSettings.selected_analyzers(set(languages) & {"python"})
         if global_scope:
-            return RECOMMENDED_ANALYZERS
+            return ProjectSettings.selected_analyzers(languages, global_scope=True)
         if self._defaults.enabled:
-            return self._parser.selected_analyzers(
+            return ProjectSettings.selected_analyzers(
                 languages, self._defaults.load(self.root).analyzers
             )
-        return self._parser.selected_analyzers(languages)
+        return ProjectSettings.selected_analyzers(languages)
 
     def global_settings(
         self, overrides: dict | None = None, *, python: dict | None = None
@@ -99,6 +99,30 @@ class ProjectSetup:
         return self._parser.parse_project(
             {"schema_version": 1, **values}, global_scope=True
         )
+
+    def required_actions(self, plan: InstallationPlan) -> list[str]:
+        if plan.options.disable:
+            return ["disable"]
+        actions = []
+        if plan.packages:
+            actions.append("packages")
+        hooks = self.global_hooks if plan.options.global_scope else self._hooks
+        if str(hooks.target) in plan.changes:
+            actions.append("hooks")
+        if plan.settings.frontend_analyzers or plan.options.python_config is not None:
+            actions.append("verify")
+        if actions:
+            return actions
+        try:
+            if plan.options.global_scope:
+                self._defaults.verify()
+                current = self._defaults.load(self.root)
+            else:
+                current = self._policy.load()
+                self._policy.verify(current)
+        except (OSError, ValueError, TypeError, KeyError):
+            return ["policy"]
+        return ["analyzers"] if current.analyzers != plan.settings.analyzers else []
 
     def apply_plan(
         self,
@@ -127,23 +151,17 @@ class ProjectSetup:
     ) -> InstallationPlan | None:
         if self.plan(plan.settings, plan.options) != plan:
             raise ValueError("Installation changed after preview; inspect it again")
+        if not plan.installs_packages:
+            if plan.shared_tools is not None:
+                self.shared.verify(plan.settings)
+            return plan
+        progress("dependencies")
         if plan.shared_tools is not None:
-            return self._prepare_shared(plan, progress, quiet=not approve_installed)
-        if not plan.installs_packages:
-            return plan
-        progress("dependencies")
-        updated = self._install(plan, quiet=not approve_installed)
+            self.shared.install(quiet=not approve_installed, settings=plan.settings)
+            updated = replace(plan, packages=())
+        else:
+            updated = self._install(plan, quiet=not approve_installed)
         return updated if approve_installed else None
-
-    def _prepare_shared(
-        self, plan: InstallationPlan, progress: Callable[[str], None], *, quiet: bool
-    ) -> InstallationPlan:
-        if not plan.installs_packages:
-            self.shared.verify(plan.settings)
-            return plan
-        progress("dependencies")
-        self.shared.install(quiet=quiet, settings=plan.settings)
-        return replace(plan, packages=())
 
     def _install(self, plan: InstallationPlan, *, quiet: bool) -> InstallationPlan:
         assert plan.package_manager is not None
@@ -209,8 +227,9 @@ class ProjectSetup:
 
     def _check_availability(self, plan: InstallationPlan) -> None:
         root = self.shared.root if plan.options.global_scope else self.root
+        active = plan.settings.active_analyzers
         for adapter in self.adapters:
-            if adapter.name in plan.settings.analyzers and not adapter.available(root):
+            if adapter.name in active and not adapter.available(root):
                 raise RuntimeError(
                     f"Missing local dependency for {adapter.name}; run doctor"
                 )
@@ -233,7 +252,7 @@ class ProjectSetup:
             packages: tuple[str, ...] = ()
             package_manager = None
         else:
-            files = self._configuration(settings, previous, options.python_config)
+            files = self._configuration(settings, previous, options)
             dependencies = self.DEPENDENCIES(settings)
             package_manager, packages = dependencies.dependency_plan(
                 options.package_manager, install=options.install_deps
@@ -266,6 +285,8 @@ class ProjectSetup:
         self, settings: ProjectSettings, options: InstallationOptions
     ) -> InstallationPlan:
         settings.validate(global_scope=True)
+        if not settings.active_analyzers:
+            raise ValueError("Choose an analyzer for the enabled languages")
         paths = (
             self._policy.configuration,
             self._defaults.path,
@@ -301,12 +322,11 @@ class ProjectSetup:
         self,
         settings: ProjectSettings,
         previous: dict[str, str | None],
-        python_config: str | None,
+        options: InstallationOptions,
     ) -> dict[str, str]:
+        python_config = options.python_config
         if self._defaults.enabled:
-            return self._overrides(
-                settings, previous[str(self._project)], python_config
-            )
+            return self._overrides(settings, previous[str(self._project)], options)
         name = str(self._policy.configuration)
         text, _ = self._loader.preview(
             previous[name] if python_config is None else python_config
@@ -319,17 +339,32 @@ class ProjectSetup:
         }
 
     def _overrides(
-        self, settings: ProjectSettings, previous: str | None, python_config: str | None
+        self,
+        settings: ProjectSettings,
+        previous: str | None,
+        options: InstallationOptions,
     ) -> dict[str, str]:
-        defaults = self._defaults.resolve(self.root, {}, settings.languages)
-        inherited = replace(defaults, languages=self._policy.detector.detect(self.root))
+        python_config = options.python_config
+        choices = options.language_overrides
+        detected = self._policy.detector.detect(self.root)
+        if choices is not None:
+            inherited = self._defaults.resolve(
+                self.root, {"language_overrides": choices}, detected
+            )
+            if set(inherited.languages) != set(settings.languages):
+                raise ValueError("Project stack changed. Reload the settings.")
+        else:
+            defaults = self._defaults.resolve(self.root, {}, detected)
+            inherited = replace(
+                defaults, analyzers=self.recommended(settings.languages)
+            )
         if python_config is None:
             python = self._policy.python_overrides()
         else:
             python = self._loader.mapping.differences(
                 tomllib.loads(python_config), self._loader.merged_values()
             )
-        text = self._document.overrides(settings, inherited, python, previous)
+        text = self._document.overrides(settings, inherited, python, previous, choices)
         return {str(self._project): text} if text is not None else {}
 
     def _write(self, plan: InstallationPlan, progress: Callable[[str], None]) -> None:

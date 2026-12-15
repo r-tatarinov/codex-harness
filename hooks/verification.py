@@ -10,7 +10,7 @@ from ..checks.config.schema import QualityConfig
 from ..checks.snapshots import SnapshotChecker, SnapshotStore
 from ..checks.snapshots.schema import Snapshot
 from .operations import OperationStore
-from .retry_state import RetryStore
+from .retry_state import RetryScope, RetryStore
 from .schema import AttemptState, HookResult, HookStatus
 
 
@@ -51,7 +51,7 @@ class PostToolHook:
             result = previous.result
             if result.status == HookStatus.PREPARED:
                 state, result = self._verify(
-                    current, state, operations.snapshot_path, previous.files
+                    current, state, operations.snapshot_path, previous.files, scope
                 )
                 self._snapshots.verify_unchanged(current, "verification")
             return operations.save(state, result, files, completed=True)
@@ -62,6 +62,7 @@ class PostToolHook:
         state: AttemptState,
         path: Path,
         baseline: dict[str, str | None],
+        scope: RetryScope,
     ) -> tuple[AttemptState, HookResult]:
         maximum = self._settings.max_attempts
         with self._snapshots.consume(path) as snapshot:
@@ -73,9 +74,13 @@ class PostToolHook:
                     HookResult(HookStatus.CHECK_FAILED, state.failure_reason(maximum)),
                 )
             warnings: list[str] = []
+            after: list[ToolFinding] = []
             try:
                 regressions = self._checker.check(
-                    snapshot, current, on_unavailable=warnings.append
+                    snapshot,
+                    current,
+                    on_unavailable=warnings.append,
+                    on_findings=after.extend if scope.reporting else None,
                 )
             except AnalyzerExecutionError as exc:
                 return (state, HookResult(HookStatus.CHECK_UNAVAILABLE, str(exc)))
@@ -86,6 +91,7 @@ class PostToolHook:
                         HookStatus.NOT_APPLICABLE, "No checked file content changed"
                     ),
                 )
+        scope.report(after, regressions, incomplete=bool(warnings))
         return self._outcome(state, regressions, warnings)
 
     def _outcome(

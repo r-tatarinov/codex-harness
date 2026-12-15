@@ -9,7 +9,14 @@ import { pages } from "./navigation";
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: "/", redirect: "/dashboard" },
+    { path: "/", redirect: "/chat" },
+    {
+      path: "/installation",
+      redirect: ({ query }) => ({
+        path: "/settings",
+        query: { tab: query.step },
+      }),
+    },
     ...pages.map(({ title, component }) => ({
       path: "/" + title,
       name: title,

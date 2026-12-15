@@ -16,6 +16,7 @@ from ..doctor.service import HarnessDoctor
 from ..hook_registration import HookRegistration
 from ..local_peer import LocalPeer
 from .access import BrowserSession
+from .agent.service import Agent
 from .context import ProjectContext
 from .panel_control import PanelControl
 from .routers.routes import includes_routes
@@ -46,7 +47,10 @@ def create_app(
         },
         deep_copy=False,
     )
+    agent = Agent(state.workspace, session.directory)
+    state.agent = agent
     return Litestar(
+        on_shutdown=[agent.server.close],
         route_handlers=[
             includes_routes(local),
             create_static_files_router(path="/", directories=[static], html_mode=True),

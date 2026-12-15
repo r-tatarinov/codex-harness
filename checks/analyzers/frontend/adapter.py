@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ...config.schema import ToolConfig
+from ...projects.schema import SCRIPT_SUFFIXES
 from ..deadline import AnalyzerDeadline
 from ..schema import SourceDocument, ToolFinding
 from .environment import FrontendEnvironment
@@ -12,9 +13,7 @@ from .process import NodeProcess
 class EslintAdapter:
     name = "eslint"
     ENVIRONMENT = FrontendEnvironment
-    suffixes = frozenset(
-        {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue"}
-    )
+    suffixes = frozenset[str]().union(*SCRIPT_SUFFIXES.values())
     project_suffixes = suffixes | frozenset(
         {".json", ".jsonc", ".css", ".scss", ".less", ".html", ".md", ".yaml", ".yml"}
     )
@@ -84,11 +83,11 @@ class PrettierAdapter(EslintAdapter):
 
 class TypeScriptAdapter(EslintAdapter):
     name = "tsc"
-    suffixes = frozenset({".ts", ".tsx", ".mts", ".cts"})
+    suffixes = SCRIPT_SUFFIXES["typescript"]
     project_only = True
     project_priority = 0
 
 
 class VueTypeScriptAdapter(TypeScriptAdapter):
     name = "vue-tsc"
-    suffixes = TypeScriptAdapter.suffixes | frozenset({".vue"})
+    suffixes = TypeScriptAdapter.suffixes | SCRIPT_SUFFIXES["vue"]

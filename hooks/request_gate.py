@@ -132,6 +132,7 @@ class RequestGate:
         )
         regressions = self._policy.compare(before, after)
         files.verify_unchanged(fingerprint, "final verification")
+        scope.report(after, regressions, project=True, incomplete=bool(warnings))
         if warnings and (not regressions):
             return HookResult(HookStatus.CHECK_UNAVAILABLE, "\n".join(warnings))
         if not regressions:

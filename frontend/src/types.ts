@@ -37,6 +37,7 @@ export interface PythonConfig {
 
 export interface Draft {
   global_scope: boolean;
+  language_overrides: Partial<Record<Language, boolean>> | null;
   settings: Settings;
   python: PythonConfig;
   install_deps: boolean;
@@ -86,6 +87,7 @@ export interface Analyzer {
 }
 
 export interface Catalog {
+  languages: Language[];
   analyzers: Analyzer[];
   packages: string[];
   manager: Manager | null;
@@ -165,6 +167,7 @@ export interface Preview {
   packages: string[];
   package_manager: Manager | null;
   warnings: string[];
+  required_actions: string[];
   requires_execution: boolean;
   changes_python: boolean;
 }

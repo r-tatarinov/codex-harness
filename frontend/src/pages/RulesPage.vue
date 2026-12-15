@@ -91,8 +91,8 @@ const rows = computed(() =>
 );
 const returning = computed(() => {
   if (route.query.from === "tools") return "/analyzers";
-  if (route.query.from === "analyzers") return "/installation?step=analyzers";
-  if (route.query.from === "profile") return "/installation?step=profile";
+  if (route.query.from === "analyzers") return "/settings?tab=analyzers";
+  if (route.query.from === "profile") return "/settings?tab=profile";
   return undefined;
 });
 

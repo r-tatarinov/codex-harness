@@ -1,17 +1,11 @@
 import hashlib
 import json
-from collections.abc import Collection
 from pathlib import Path
 
 from codex_harness.checks.config.table import ConfigurationTable
 
 from ..config.parsing import boolean, positive_integer, string_list
-from .schema import (
-    LIST_FIELDS,
-    PYTHON_ANALYZERS,
-    RECOMMENDED_ANALYZERS,
-    ProjectSettings,
-)
+from .schema import LIST_FIELDS, ProjectSettings
 
 
 class ProjectConfiguration:
@@ -57,17 +51,3 @@ class ProjectConfiguration:
         if not isinstance(regular, dict) or not isinstance(development, dict):
             raise TypeError("package.json dependencies must be objects")
         return regular | development
-
-    @staticmethod
-    def selected_analyzers(
-        languages: Collection[str], pool: Collection[str] = RECOMMENDED_ANALYZERS
-    ) -> tuple[str, ...]:
-        stack = set(languages)
-        names = set(PYTHON_ANALYZERS) if "python" in stack else set()
-        if stack - {"python"}:
-            names.update(("eslint", "prettier"))
-        if stack & {"vue", "nuxt"}:
-            names.add("vue-tsc")
-        elif "typescript" in stack:
-            names.add("tsc")
-        return tuple(name for name in pool if name in names)

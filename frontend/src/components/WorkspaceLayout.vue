@@ -3,6 +3,7 @@ import { computed, ref, watch, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   dirty,
+  loadWorkspaces,
   discardChanges,
   discardPrompt,
   reload,
@@ -12,14 +13,19 @@ import {
   workspaceName,
 } from "../app";
 import { locale, t } from "../i18n";
-import { pages } from "../navigation";
+import { menu, pages } from "../navigation";
 import { updateApp, updateAvailable } from "../pwa";
+import { attempt, info, list, resetChat } from "../agent/chat";
+import ConnectProject from "./ConnectProject.vue";
+import ChatHistory from "../agent/ChatHistory.vue";
 import WorkspacePicker from "./WorkspacePicker.vue";
 
+watch(() => state.project.id, resetChat, { flush: "sync" });
 const route = useRoute();
 const router = useRouter();
 const open = ref(false);
 const pendingWorkspace = ref("");
+const adding = ref<"chat" | "workspace">();
 const discardOpen = computed({
   get: () => !!discardPrompt.value,
   set: (open) => {
@@ -33,21 +39,32 @@ const content = ref<HTMLElement>();
 const title = computed(() =>
   t(pages.find((page) => page.title === route.name)?.title ?? "dashboard"),
 );
-const links = computed(() =>
-  pages.map(({ title, icon }) => ({
-    label: t(title),
-    icon,
-    to: "/" + title,
-    onSelect: () => {
-      open.value = false;
-    },
-  })),
-);
+function navigation(compact: boolean) {
+  const groups = compact
+    ? [menu.activity, menu.preferences]
+    : Object.values(menu);
+  return groups.map((group) =>
+    group
+      .filter(
+        ({ title }) =>
+          (title !== "billing" || state.project.id === "global") &&
+          (title !== "chat" || !compact),
+      )
+      .map(({ title, icon }) => ({
+        label: t(title),
+        icon,
+        to: "/" + title,
+        onSelect: () => {
+          open.value = false;
+        },
+      })),
+  );
+}
 const groups = computed(() => {
   const sections = {
     id: "sections",
     label: t("navigation"),
-    items: links.value,
+    items: navigation(false).flat(),
   };
   const actions = [
     {
@@ -63,7 +80,7 @@ const groups = computed(() => {
     {
       label: t("dependencies"),
       icon: "i-lucide-package-check",
-      to: "/installation?step=dependencies",
+      to: "/settings?tab=dependencies",
     },
   ];
   return [
@@ -77,7 +94,7 @@ const groups = computed(() => {
 });
 
 function focusContent(): void {
-  content.value?.focus();
+  if (!content.value?.contains(document.activeElement)) content.value?.focus();
   content.value?.parentElement?.scrollTo(0, 0);
 }
 
@@ -87,13 +104,27 @@ watchEffect(() => {
 });
 
 watch(
-  [() => route.path, () => state.project.id],
+  [() => route.fullPath, () => state.project.id],
   () => {
     open.value = false;
     focusContent();
   },
   { flush: "post" },
 );
+
+async function connected(id: string): Promise<void> {
+  const fromChat = adding.value === "chat";
+  adding.value = undefined;
+  if (!fromChat || (state.project.id !== "global" && state.project.id !== id)) {
+    await select(id);
+    return;
+  }
+  resetChat(id);
+  await attempt(async () => {
+    if (state.project.id === "global") await loadWorkspaces();
+    if (info.value) await list();
+  });
+}
 
 async function select(id: string): Promise<void> {
   if (id === state.project.id) return;
@@ -102,7 +133,8 @@ async function select(id: string): Promise<void> {
     discardPrompt.value = "discard";
     return;
   }
-  if (route.fullPath !== route.path) await router.replace(route.path);
+  if (route.name !== "settings" && route.fullPath !== route.path)
+    await router.replace(route.path);
   await switchWorkspace(id);
 }
 
@@ -153,10 +185,19 @@ async function discard(): Promise<void> {
           :collapsed="collapsed"
           class="bg-transparent ring-default"
         />
+        <ChatHistory
+          v-if="route.name === 'chat' && !collapsed"
+          :key="state.project.id"
+          @select="open = false"
+          @connect="
+            open = false;
+            adding = 'chat';
+          "
+        />
         <UNavigationMenu
           :collapsed="collapsed"
           orientation="vertical"
-          :items="[links.slice(0, 2), links.slice(2, 5), links.slice(5)]"
+          :items="navigation(route.name === 'chat' && !collapsed)"
           :aria-label="t('navigation')"
           tooltip
         />
@@ -179,13 +220,18 @@ async function discard(): Promise<void> {
       <template #header>
         <UDashboardNavbar
           :title="title"
-          :ui="{ root: 'max-sm:px-2', right: 'max-sm:gap-0' }"
+          :ui="{
+            root: 'max-sm:px-2',
+            title:
+              'max-sm:whitespace-normal max-sm:text-sm max-sm:leading-tight',
+            right: 'max-sm:gap-0',
+          }"
         >
           <template #leading
             ><UDashboardSidebarCollapse class="hidden lg:inline-flex"
           /></template>
           <template #right>
-            <WorkspacePicker @select="select" />
+            <WorkspacePicker @select="select" @connect="adding = 'workspace'" />
             <UButton
               color="neutral"
               variant="ghost"
@@ -197,7 +243,7 @@ async function discard(): Promise<void> {
           </template>
         </UDashboardNavbar>
         <UDashboardToolbar
-          v-if="dirty && route.name !== 'installation'"
+          v-if="dirty && route.name !== 'settings'"
           :ui="{ root: 'gap-1', left: 'min-w-0' }"
         >
           <template #left>
@@ -229,7 +275,10 @@ async function discard(): Promise<void> {
           ref="content"
           tabindex="-1"
           :aria-label="title"
-          class="min-w-0 space-y-4 outline-none"
+          class="min-w-0 outline-none"
+          :class="
+            route.name === 'chat' ? 'h-full flex flex-col gap-2' : 'space-y-4'
+          "
         >
           <UAlert
             v-if="state.project.inherited && !state.project.trusted"
@@ -239,7 +288,7 @@ async function discard(): Promise<void> {
             :title="t('noAutoTrust')"
           />
           <UAlert
-            v-if="state.error"
+            v-if="state.error && route.name !== 'settings'"
             icon="i-lucide-circle-alert"
             color="error"
             variant="subtle"
@@ -270,6 +319,12 @@ async function discard(): Promise<void> {
       </template>
     </UDashboardPanel>
   </UDashboardGroup>
+  <ConnectProject
+    v-if="adding"
+    :chat="adding === 'chat'"
+    @close="adding = undefined"
+    @connected="connected"
+  />
   <UModal
     v-model:open="discardOpen"
     :title="t('discardAsk')"
@@ -282,7 +337,12 @@ async function discard(): Promise<void> {
         :label="t('cancel')"
         @click="discardOpen = false"
       />
-      <UButton color="error" :label="t('discard')" @click="discard" />
+      <UButton
+        color="error"
+        :label="t('discard')"
+        loading-auto
+        @click="discard"
+      />
     </template>
   </UModal>
 </template>

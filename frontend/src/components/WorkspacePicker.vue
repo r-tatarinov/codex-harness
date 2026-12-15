@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { request } from "../api";
-import { state, workspaceName } from "../app";
+import { loadWorkspaces, state, workspaceName, workspaces } from "../app";
 import { t } from "../i18n";
-import { launchCommand } from "../pwa";
-import type { ProjectRef } from "../types";
 
-const emit = defineEmits<{ select: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; connect: [] }>();
 const open = ref(false);
-const help = ref(false);
 const loading = ref(false);
-const projects = ref<ProjectRef[]>([]);
 const items = computed(() => [
   [{ id: "global", label: t("wGlobal"), icon: "i-lucide-globe" }],
-  projects.value.map(({ id, name, root }) => ({
+  workspaces.value.map(({ id, name, root }) => ({
     id,
     label: name,
     description: root,
@@ -25,7 +20,7 @@ async function load(visible: boolean): Promise<void> {
   if (!visible || loading.value) return;
   loading.value = true;
   try {
-    projects.value = await request("/projects");
+    await loadWorkspaces();
   } catch (error) {
     state.error = error instanceof Error ? error.message : t("requestFailed");
   } finally {
@@ -35,7 +30,7 @@ async function load(visible: boolean): Promise<void> {
 
 function connectProject(): void {
   open.value = false;
-  help.value = true;
+  emit("connect");
 }
 </script>
 
@@ -69,7 +64,7 @@ function connectProject(): void {
     @update:open="load"
     @update:model-value="emit('select', $event)"
   >
-    <span class="truncate">{{ workspaceName }}</span>
+    <span class="truncate max-[390px]:sr-only">{{ workspaceName }}</span>
     <template #content-bottom>
       <div class="border-t border-default p-1">
         <UButton
@@ -83,16 +78,4 @@ function connectProject(): void {
       </div>
     </template>
   </USelectMenu>
-  <UModal
-    v-model:open="help"
-    :title="t('addProject')"
-    :description="t('trustedList')"
-  >
-    <template #body>
-      <p class="mb-3 text-sm text-muted">{{ t("addHint") }}</p>
-      <code class="block rounded-md bg-elevated p-3 text-sm wrap-anywhere"
-        >{{ launchCommand }} --cwd /path/to/project</code
-      >
-    </template>
-  </UModal>
 </template>
