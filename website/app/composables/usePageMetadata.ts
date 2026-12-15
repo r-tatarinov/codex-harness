@@ -86,9 +86,29 @@ function pageSchema({
     name: "Roman Tatarinov",
     email: contact,
   };
+  const websiteId = domain + "#website";
+  if (!home)
+    return [
+      {
+        "@type": "TechArticle",
+        headline: title,
+        description,
+        author,
+        url,
+        inLanguage: russian ? "ru" : "en",
+        isPartOf: { "@id": websiteId },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name, item: root },
+          { "@type": "ListItem", position: 2, name: title, item: url },
+        ],
+      },
+    ];
   const website = {
     "@type": "WebSite",
-    "@id": domain + "#website",
+    "@id": websiteId,
     url: domain,
     name,
     author,
@@ -102,39 +122,20 @@ function pageSchema({
     license: repository + "/blob/master/LICENSE",
     sameAs: [repository, pypi],
   };
-  return home
-    ? [
-        website,
-        {
-          ...software,
-          "@type": "SoftwareSourceCode",
-          codeRepository: repository,
-          programmingLanguage: ["Python", "JavaScript", "TypeScript", "Vue"],
-        },
-        {
-          ...software,
-          "@type": "SoftwareApplication",
-          softwareVersion: version,
-          applicationCategory: "DeveloperApplication",
-          downloadUrl: pypi,
-        },
-      ]
-    : [
-        {
-          "@type": "TechArticle",
-          headline: title,
-          description,
-          author,
-          url,
-          inLanguage: russian ? "ru" : "en",
-          isPartOf: { "@id": website["@id"] },
-        },
-        {
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name, item: root },
-            { "@type": "ListItem", position: 2, name: title, item: url },
-          ],
-        },
-      ];
+  return [
+    website,
+    {
+      ...software,
+      "@type": "SoftwareSourceCode",
+      codeRepository: repository,
+      programmingLanguage: ["Python", "JavaScript", "TypeScript", "Vue"],
+    },
+    {
+      ...software,
+      "@type": "SoftwareApplication",
+      softwareVersion: version,
+      applicationCategory: "DeveloperApplication",
+      downloadUrl: pypi,
+    },
+  ];
 }

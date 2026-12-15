@@ -1,17 +1,20 @@
 from dataclasses import replace
 
+from codex_harness.hooks.validation import HookInput
+
 from ..checks.config.schema import QualityConfig
 from .retry_state import RetryScope
 from .schema import AttemptState, HookResult, HookStatus, OperationRecord
-from .validation import digest, policy_digest
 
 
 class OperationStore:
+    INPUT = HookInput
+
     def __init__(self, scope: RetryScope, event: dict, settings: QualityConfig) -> None:
         self._scope = scope
-        self._key = digest(event["tool_use_id"])
-        self._request = digest(event["tool_input"]["command"])
-        self._policy = policy_digest(settings)
+        self._key = self.INPUT.digest(event["tool_use_id"])
+        self._request = self.INPUT.digest(event["tool_input"]["command"])
+        self._policy = self.INPUT.policy_digest(settings)
         self.snapshot_path = scope.path / f"patch-{self._key}.json"
 
     def get(self, state: AttemptState) -> OperationRecord | None:
@@ -27,9 +30,8 @@ class OperationStore:
     ) -> HookResult:
         if record.completed or record.result.blocked:
             raise ValueError("Operation identifier has already been used")
-        if (
-            record.result.status == HookStatus.PREPARED
-            and not self.snapshot_path.is_file()
+        if record.result.status == HookStatus.PREPARED and (
+            not self.snapshot_path.is_file()
         ):
             raise ValueError("Prepared operation has no baseline")
         return record.confirmed_result(files)
@@ -54,12 +56,7 @@ class OperationStore:
         completed: bool,
     ) -> HookResult:
         record = OperationRecord(
-            self._scope.path.name,
-            self._request,
-            self._policy,
-            result,
-            completed,
-            files,
+            self._scope.path.name, self._request, self._policy, result, completed, files
         )
         updated = {**state.operations, self._key: record}
         self._scope.save(replace(state, operations=updated))

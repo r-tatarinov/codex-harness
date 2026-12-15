@@ -22,6 +22,8 @@ from .ui_schema import WINDOWS_NO_WINDOW, ActivationState
 
 
 class ActivationListener:
+    CLIENT = PanelClient
+
     def __init__(self, port: int) -> None:
         self.port = port
         self.directory = HARNESS_ROOT / "ui"
@@ -113,7 +115,8 @@ class ActivationListener:
         current = self._installed_version()
         if self.startup.enabled and current is not None and current != running_version:
             try:
-                PanelClient(self.port).stop()
+                client = self.CLIENT(self.port)
+                client.stop()
             except PanelBusyError:
                 return True
         return True

@@ -5,14 +5,12 @@ from litestar.exceptions import HTTPException
 
 from ....checks.analyzers.frontend.installation import LOCKFILES
 from ....checks.config import CONFIG_PATH
-from ....checks.config.serialization import dump_config
-from ....checks.config.transformations import merge
+from ....checks.config.serialization import ConfigurationWriter
 from ....checks.projects.schema import ProjectSettings
 from ....installation_schema import InstallationOptions, InstallationPlan
 from ...context import ProjectContext
 from ...environment import ToolEnvironment
 from ...project_schema import Draft
-from ...project_values import validate_python
 from ...state import Preview
 from ..analyzers.schemas import LANGUAGES
 from ..rules.catalog import RuleCatalog
@@ -20,6 +18,8 @@ from .schemas import Confirmation
 
 
 class InstallationBaseRouter(Controller):
+    writer = ConfigurationWriter()
+
     def preview_installation(
         self,
         project: ProjectContext,
@@ -84,12 +84,14 @@ class InstallationBaseRouter(Controller):
         ):
             raise ValueError("Select a project stack and at least one analyzer")
         catalog.validate(project, settings, global_scope=draft.global_scope)
-        python = validate_python(draft)
+        python = draft.python.validated_values()
         original = project.loader.merged_values()
         if not draft.global_scope:
-            original = merge(original, project.policy.python_overrides())
+            original = project.loader.mapping.merge(
+                original, project.policy.python_overrides()
+            )
         changed = python != original
-        return settings, dump_config(python) if changed else None
+        return settings, self.writer.dump(python) if changed else None
 
     def _describe(
         self, plan: InstallationPlan, edits_python: bool, tools: ToolEnvironment

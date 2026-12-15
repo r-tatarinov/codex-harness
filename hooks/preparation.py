@@ -1,20 +1,22 @@
 from dataclasses import replace
 from pathlib import Path
 
+from codex_harness.hooks.validation import HookInput
+
 from ..checks.analyzers.errors import AnalyzerExecutionError
 from ..checks.analyzers.orchestrator import AnalyzerOrchestrator
 from ..checks.config.schema import QualityConfig
-from ..checks.snapshots.parsing import snapshot_documents
 from ..checks.snapshots.schema import Snapshot
 from ..checks.snapshots.store import SnapshotStore
 from .operations import OperationStore
-from .presentation import failure_reason
 from .retry_state import RetryStore
 from .schema import HookResult, HookStatus
-from .validation import checked_paths, fingerprints
 
 
 class PreToolHook:
+    INPUT = HookInput
+    OPERATIONS = OperationStore
+
     def __init__(
         self,
         settings: QualityConfig,
@@ -29,21 +31,21 @@ class PreToolHook:
 
     def prepare_patch(self, event: dict) -> HookResult:
         scope = self._retries.scope(event)
-        operations = OperationStore(scope, event, self._settings)
+        operations = self.OPERATIONS(scope, event, self._settings)
         with scope.locked():
             state = scope.load()
             previous = operations.get(state)
             project = self._settings.project
-            paths = checked_paths(
+            paths = self.INPUT.checked_paths(
                 event, self._orchestrator.applicable, project.path if project else None
             )
             maximum = self._settings.max_attempts
             if paths and state.consecutive_failed_attempts >= maximum:
                 return HookResult(
-                    HookStatus.CHECK_FAILED, failure_reason(state, maximum)
+                    HookStatus.CHECK_FAILED, state.failure_reason(maximum)
                 )
             current = self._snapshots.capture(paths, event["cwd"], event["tool_use_id"])
-            files = fingerprints(current)
+            files = self.INPUT.fingerprints(current)
             if previous is not None:
                 return operations.replay_preparation(previous, files)
             try:
@@ -62,7 +64,7 @@ class PreToolHook:
             )
         if self._settings.project is not None:
             findings = self._orchestrator.analyze_documents(
-                snapshot_documents(snapshot), baseline=True
+                snapshot.documents(), baseline=True
             )
             snapshot = replace(snapshot, findings=tuple(findings))
         self._snapshots.write(path, snapshot)

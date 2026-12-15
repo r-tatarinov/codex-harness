@@ -7,6 +7,8 @@ icon: i-lucide-clipboard-check
 
 # Проверки и измерения
 
+Workflow проверок вызывает поддерживаемые сценарии из `.github/scripts/`. Shell-файлы запускают сборку и анализаторы; Python-файлы содержат существующие smoke-сценарии API, хуков, desktop и установщика. Сценарии desktop и установщика используют общий компонент изолированного окружения. Запускайте их с установленным собранным wheel; `.github/scripts/api.sh` и `.github/scripts/hooks.sh` создают временные пользовательские каталоги. Эти сценарии не входят в исполняемый Python-пакет.
+
 ## Проверка дистрибутива
 
 Используйте чистую копию репозитория и совместимый Node.js. CI использует ветку 24. Сначала соберите панель, чтобы в пакет вошли статические ресурсы.
@@ -31,9 +33,9 @@ python -m twine check --strict dist/*
 ## Python
 
 ```sh
-python -m ruff check checks hooks src
-python -m ruff format --check checks hooks src
-python -m black --check --target-version py312 checks hooks src
+python -m ruff check checks hooks src installers .github/scripts
+python -m ruff format --check checks hooks src installers .github/scripts
+python -m black --check --target-version py312 checks hooks src installers .github/scripts
 python -m mypy --check-untyped-defs --follow-untyped-imports -p codex_harness
 ```
 

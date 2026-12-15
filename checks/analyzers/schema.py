@@ -68,3 +68,10 @@ class ToolFinding:
     def metric_value(self) -> int:
         assert self.value is not None
         return self.value
+
+    def display(self) -> str:
+        location = f"{self.path}:{self.line}:{self.column}"
+        line = f"- {location}: {self.code} {self.message}"
+        if self.comparison == "metric":
+            return f"{line} [{self.symbol}: {self.value} > {self.limit}]"
+        return line

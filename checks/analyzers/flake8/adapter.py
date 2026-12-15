@@ -6,13 +6,12 @@ from ...symbol_index import SymbolIndex
 from ..deadline import AnalyzerDeadline
 from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
-from .normalization import to_finding
-from .parsing import parse_metric_output, parse_regular_output
-from .runner import run_metric_check, run_project_check, run_regular_check
+from .runner import Flake8Process
 
 
 class Flake8Adapter(PythonAnalyzer):
     name = "flake8"
+    PROCESS = Flake8Process
 
     def analyze(
         self,
@@ -22,8 +21,9 @@ class Flake8Adapter(PythonAnalyzer):
         baseline: bool,
         project: bool = False,
     ) -> list[ToolFinding]:
+        process = self.PROCESS(config)
         if project:
-            return self._project(documents, config, baseline)
+            return self._project(documents, process, baseline)
         findings: list[ToolFinding] = []
         for document in documents:
             try:
@@ -31,13 +31,17 @@ class Flake8Adapter(PythonAnalyzer):
             except SyntaxError as exc:
                 findings.extend(self._syntax_error(document, exc, baseline))
                 continue
-            findings.extend(run_regular_check(document, config))
-            findings.extend(self._metrics(document, config, tree))
+            findings.extend(process.run_regular_check(document))
+            findings.extend(self._metrics(document, process, tree))
         return findings
 
     def _project(
-        self, documents: tuple[SourceDocument, ...], config: ToolConfig, baseline: bool
+        self,
+        documents: tuple[SourceDocument, ...],
+        process: Flake8Process,
+        baseline: bool,
     ) -> list[ToolFinding]:
+        config = process.config
         deadline = AnalyzerDeadline(config)
         findings: list[ToolFinding] = []
         valid = []
@@ -51,20 +55,20 @@ class Flake8Adapter(PythonAnalyzer):
         if not valid:
             return findings
         selected = tuple(valid)
-        ordinary = run_project_check(
-            selected, config, deadline.remaining(), metric=False
+        ordinary = process.run_project_check(
+            selected, deadline.remaining(), metric=False
         )
         for name, output in ordinary.items():
-            findings.extend(parse_regular_output(output, 1, Path(name)))
+            findings.extend(process.parser.parse_regular_output(output, 1, Path(name)))
         if "CFQ001" not in config.rules.get("select", ()):
             return findings
-        metrics = run_project_check(selected, config, deadline.remaining(), metric=True)
+        metrics = process.run_project_check(selected, deadline.remaining(), metric=True)
         sources = {str(document.path): document.source for document in selected}
         for name, output in metrics.items():
             symbols = SymbolIndex(ast.parse(sources[name]))
             findings.extend(
-                to_finding(item, config.limits["CFQ001"], symbols)
-                for item in parse_metric_output(output, 1, Path(name))
+                item.metric(config.limits["CFQ001"], symbols)
+                for item in process.parser.parse_metric_output(output, 1, Path(name))
             )
         return findings
 
@@ -85,14 +89,13 @@ class Flake8Adapter(PythonAnalyzer):
         ]
 
     def _metrics(
-        self, document: SourceDocument, config: ToolConfig, tree: ast.AST
+        self, document: SourceDocument, process: Flake8Process, tree: ast.AST
     ) -> list[ToolFinding]:
+        config = process.config
         if "CFQ001" not in config.rules.get("select", ()):
             return []
-        diagnostics = run_metric_check(document, config)
+        diagnostics = process.run_metric_check(document)
         if not diagnostics:
             return []
         symbols = SymbolIndex(tree)
-        return [
-            to_finding(item, config.limits["CFQ001"], symbols) for item in diagnostics
-        ]
+        return [item.metric(config.limits["CFQ001"], symbols) for item in diagnostics]

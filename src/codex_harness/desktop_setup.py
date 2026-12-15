@@ -1,14 +1,14 @@
 import sys
 
 from . import __version__
-from .startup import PanelStartup
 from .toolchain import SharedToolchain
 from .ui_client import PanelClient
 
 
 class DesktopSetup:
     def __init__(self, port: int | None = None) -> None:
-        self.startup = PanelStartup(port)
+        self.client = PanelClient(port)
+        self.startup = self.client.startup
         self.tools = SharedToolchain()
 
     def plan(self, *, frontend: bool) -> dict[str, object]:
@@ -31,10 +31,9 @@ class DesktopSetup:
             return
         print("Registering panel activation", flush=True)
         self.startup.configure()
-        client = PanelClient(self.startup.port)
-        client.restart_listener()
+        self.client.restart_listener()
         print("Checking activation with the backend stopped", flush=True)
-        client.verify_activation()
+        self.client.verify_activation()
         print(
             f"Ready: open the existing PWA icon or http://127.0.0.1:{self.startup.port}/",
             flush=True,

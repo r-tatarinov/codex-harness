@@ -6,28 +6,24 @@ import sys
 import tempfile
 from pathlib import Path
 
+from codex_harness.desktop_values import LauncherAssets
+
 from . import __version__
 from .checks.config import HARNESS_ROOT
 from .checks.locking import FileLock
 from .checks.storage import AtomicFile
-from .desktop_values import (
-    desktop_entry,
-    mac_icon,
-    mac_launcher,
-    mac_metadata,
-    startup_metadata,
-    windows_icon,
-    windows_shortcut,
-)
 from .ui_schema import WINDOWS_NO_WINDOW, WINDOWS_POWERSHELL, LauncherStatus
 
 
 class DesktopLauncher:
+    ASSETS = LauncherAssets
+    FILE = AtomicFile
+
     def __init__(self, port: int = 8765, *, startup: bool = False) -> None:
         self.port = port
         self.startup = startup
         self.directory = HARNESS_ROOT / "ui"
-        self.receipt = AtomicFile(
+        self.receipt = self.FILE(
             self.directory / ("startup.json" if startup else "desktop.json")
         )
         self._static = Path(__file__).parent / "api/static"
@@ -41,12 +37,12 @@ class DesktopLauncher:
         }
 
     def install(self) -> Path:
-        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.directory.mkdir(mode=448, parents=True, exist_ok=True)
         with FileLock(self.directory / "desktop.lock").held():
             return self._install()
 
     def uninstall(self) -> Path:
-        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.directory.mkdir(mode=448, parents=True, exist_ok=True)
         with FileLock(self.directory / "desktop.lock").held():
             if not self.receipt.path.exists():
                 return self.target
@@ -57,7 +53,7 @@ class DesktopLauncher:
             for path in self._paths:
                 path.unlink(missing_ok=True)
             self.receipt.path.unlink()
-            if sys.platform == "darwin" and not self.startup:
+            if sys.platform == "darwin" and (not self.startup):
                 for directory in (
                     "Contents/MacOS",
                     "Contents/Resources",
@@ -65,7 +61,7 @@ class DesktopLauncher:
                     "",
                 ):
                     folder = self.target.parent.parent.parent / directory
-                    if folder.is_dir() and not any(folder.iterdir()):
+                    if folder.is_dir() and (not any(folder.iterdir())):
                         folder.rmdir()
         return self.target
 
@@ -109,7 +105,7 @@ class DesktopLauncher:
                 / "Microsoft/Windows/Start Menu/Programs"
             )
             icons = Path(os.environ["LOCALAPPDATA"]).resolve() / "codex-harness"
-            return programs / "Codex Harness.lnk", icons / "harness.ico"
+            return (programs / "Codex Harness.lnk", icons / "harness.ico")
         applications = Path(
             os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")
         ).resolve()
@@ -164,39 +160,42 @@ class DesktopLauncher:
             elif any(path.exists() or path.is_symlink() for path in self._paths):
                 raise ValueError("Launcher files appeared during installation")
             for source, target in zip(staged, self._paths, strict=True):
-                AtomicFile(target).write_bytes(source.read_bytes())
+                destination = self.FILE(target)
+                destination.write_bytes(source.read_bytes())
             if os.name != "nt":
-                self.target.chmod(0o755)
+                self.target.chmod(493)
 
     def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
+        assets = self.ASSETS(command)
+        launcher = self.FILE(staged[0])
         if self.startup and sys.platform == "darwin":
             staged[0].write_bytes(
-                startup_metadata(command, self.directory / "activation.log")
+                assets.startup_metadata(self.directory / "activation.log")
             )
             return
         if sys.platform == "darwin":
-            AtomicFile(staged[0]).write_text(mac_launcher(command))
-            staged[1].write_bytes(mac_metadata())
+            launcher.write_text(assets.mac_launcher())
+            staged[1].write_bytes(assets.mac_metadata())
             staged[2].write_bytes(
-                mac_icon((self._static / "icon-512.png").read_bytes())
+                assets.mac_icon((self._static / "icon-512.png").read_bytes())
             )
             return
         if os.name == "nt":
             staged[1].write_bytes(
-                windows_icon((self._static / "icon-192.png").read_bytes())
+                assets.windows_icon((self._static / "icon-192.png").read_bytes())
             )
-            self._write_windows(command, staged[0])
+            self._write_windows(assets, staged[0])
             return
         if self.startup:
-            AtomicFile(staged[0]).write_text(
-                desktop_entry(command, self._static / "icon-192.png", startup=True)
+            launcher.write_text(
+                assets.desktop_entry(self._static / "icon-192.png", startup=True)
             )
             return
-        AtomicFile(staged[0]).write_text(desktop_entry(command, self._paths[1]))
+        launcher.write_text(assets.desktop_entry(self._paths[1]))
         shutil.copyfile(self._static / "icon-192.png", staged[1])
 
-    def _write_windows(self, command: list[str], target: Path) -> None:
-        script = windows_shortcut(target, command, self._paths[1])
+    def _write_windows(self, assets: LauncherAssets, target: Path) -> None:
+        script = assets.windows_shortcut(target, self._paths[1])
         subprocess.run(
             [
                 str(Path(os.environ["SystemRoot"]) / WINDOWS_POWERSHELL),

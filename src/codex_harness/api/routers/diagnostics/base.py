@@ -4,22 +4,21 @@ from pathlib import Path
 from litestar import Controller
 
 from ....checks.analyzers.orchestrator import AnalyzerOrchestrator
-from ....checks.analyzers.registry import BUILTIN_ANALYZERS
 from ....checks.analyzers.schema import SourceDocument, ToolFinding
 from ....checks.config import HARNESS_ROOT
 from ...context import ProjectContext
 
 
 class DiagnosticsBaseRouter(Controller):
+    ORCHESTRATOR = AnalyzerOrchestrator
+
     def check_files(
         self, project: ProjectContext, files: list[str]
     ) -> list[ToolFinding]:
         root = project.project_root()
         selected = [self._resolve(root, name) for name in dict.fromkeys(files)]
         settings = project.loader.load_for(root, HARNESS_ROOT, read_only=True)
-        orchestrator = AnalyzerOrchestrator(
-            settings, (adapter() for adapter in BUILTIN_ANALYZERS)
-        )
+        orchestrator = self.ORCHESTRATOR(settings, project.setup.adapters)
         documents = tuple(self._document(root, path, orchestrator) for path in selected)
         findings = orchestrator.analyze_documents(documents)
         return [

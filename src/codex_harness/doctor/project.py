@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from ..checks.analyzers.frontend.installation import probe
 from ..checks.analyzers.frontend.process import NodeProcess
 from ..checks.config import CONFIG_PATH, HARNESS_ROOT
 from ..checks.config.loader import ConfigurationLoader
@@ -12,18 +11,23 @@ from .schema import Check
 
 
 class ProjectInspector:
+    LOADER = ConfigurationLoader
+    POLICY = ProjectPolicy
+
     def __init__(self, process: NodeProcess) -> None:
         self._process = process
+        self._locator = ProjectLocator(HARNESS_ROOT)
 
     def inspect(self, cwd: Path, quality: QualityConfig) -> list[Check]:
-        root = ProjectLocator(HARNESS_ROOT).find(cwd)
+        root = self._locator.find(cwd)
         if root is None:
             return []
         try:
-            policy = ProjectPolicy(root, HARNESS_ROOT)
+            policy = self.POLICY(root, HARNESS_ROOT)
             project = policy.load()
             if policy.defaults.enabled:
-                quality = ConfigurationLoader(CONFIG_PATH).load(
+                loader = self.LOADER(CONFIG_PATH)
+                quality = loader.load(
                     read_only=True, overrides=policy.python_overrides()
                 )
             settings = policy.configure(quality, project)
@@ -67,7 +71,7 @@ class ProjectInspector:
 
     def _check_tool(self, tool: ToolConfig) -> Check:
         try:
-            probe(self._process, tool)
+            self._process.probe(tool)
         except (OSError, RuntimeError, ValueError) as exc:
             return Check(tool.name, "FAIL", str(exc))
         return Check(

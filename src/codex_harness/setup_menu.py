@@ -2,7 +2,6 @@ import importlib
 from collections.abc import Callable
 from dataclasses import replace
 
-from .checks.projects.parsing import validate_project
 from .checks.projects.schema import PYTHON_ANALYZERS, ProjectSettings
 from .installation_schema import InstallationOptions, InstallationPlan
 from .project_setup import ProjectSetup
@@ -47,9 +46,7 @@ class SetupMenu:
         self._last_applied = None
         self._console.print(reason, markup=False)
         self._console.print(
-            "Initialization did not complete. Files or dependencies may already "
-            "have changed; policy approval was not completed. "
-            "Correct the problem and apply again, or run doctor."
+            "Initialization did not complete. Files or dependencies may already have changed; policy approval was not completed. Correct the problem and apply again, or run doctor."
         )
 
     def _action(self) -> Callable[[], InstallationPlan | None] | str | None:
@@ -165,14 +162,13 @@ class SetupMenu:
                 for name, label in choices.items()
             ],
             use_jk_keys=False,
-            instruction="(Up/Down: move; Space: toggle; Enter: save selection and "
-            "return to menu; Ctrl+C: return without saving this section)",
+            instruction="(Up/Down: move; Space: toggle; Enter: save selection and return to menu; Ctrl+C: return without saving this section)",
         ).ask()
         return None if values is None else tuple(values)
 
     def _update(self, candidate: ProjectSettings) -> bool:
         try:
-            validate_project(candidate, global_scope=self._options.global_scope)
+            candidate.validate(global_scope=self._options.global_scope)
         except (ValueError, TypeError) as exc:
             self._console.print(str(exc), markup=False)
             return False
@@ -190,7 +186,7 @@ class SetupMenu:
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             self._console.print(str(exc), markup=False)
             return None
-        if plan.shared_tools and plan.packages and not plan.options.install_deps:
+        if plan.shared_tools and plan.packages and (not plan.options.install_deps):
             self._console.print_json(data=plan.shared_tools)
             if not self._questionary.confirm(
                 "Install the listed shared tools with npm in the Harness directory?",

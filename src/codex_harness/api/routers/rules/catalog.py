@@ -2,21 +2,25 @@ import json
 import tomllib
 from importlib.resources import files
 
+from codex_harness.api.routers.rules.frontend import FrontendRules
+
 from ....checks.analyzers.ruff.configuration import METRIC_SETTINGS
 from ....checks.config.defaults import DEFAULT_CONFIG
-from ....checks.config.serialization import toml_value
+from ....checks.config.serialization import ConfigurationWriter
 from ....checks.projects.schema import METRIC_LIMITS, ProjectSettings
 from ...context import ProjectContext
 from ...project_schema import PythonConfig
-from .frontend import active_rules, severity, thresholds
 from .schemas import Profile
 
 
 class RuleCatalog:
+    FRONTEND = FrontendRules
+
     def __init__(self) -> None:
+        self.writer = ConfigurationWriter()
         directory = files("codex_harness.quality")
         self.groups = {
-            key: active_rules(
+            key: self.FRONTEND.active_rules(
                 json.loads(directory.joinpath(f"{key}-rules.json").read_text("utf-8"))
             )
             for key in ("strict", "recommended")
@@ -34,7 +38,7 @@ class RuleCatalog:
                 id=name,
                 default=name == ProjectSettings.profile,
                 rules={key: len(value) for key, value in groups.items()},
-                limits=thresholds(groups["javascript"]),
+                limits=self.FRONTEND.thresholds(groups["javascript"]),
             )
             for name, groups in self.groups.items()
         ]
@@ -45,7 +49,7 @@ class RuleCatalog:
         groups = self.groups[settings.profile]
         saved = (
             project.policy.load().rules
-            if settings.rules and project.configured and not global_scope
+            if settings.rules and project.configured and (not global_scope)
             else {}
         )
         for key, value in settings.rules.items():
@@ -57,5 +61,5 @@ class RuleCatalog:
                 raise ValueError(f"Unknown or protected ESLint rule: {key}")
             if key in METRIC_LIMITS or key == "@typescript-eslint/max-params":
                 raise ValueError(f"Edit {key} using its numeric limit")
-            severity(value)
-            toml_value(value)
+            self.FRONTEND.severity(value)
+            self.writer.encode(value)

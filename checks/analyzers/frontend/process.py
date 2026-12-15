@@ -1,20 +1,26 @@
 import json
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
-from ...config.schema import ToolConfig
+from ...config.schema import QualityConfig, ToolConfig
 from ..process import AnalyzerProcess
 from ..schema import SourceDocument
 from .environment import FrontendEnvironment
-from .normalization import parse_output
 
 
 class NodeProcess:
+    ENVIRONMENT = FrontendEnvironment
+
+    def __init__(self) -> None:
+        self._process = AnalyzerProcess()
+
     def execute(
         self, name: str, documents: tuple[SourceDocument, ...], config: ToolConfig
     ) -> list[dict]:
         root = str(config.options["root"])
-        node = FrontendEnvironment(Path(root)).executable("node")
+        environment = self.ENVIRONMENT(Path(root))
+        node = environment.executable("node")
         if node is None:
             raise RuntimeError(
                 "Node.js is missing; install it yourself or disable frontend checks"
@@ -27,7 +33,7 @@ class NodeProcess:
             "documents": [{"path": str(d.path), "source": d.source} for d in documents],
         }
         try:
-            result = AnalyzerProcess().run(
+            result = self._process.run(
                 [node, str(Path(__file__).parent / "assets/runner.mjs")],
                 json.dumps(request),
                 root,
@@ -43,4 +49,28 @@ class NodeProcess:
             raise RuntimeError(
                 f"{name}: {result.stderr.strip() or result.stdout.strip()}"
             )
-        return parse_output(name, result.stdout)
+        return self.parse_output(name, result.stdout)
+
+    def probe(self, config: ToolConfig) -> None:
+        configuration = replace(config, options={**config.options, "probe": True})
+        self.execute(config.name, (), configuration)
+
+    def prepare_nuxt(self, settings: QualityConfig) -> None:
+        project = settings.project
+        if project is None or not project.prepares_nuxt:
+            return
+        if any((project.path / ".nuxt").glob("tsconfig*.json")):
+            return
+        tool = settings.tools["vue-tsc" if "vue-tsc" in project.analyzers else "tsc"]
+        configuration = replace(
+            tool,
+            timeout_seconds=project.project_timeout,
+            options={**tool.options, "stage": "project"},
+        )
+        self.execute(tool.name, (), configuration)
+
+    def parse_output(self, name: str, output: str) -> list[dict]:
+        raw = json.loads(output)
+        if not isinstance(raw, list) or any(not isinstance(item, dict) for item in raw):
+            raise ValueError(f"Invalid {name} output")
+        return raw

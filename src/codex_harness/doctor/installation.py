@@ -93,10 +93,10 @@ class InstallationInspector:
                         "import black, flake8, mypy, pylint; "
                         "import codex_harness.hooks.runtime; "
                         "import codex_harness.doctor.service; "
-                        "from codex_harness.checks.analyzers.ruff.runner import command; "
+                        "from codex_harness.checks.analyzers.ruff.runner import RuffProcess; "
                         "from codex_harness.checks.config import defaults; "
                         "assert defaults.DEFAULT_CONFIG.is_file(); "
-                        "assert defaults.ENGINEERING_GUIDELINES.is_file(); assert command()"
+                        "assert defaults.ENGINEERING_GUIDELINES.is_file(); assert RuffProcess.executable()"
                     ),
                 ],
                 cwd=directory,

@@ -1,0 +1,83 @@
+import importlib
+import json
+
+from .schema import HookResult
+
+
+class HookResponse:
+    def __init__(self, event: str) -> None:
+        self.event = event
+
+    def render(self, result: "HookResult") -> dict:
+        reason = f"{result.status}: {result.reason}"
+        if result.blocked:
+            return self.blocked(reason, result.continue_agent)
+        if self.event == "UserPromptSubmit" and result.status == "PREPARED":
+            defaults = importlib.import_module("codex_harness.checks.config.defaults")
+            guidance = defaults.ENGINEERING_GUIDELINES.read_text("utf-8").strip()
+            return {
+                "systemMessage": reason,
+                "hookSpecificOutput": {
+                    "hookEventName": self.event,
+                    "additionalContext": guidance,
+                },
+            }
+        if self.event in {"Stop", "UserPromptSubmit"}:
+            return {"systemMessage": reason}
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": self.event,
+                "additionalContext": reason,
+            }
+        }
+
+    def blocked(self, reason: str, continue_agent: bool = False) -> dict:
+        if self.event == "UserPromptSubmit" or (
+            self.event == "Stop" and continue_agent
+        ):
+            return {"decision": "block", "reason": reason}
+        if self.event == "Stop":
+            return {"continue": False, "stopReason": reason, "systemMessage": reason}
+        if self.event == "PostToolUse":
+            return {
+                "decision": "block",
+                "reason": reason,
+                "hookSpecificOutput": {
+                    "hookEventName": self.event,
+                    "additionalContext": reason,
+                },
+            }
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": self.event,
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+                "additionalContext": reason,
+            }
+        }
+
+    def protocol_result(self, output: str) -> tuple[str, bool]:
+        raw = json.loads(output)
+        if not isinstance(raw, dict):
+            raise TypeError("Hook output is not an object")
+        specific = raw.get("hookSpecificOutput", {})
+        if (
+            not isinstance(specific, dict)
+            or specific.get("hookEventName") != self.event
+        ):
+            raise ValueError("Incorrect hook response event")
+        forbidden = {"suppressOutput", "updatedMCPToolOutput"}
+        if self.event == "PreToolUse":
+            forbidden.update(("continue", "stopReason"))
+        if forbidden.intersection(raw):
+            raise ValueError("Unsupported hook response fields")
+        context = specific.get("additionalContext", "")
+        if not isinstance(context, str) or ": " not in context:
+            raise ValueError("No explicit Harness execution result")
+        status = context.split(": ", 1)[0]
+        blocked = (
+            specific.get("permissionDecision") == "deny"
+            if self.event == "PreToolUse"
+            else raw.get("decision") == "block"
+        )
+        return (status, blocked)

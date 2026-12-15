@@ -1,10 +1,8 @@
 import importlib
 import json
 import sys
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from .schema import HookResult
+from .response import HookResponse
 
 
 def pre_tool() -> int:
@@ -25,7 +23,7 @@ def _run(tool_event: str, request_event: str) -> int:
         runtime = importlib.import_module("codex_harness.hooks.runtime")
         runner = runtime.HookRuntime()
         result = runner.execute(event, event_name)
-        output = json.dumps(_response(event_name, result))
+        output = json.dumps(HookResponse(event_name).render(result))
     except (Exception, SystemExit) as exc:
         reason = f"HARNESS_ERROR: Verification infrastructure failure ({type(exc).__name__}): {exc}"
         if runner is not None and event_name == tool_event:
@@ -33,56 +31,8 @@ def _run(tool_event: str, request_event: str) -> int:
                 runner.record_error(event, event_name)
             except (Exception, SystemExit):
                 reason += "; execution record unavailable (UNKNOWN)"
-        output = json.dumps(_blocked(event_name, reason))
+        output = json.dumps(HookResponse(event_name).blocked(reason))
     return _deliver(output)
-
-
-def _response(event_name: str, result: "HookResult") -> dict:
-    reason = f"{result.status}: {result.reason}"
-    if result.blocked:
-        return _blocked(event_name, reason, result.continue_agent)
-    if event_name == "UserPromptSubmit" and result.status == "PREPARED":
-        defaults = importlib.import_module("codex_harness.checks.config.defaults")
-        guidance = defaults.ENGINEERING_GUIDELINES.read_text("utf-8").strip()
-        return {
-            "systemMessage": reason,
-            "hookSpecificOutput": {
-                "hookEventName": event_name,
-                "additionalContext": guidance,
-            },
-        }
-    if event_name in {"Stop", "UserPromptSubmit"}:
-        return {"systemMessage": reason}
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": event_name,
-            "additionalContext": reason,
-        }
-    }
-
-
-def _blocked(event_name: str, reason: str, continue_agent: bool = False) -> dict:
-    if event_name == "UserPromptSubmit" or (event_name == "Stop" and continue_agent):
-        return {"decision": "block", "reason": reason}
-    if event_name == "Stop":
-        return {"continue": False, "stopReason": reason, "systemMessage": reason}
-    if event_name == "PostToolUse":
-        return {
-            "decision": "block",
-            "reason": reason,
-            "hookSpecificOutput": {
-                "hookEventName": event_name,
-                "additionalContext": reason,
-            },
-        }
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": event_name,
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-            "additionalContext": reason,
-        }
-    }
 
 
 def _deliver(output: str) -> int:

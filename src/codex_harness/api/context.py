@@ -3,8 +3,6 @@ from pathlib import Path
 
 from ..checks.config import CONFIG_PATH
 from ..checks.config.loader import ConfigurationLoader
-from ..checks.projects.detection import StackDetector
-from ..checks.projects.parsing import parse_project
 from ..checks.projects.policy import ProjectPolicy
 from ..checks.projects.schema import ProjectSettings
 from ..doctor.service import HarnessDoctor
@@ -13,7 +11,6 @@ from ..hook_registration import HookRegistration
 from ..installation_schema import InstallationPlan
 from ..project_setup import ProjectSetup
 from .project_schema import Draft, ProjectRef
-from .project_values import reference
 from .state import DiagnosticsReport, Operation, Preview
 
 
@@ -22,22 +19,20 @@ class ProjectContext:
         self,
         policy: ProjectPolicy,
         registration: HookRegistration,
-        detector: StackDetector,
         loader: ConfigurationLoader,
         doctor: HarnessDoctor,
     ) -> None:
         self.policy = policy
         self.hooks = registration
         self.loader = loader
-        self.setup = ProjectSetup(policy, registration, detector, loader=loader)
-        self.detector = detector
+        self.setup = ProjectSetup(policy, registration, loader=loader)
         self._doctor = doctor
         self.root = policy.root
         self.global_scope = not policy.defaults.project_directory(self.root)
         self.ref = (
             ProjectRef(id="global", name="Global", root="")
             if self.global_scope
-            else reference(self.root)
+            else ProjectRef.from_root(self.root)
         )
         self.review: tuple[Preview, InstallationPlan, Draft] | None = None
         self.operation = Operation()
@@ -52,8 +47,7 @@ class ProjectContext:
     def settings_for(self, draft: Draft) -> ProjectSettings:
         if draft.global_scope != self.global_scope:
             raise ValueError("The draft does not match the active workspace")
-        return parse_project(
-            self.root,
+        return self.policy.parser.parse_project(
             {"schema_version": 1, **draft.settings.model_dump()},
             global_scope=draft.global_scope,
         )

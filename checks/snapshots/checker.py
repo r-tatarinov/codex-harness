@@ -4,7 +4,6 @@ from pathlib import Path
 from ..analyzers.orchestrator import AnalyzerOrchestrator
 from ..analyzers.schema import ToolFinding
 from ..contracts import RegressionPolicy
-from .parsing import snapshot_documents
 from .schema import Snapshot
 from .store import SnapshotStore
 
@@ -33,7 +32,7 @@ class SnapshotChecker:
         changed = self._snapshots.changed_paths(snapshot, current)
         if not changed:
             return None
-        documents = snapshot_documents(current, changed)
+        documents = current.documents(changed)
         before = self._baseline(
             snapshot, {str(document.path) for document in documents}
         )
@@ -45,5 +44,5 @@ class SnapshotChecker:
     def _baseline(self, snapshot: Snapshot, surviving: set[str]) -> list[ToolFinding]:
         if snapshot.findings is not None:
             return [item for item in snapshot.findings if item.path in surviving]
-        documents = snapshot_documents(snapshot, surviving)
+        documents = snapshot.documents(surviving)
         return self._orchestrator.analyze_documents(documents, baseline=True)

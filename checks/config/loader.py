@@ -8,11 +8,14 @@ from ..storage import AtomicFile
 from .defaults import DEFAULT_CONFIG
 from .migration import ConfigurationMigrator
 from .schema import QualityConfig
-from .transformations import merge
+from .transformations import ConfigurationMapping
 from .validation import ConfigurationValidator
 
 
 class ConfigurationLoader:
+    LOCATOR = ProjectLocator
+    POLICY = ProjectPolicy
+
     def __init__(
         self,
         path: Path,
@@ -20,6 +23,7 @@ class ConfigurationLoader:
         validator: ConfigurationValidator | None = None,
     ) -> None:
         self._file = AtomicFile(path)
+        self.mapping = ConfigurationMapping()
         self._validator = validator or ConfigurationValidator(CONFIGURATIONS)
         self._template = (
             DEFAULT_CONFIG.read_text(encoding="utf-8")
@@ -27,7 +31,7 @@ class ConfigurationLoader:
             else default_text
         )
         self._defaults = tomllib.loads(self._template)
-        self._migrator = ConfigurationMigrator(self._file, self._defaults)
+        self._migrator = ConfigurationMigrator(self._file, self._defaults, self.mapping)
 
     def load_for(
         self,
@@ -37,10 +41,11 @@ class ConfigurationLoader:
         approved: bool = True,
         read_only: bool = False,
     ) -> QualityConfig:
-        root = ProjectLocator(state_root).find(cwd)
+        locator = self.LOCATOR(state_root)
+        root = locator.find(cwd)
         if root is None:
             return self.load(read_only=read_only)
-        policy = ProjectPolicy(root, state_root)
+        policy = self.POLICY(root, state_root)
         settings = self.load(read_only=read_only, overrides=policy.python_overrides())
         return policy.bind(settings, approved=approved)
 
@@ -49,7 +54,7 @@ class ConfigurationLoader:
     ) -> QualityConfig:
         values = self.merged_values(read_only=read_only)
         return self._validator.validate(
-            merge(values, overrides) if overrides else values
+            self.mapping.merge(values, overrides) if overrides else values
         )
 
     def merged_values(self, *, read_only: bool = True) -> dict:
@@ -62,10 +67,12 @@ class ConfigurationLoader:
             if not read_only:
                 raise
             return self._defaults
-        return merge(self._defaults, overrides)
+        return self.mapping.merge(self._defaults, overrides)
 
     def preview(self, text: str | None) -> tuple[str, QualityConfig]:
         if text is None:
             return self._template, self._validator.validate(self._defaults)
         proposed, values = self._migrator.preview(text)
-        return proposed, self._validator.validate(merge(self._defaults, values))
+        return proposed, self._validator.validate(
+            self.mapping.merge(self._defaults, values)
+        )

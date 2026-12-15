@@ -3,14 +3,18 @@ import os
 import shutil
 from pathlib import Path
 
-from ...config.parsing import expect_table
+from codex_harness.checks.config.table import ConfigurationTable
+
 from ...config.paths import HARNESS_ROOT
 from ...storage import AtomicFile
 
 
 class FrontendEnvironment:
+    FILE = AtomicFile
+
     def __init__(self, project: Path, shared: Path | None = None) -> None:
         self.project = project
+        self.table = ConfigurationTable()
         self.shared = shared if shared is not None else HARNESS_ROOT / "tools/frontend"
 
     def resolve(self, packages: set[str]) -> Path:
@@ -24,7 +28,8 @@ class FrontendEnvironment:
         if not path.is_file() or not path.resolve().is_relative_to(root):
             return None
         try:
-            manifest = AtomicFile(path).read_json()
+            file = self.FILE(path)
+            manifest = file.read_json()
         except (json.JSONDecodeError, UnicodeDecodeError):
             return None
         if isinstance(manifest, dict) and isinstance(manifest.get("version"), str):
@@ -35,10 +40,10 @@ class FrontendEnvironment:
         found = shutil.which(name)
         if found is not None:
             return str(Path(found).absolute())
-        record = AtomicFile(self.shared / "runtime.json")
+        record = self.FILE(self.shared / "runtime.json")
         if not record.path.is_file():
             return None
-        values = expect_table(record.read_json(), "frontend runtime")
+        values = self.table.require(record.read_json(), "frontend runtime")
         value = values.get(name)
         if value is None:
             return None

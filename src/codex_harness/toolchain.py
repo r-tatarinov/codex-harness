@@ -3,14 +3,14 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
-from .checks.analyzers.catalog import frontend_tools
-from .checks.analyzers.frontend.environment import FrontendEnvironment
-from .checks.analyzers.frontend.installation import (
-    PACKAGE_PINS,
-    install_dependencies,
-    probe,
-    required_packages,
+from codex_harness.checks.analyzers.frontend.installation import (
+    FrontendDependencies,
+    ProjectPackages,
 )
+
+from .checks.analyzers.catalog import FrontendCatalog
+from .checks.analyzers.frontend.environment import FrontendEnvironment
+from .checks.analyzers.frontend.installation import PACKAGE_PINS
 from .checks.analyzers.frontend.process import NodeProcess
 from .checks.locking import FileLock
 from .checks.projects.schema import FRONTEND_ANALYZERS, LANGUAGES, ProjectSettings
@@ -18,20 +18,26 @@ from .checks.storage import AtomicFile
 
 
 class SharedToolchain:
+    CATALOG = FrontendCatalog
+
     def __init__(self) -> None:
         self.environment = FrontendEnvironment(Path.home())
         self.root = self.environment.shared
         self.settings = ProjectSettings(
             str(self.root), languages=LANGUAGES, analyzers=FRONTEND_ANALYZERS
         )
-        self.packages = required_packages(self.settings)
+        self._runtime = AtomicFile(self.root / "runtime.json")
+        self._installer = ProjectPackages(self.root)
+        self._process = NodeProcess()
+        dependencies = FrontendDependencies(self.settings)
+        self.packages = dependencies.required_packages()
 
     def dependencies(
         self, settings: ProjectSettings
     ) -> tuple[str | None, tuple[str, ...]]:
         if not settings.frontend_analyzers:
-            return None, ()
-        return "npm", self._pending()
+            return (None, ())
+        return ("npm", self._pending())
 
     def _pending(self) -> tuple[str, ...]:
         for name, version in PACKAGE_PINS.items():
@@ -63,9 +69,9 @@ class SharedToolchain:
                     json.dumps({"name": "codex-harness-tools", "private": True}) + "\n",
                     exclusive=True,
                 )
-            install_dependencies(self.root, "npm", self.packages, quiet=quiet)
+            self._installer.install_dependencies("npm", self.packages, quiet=quiet)
             self.verify(settings)
-            AtomicFile(self.root / "runtime.json").write_json(
+            self._runtime.write_json(
                 {name: self.environment.executable(name) for name in ("node", "npm")}
             )
 
@@ -76,8 +82,7 @@ class SharedToolchain:
             )
         if self._pending():
             raise RuntimeError(
-                "Shared frontend tools are missing or outdated. Approve their installation in Global settings "
-                "or run codex-harness init --global --install-deps."
+                "Shared frontend tools are missing or outdated. Approve their installation in Global settings or run codex-harness init --global --install-deps."
             )
         with tempfile.TemporaryDirectory(prefix="harness-tools-probe-") as temporary:
             root = Path(temporary).resolve()
@@ -86,7 +91,7 @@ class SharedToolchain:
                 '{"files":["probe.ts"]}\n', encoding="utf-8"
             )
             sample = replace(settings or self.settings, root=str(root))
-            process = NodeProcess()
-            for tool in frontend_tools(sample, project_eslint=False).values():
+            catalog = self.CATALOG(sample)
+            for tool in catalog.tools(project_eslint=False).values():
                 if tool.enabled:
-                    probe(process, tool)
+                    self._process.probe(tool)

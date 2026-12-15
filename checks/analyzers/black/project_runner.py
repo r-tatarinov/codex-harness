@@ -9,7 +9,7 @@ import black
 from black.files import find_project_root
 from click.exceptions import Exit
 
-from .parsing import parse_report
+from .parsing import BlackParser
 
 
 def main() -> None:
@@ -19,13 +19,16 @@ def main() -> None:
     for path in paths:
         root, _ = find_project_root((os.path.dirname(path),))
         groups.setdefault(root, []).append(path)
+    parser = BlackParser()
     findings = {}
     for files in groups.values():
-        findings.update(_check(options, files))
+        findings.update(_check(options, files, parser))
     json.dump(findings, sys.stdout)
 
 
-def _check(options: list[str], paths: list[str]) -> dict[str, list[int] | None]:
+def _check(
+    options: list[str], paths: list[str], parser: BlackParser
+) -> dict[str, list[int] | None]:
     workers = min(4, os.cpu_count() or 1)
     arguments = ["--check", "--verbose", "--no-cache", f"--workers={workers}", *options]
     with (
@@ -36,7 +39,7 @@ def _check(options: list[str], paths: list[str]) -> dict[str, list[int] | None]:
         try:
             black.main.invoke(context)
         except Exit as result:
-            return parse_report(result.exit_code, log.getvalue())
+            return parser.parse(log.getvalue(), result.exit_code)
     raise RuntimeError("Black did not report its exit status")
 
 

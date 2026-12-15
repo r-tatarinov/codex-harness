@@ -5,12 +5,13 @@ from ...config.schema import ToolConfig
 from ..deadline import AnalyzerDeadline
 from ..schema import SourceDocument, ToolFinding
 from .environment import FrontendEnvironment
-from .normalization import findings
+from .normalization import FrontendParser
 from .process import NodeProcess
 
 
 class EslintAdapter:
     name = "eslint"
+    ENVIRONMENT = FrontendEnvironment
     suffixes = frozenset(
         {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue"}
     )
@@ -22,12 +23,14 @@ class EslintAdapter:
 
     def __init__(self, process: NodeProcess | None = None) -> None:
         self._process = process or NodeProcess()
+        self.parser = FrontendParser()
 
     def available(self, root: Path) -> bool:
         package = {"tsc": "typescript"}.get(self.name, self.name)
-        directory = FrontendEnvironment(root).resolve({package})
+        environment = self.ENVIRONMENT(root)
+        directory = environment.resolve({package})
         return (
-            FrontendEnvironment(root).executable("node") is not None
+            environment.executable("node") is not None
             and (directory / "node_modules" / package / "package.json").is_file()
         )
 
@@ -41,7 +44,7 @@ class EslintAdapter:
     ) -> list[ToolFinding]:
         if not documents and not self.project_only:
             return []
-        return findings(self._process.execute(self.name, documents, config))
+        return self.parser.findings(self._process.execute(self.name, documents, config))
 
 
 class PrettierAdapter(EslintAdapter):
@@ -73,7 +76,7 @@ class PrettierAdapter(EslintAdapter):
                 for offset in range(2)
             ]
             for operation in pending:
-                result.extend(findings(operation.result()))
+                result.extend(self.parser.findings(operation.result()))
         order = {str(document.path): index for index, document in enumerate(documents)}
         result.sort(key=lambda finding: order[finding.path])
         return result

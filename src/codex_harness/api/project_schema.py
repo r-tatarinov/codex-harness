@@ -1,4 +1,6 @@
-from typing import Annotated, Literal
+import hashlib
+from pathlib import Path
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import (
     BaseModel,
@@ -9,6 +11,9 @@ from pydantic import (
     StrictBool,
     TypeAdapter,
 )
+
+from ..checks.analyzers.catalog import CONFIGURATIONS
+from ..checks.config.validation import ConfigurationValidator
 
 ExplicitConsent = Annotated[
     Literal[True], BeforeValidator(TypeAdapter(StrictBool).validate_python)
@@ -51,10 +56,16 @@ class Verification(BaseModel):
 
 
 class PythonConfig(BaseModel):
+    validator: ClassVar[ConfigurationValidator] = ConfigurationValidator(CONFIGURATIONS)
     model_config = ConfigDict(extra="forbid", strict=True)
     schema_version: Literal[1]
     verification: Verification
     tools: dict[str, PythonTool]
+
+    def validated_values(self) -> dict:
+        raw = self.model_dump(exclude_none=True)
+        self.validator.validate(raw)
+        return raw
 
 
 class Draft(BaseModel):
@@ -72,3 +83,12 @@ class ProjectRef(BaseModel):
     id: str
     name: str
     root: str
+
+    @classmethod
+    def from_root(cls, root: Path) -> "ProjectRef":
+        path = str(root)
+        return cls(
+            id=hashlib.sha256(path.encode()).hexdigest(),
+            name=root.name or path,
+            root=path,
+        )

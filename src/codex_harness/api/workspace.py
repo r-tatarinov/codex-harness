@@ -12,7 +12,6 @@ from ..checks.projects.global_policy import GlobalPolicy
 from ..checks.storage import AtomicFile
 from .context import ProjectContext
 from .project_schema import ProjectRef
-from .project_values import reference
 
 
 class Workspace:
@@ -123,7 +122,7 @@ class Workspace:
             if isinstance(entry, dict) and entry.get("trust_level") == "trusted"
         )
         return [
-            reference(path)
+            ProjectRef.from_root(path)
             for path in dict.fromkeys(map(Path, roots))
             if path.is_absolute()
             and self._policy.project_directory(path)

@@ -5,8 +5,9 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+from codex_harness.checks.projects.parsing import ProjectConfiguration
+
 from .global_policy import GlobalPolicy
-from .parsing import approval_path
 from .schema import ProjectSettings
 
 EXCLUDED_DIRECTORIES = frozenset(
@@ -30,8 +31,6 @@ EXCLUDED_DIRECTORIES = frozenset(
         "test-results",
     }
 )
-
-
 POLICY_FILES = frozenset(
     {
         "harness.toml",
@@ -69,6 +68,9 @@ PROTECTED_INPUT_FILES = POLICY_FILES | {"tox.ini", "pylintrc.toml", ".pylintrc.t
 
 
 class ProjectLocator:
+    PROJECT = ProjectConfiguration
+    GLOBAL_POLICY = GlobalPolicy
+
     def __init__(self, state_root: Path | None = None) -> None:
         self._state_root = state_root
 
@@ -77,18 +79,19 @@ class ProjectLocator:
         trusted = None
         fallback = None
         if self._state_root is not None:
-            defaults = GlobalPolicy(self._state_root)
+            defaults = self.GLOBAL_POLICY(self._state_root)
             if defaults.enabled:
                 trusted = defaults.trusted_root(cwd)
                 fallback = cwd
         for root in (cwd, *cwd.parents):
             if root == trusted:
                 return root
-            registered = (
-                self._state_root is not None
-                and approval_path(root, self._state_root).is_file()
-            )
-            if (root / ".codex/harness.toml").is_file() or registered:
+            if (root / ".codex/harness.toml").is_file():
+                return root
+            if self._state_root is None:
+                continue
+            project = self.PROJECT(root)
+            if project.approval_path(self._state_root).is_file():
                 return root
         return fallback
 
@@ -114,7 +117,7 @@ class ProjectFiles:
             )
             for path in paths
         ]
-        return paths, hashlib.sha256(json.dumps(values).encode()).hexdigest()
+        return (paths, hashlib.sha256(json.dumps(values).encode()).hexdigest())
 
     def policy_inputs(
         self, proposed: dict[Path, bytes] | None = None
@@ -146,7 +149,7 @@ class ProjectFiles:
             path
             for path in self._paths()
             if (self._suffixes is None or path.suffix in self._suffixes)
-            and not path.is_symlink()
+            and (not path.is_symlink())
         )
 
     def _paths(self) -> Iterator[Path]:
@@ -158,10 +161,10 @@ class ProjectFiles:
                 name
                 for name in directories
                 if name not in EXCLUDED_DIRECTORIES
-                and not (directory / name).is_symlink()
+                and (not (directory / name).is_symlink())
             )
             for name in sorted(names):
-                yield directory / name
+                yield (directory / name)
 
     def excluded(self, path: Path) -> bool:
         if not path.is_relative_to(self._settings.path):

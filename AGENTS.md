@@ -20,6 +20,12 @@ Follow this project's instructions first. Respect each language's idioms and gua
 - Share rules that must change together (DRY). Keep independent decisions separate even when code looks similar.
 - Validate external input at the boundary. Normalize values and apply defaults once. Rely on guarantees only while they hold.
 - Use early returns when they clarify control flow and preserve independent checks and cleanup. Never split cohesive logic just to satisfy metrics.
+- Keep workflows readable in execution order. Extract an action only when it has a meaningful responsibility; do not hide each condition behind another method.
+- Judge the whole solution: responsibilities, mutable state, branches and navigation between components. Fewer lines or lower average complexity alone do not prove an improvement.
+- Separate orchestration, external I/O and data representation. Put related behavior with its domain owner; avoid catch-all helpers, static utility classes and speculative frameworks.
+- Access an object's own members through its instance or class receiver. Make collaborators explicit. Reuse them for their intended lifetime and pass operation-specific data as arguments.
+- Respect framework conventions, including ORM queries through model classes and model validation APIs. Construct values and scoped resources where needed.
+- Recheck mutable external state after operations that can change it. Earlier validation does not eliminate concurrency checks, authorization or cleanup.
 
 ### Examples in pseudocode
 
@@ -31,6 +37,8 @@ Follow this project's instructions first. Respect each language's idioms and gua
 - `sorted(copy(items))` → `sorted(items)` when sorting returns a new collection and leaves the input unchanged. If callers need the original order, keep the copy before `sortInPlace` or use an equivalent non-mutating sort.
 - `FUNCTION run(x) RETURN execute(x)` → call `execute(x)` directly when the wrapper provides no contract, isolation or meaningful behavior.
 - `handlers["json"].encode(data)` → `encodeJson(data)` when the format is fixed and the registry has no other responsibility.
+- `Parser(output).parse(status)` → `self.parser.parse(output, status)` when the parser can serve multiple inputs without retaining them.
+- `CurrentClass.validate(value)` → `self.validate(value)` inside an instance method. Use `cls.DEFAULT_LIMIT` for the class's own default in a class method.
 
 ### Before finishing every task
 
@@ -38,7 +46,7 @@ Review your diff. What requirement justifies each check, conversion, branch, fal
 
 Before removing existing logic, try to find a supported input or execution path where its removal would change required behavior, including side effects. Inspect callers, contracts and mutations. If equivalence cannot be established, preserve the existing behavior.
 
-Remove proven redundancies. Preserve security, compatibility, data integrity, concurrency, error handling and resource lifetimes. Run the project's configured checks and relevant tests.
+Remove proven redundancies before finishing. Check that decomposition removed complexity rather than relocating it. Preserve security, compatibility, data integrity, concurrency, error handling and resource lifetimes. Run the project's configured checks and relevant tests; report only observed results.
 
 <!-- codex-harness:end -->
 
@@ -49,6 +57,9 @@ Remove proven redundancies. Preserve security, compatibility, data integrity, co
 - Keep type hints on component interfaces and functions. Keep classes and methods focused and reasonably sized.
 - Keep each method focused on one logical action. Express high-level workflows as calls in execution order. Prefer early returns when they remove nesting without skipping independent checks.
 - Order classes from top to bottom with the constructor first, followed by instance methods and properties, then class methods and finally static methods. Within each group, place callers above their implementation details.
+- In Python use `self` or `cls` for the class's own methods, attributes and constants. Use `super()` for base behavior. Keep static methods independent of class state.
+- Declare collaborators on the owner through constructor injection or a named class attribute for a fixed dependency type. Never share mutable request or analysis state across calls. Avoid inline service construction followed by a single call, forwarding wrappers, and inheritance solely for code access.
+- Direct construction is appropriate for values, context managers and composition at entry points. Preserve idiomatic standard library, ORM and framework APIs such as `User.id`, `User.objects.filter(...)` and `Model.model_validate(...)`.
 - Avoid utility classes, static-only classes and God Objects. Use names that express a concrete domain responsibility.
 
 ## Module boundaries
@@ -57,8 +68,8 @@ Remove proven redundancies. Preserve security, compatibility, data integrity, co
 - Use dataclass, TypedDict, enum, and type aliases for schemas and value objects. Schema modules may also contain related constants. Validation of a value object's own data and computed properties are allowed; service orchestration and infrastructure lifecycle do not belong in schemas.
 - Keep Protocol definitions separate from their implementations. Use Protocol for replaceable component contracts.
 - Several related definitions of the same architectural category may share a module. Do not enforce one class per file or create a directory merely to contain one file.
-- Use module-level functions for pure local transformations, parsing, normalization, serialization, validation of supplied values, and presentation. Do not turn these functions into methods solely to satisfy module separation.
-- CLI entry points and tool-specific internal runner functions are explicit exceptions to the pure-function rule. They may perform their necessary I/O. A runner is an implementation detail of an analyzer adapter, not a parallel checking service.
+- In Python, place transformations, parsing, normalization, serialization, validation and presentation with their domain objects or components. Reuse an existing owner before introducing a class. Do not collect unrelated functions in utility or static-only classes. TypeScript and Vue retain idiomatic functions and Composition API.
+- Module-level Python functions are reserved for required integration boundaries: console and module entry points, framework dependency providers, callbacks and decorators. Keep domain work in components. A tool runner remains an implementation detail of its adapter, not a parallel checking service.
 - Use classes for domain entities, policies, orchestration, lifecycle, persistence, and components with dependencies. Inject service dependencies through constructors; do not add a DI framework or container.
 - Keep dependencies directional and imports acyclic. Expose only useful package entry points through explicit exports. Do not add dynamic compatibility exports or wrappers for obsolete internal imports.
 
@@ -83,7 +94,7 @@ Remove proven redundancies. Preserve security, compatibility, data integrity, co
 ## Snapshots, hooks, and persistence
 
 - SnapshotChecker owns before/after verification and coordinates an injected AnalyzerOrchestrator, RegressionPolicy, and SnapshotStore.
-- SnapshotStore owns snapshot capture, persistence, changed-file filtering, claiming, and consumption. Keep snapshot schemas separate from pure parsing functions. Deleted files do not introduce new findings and need no analyzer execution.
+- SnapshotStore owns snapshot capture, persistence, changed-file filtering, claiming, and consumption. Keep snapshot schemas separate from persisted-document parsers. Deleted files do not introduce new findings and need no analyzer execution.
 - Keep PreToolHook and PostToolHook separate from console entry points and pure response formatting. Hooks must not contain analyzer-specific logic.
 - RetryStore and RetryScope own turn-scoped retry persistence and locking. Preserve scope identity, retry limits, successful-check reset behavior, and snapshot redelivery handling.
 - Consume a claimed snapshot before committing its verification outcome. Infrastructure failures must not advance the retry counter or overwrite the last diagnostics. Replayed PostToolUse events must not count the same snapshot again.
@@ -101,7 +112,7 @@ Remove proven redundancies. Preserve security, compatibility, data integrity, co
 
 ## Verification
 
-- Do not create tests/, add unit or integration tests, restore the deleted test suite, or add test dependencies.
+- Do not create tests/, add unit or integration tests, restore the deleted test suite, or add test dependencies. Maintain existing CI smoke scenarios in .github/scripts; shell files orchestrate commands and Python files exercise Python behavior. Do not embed Python programs in YAML or shell heredocs.
 - Verify changes using Ruff, Black in check mode, MyPy with check_untyped_defs, existing Harness CLI/snapshot checks, and relevant CLI smoke scenarios.
 - Audit Python source with tokenize and AST when changing source organization. Prefer existing Harness verification capabilities; temporary inspection scripts may be used when no existing check covers the invariant. Do not commit ad-hoc audit scripts solely for repository self-checks.
 - Check for cyclic imports, stale internal imports, duplicate regression logic, unused legacy modules, and concrete analyzer dependencies in shared layers.

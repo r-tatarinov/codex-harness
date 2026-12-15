@@ -4,47 +4,37 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .checks.analyzers.frontend.installation import (
-    LOCKFILES,
-    dependency_plan,
-    install_dependencies,
-    prepare_nuxt,
-    probe,
+from codex_harness.checks.analyzers.frontend.installation import (
+    FrontendDependencies,
+    ProjectPackages,
 )
+
+from .checks.analyzers.frontend.installation import LOCKFILES
 from .checks.analyzers.frontend.process import NodeProcess
 from .checks.analyzers.registry import BUILTIN_ANALYZERS
 from .checks.analyzers.schema import SourceDocument
 from .checks.config.loader import ConfigurationLoader
 from .checks.config.schema import QualityConfig
 from .checks.locking import FileLock
-from .checks.projects.detection import StackDetector
 from .checks.projects.files import ProjectFiles
-from .checks.projects.parsing import (
-    parse_project,
-    project_values,
-    selected_analyzers,
-    validate_project,
-)
 from .checks.projects.policy import ProjectPolicy
 from .checks.projects.schema import RECOMMENDED_ANALYZERS, ProjectSettings
 from .checks.storage import AtomicFile
 from .hook_registration import HookRegistration
 from .installation_schema import InstallationOptions, InstallationPlan
-from .setup_parsing import (
-    configuration_diffs,
-    differences,
-    override_text,
-    project_text,
-)
+from .setup_parsing import ConfigurationChanges, ProjectDocument
 from .toolchain import SharedToolchain
 
 
 class ProjectSetup:
+    DEPENDENCIES = FrontendDependencies
+    FILE = AtomicFile
+    PROJECT_FILES = ProjectFiles
+
     def __init__(
         self,
         policy: ProjectPolicy,
         hooks: HookRegistration,
-        detector: StackDetector,
         process: NodeProcess | None = None,
         *,
         loader: ConfigurationLoader | None = None,
@@ -56,11 +46,15 @@ class ProjectSetup:
             self.root, hooks.scripts, global_scope=True
         )
         self._defaults = policy.defaults
-        self._detector = detector
         self._process = process or NodeProcess()
         self._loader = loader or ConfigurationLoader(policy.configuration)
+        self._parser = policy.parser
+        self._document = ProjectDocument(self._parser, self._loader.mapping)
+        self._changes = ConfigurationChanges(hooks.definition)
+        self._packages = ProjectPackages(self.root)
         self._project = policy.project_config
         self.shared = SharedToolchain()
+        self.adapters = tuple(adapter() for adapter in BUILTIN_ANALYZERS)
 
     def settings(
         self, overrides: dict | None = None, *, detected: tuple[str, ...] = ()
@@ -69,23 +63,27 @@ class ProjectSetup:
             return self._policy.load(detected, overrides=overrides)
         values = dict(overrides or {})
         if "languages" not in values:
-            values["languages"] = list(detected or self._detector.detect(self.root))
+            values["languages"] = list(
+                detected or self._policy.detector.detect(self.root)
+            )
         if "analyzers" not in values:
-            values["analyzers"] = list(selected_analyzers(values["languages"]))
-        return parse_project(self.root, {"schema_version": 1, **values})
+            values["analyzers"] = list(
+                self._parser.selected_analyzers(values["languages"])
+            )
+        return self._parser.parse_project({"schema_version": 1, **values})
 
     def recommended(
         self, languages: tuple[str, ...], *, global_scope: bool = False
     ) -> tuple[str, ...]:
-        if global_scope and not self.shared.environment.executable("node"):
-            return selected_analyzers(("python",))
+        if global_scope and (not self.shared.environment.executable("node")):
+            return self._parser.selected_analyzers(("python",))
         if global_scope:
             return RECOMMENDED_ANALYZERS
         if self._defaults.enabled:
-            return selected_analyzers(
+            return self._parser.selected_analyzers(
                 languages, self._defaults.load(self.root).analyzers
             )
-        return selected_analyzers(languages)
+        return self._parser.selected_analyzers(languages)
 
     def global_settings(
         self, overrides: dict | None = None, *, python: dict | None = None
@@ -97,9 +95,9 @@ class ProjectSetup:
         )
         if not overrides:
             return settings
-        values = project_values(settings) | overrides
-        return parse_project(
-            self.root, {"schema_version": 1, **values}, global_scope=True
+        values = settings.values() | overrides
+        return self._parser.parse_project(
+            {"schema_version": 1, **values}, global_scope=True
         )
 
     def apply_plan(
@@ -149,11 +147,11 @@ class ProjectSetup:
 
     def _install(self, plan: InstallationPlan, *, quiet: bool) -> InstallationPlan:
         assert plan.package_manager is not None
-        files = ProjectFiles(plan.settings)
+        files = self.PROJECT_FILES(plan.settings)
         proposed = self._encoded_changes(plan.changes)
         inputs = files.policy_inputs(proposed)
-        install_dependencies(
-            self.root, plan.package_manager, plan.packages, quiet=quiet
+        self._packages.install_dependencies(
+            plan.package_manager, plan.packages, quiet=quiet
         )
         updated = self.plan(plan.settings, plan.options)
         current = files.policy_inputs(proposed)
@@ -174,9 +172,9 @@ class ProjectSetup:
         settings = self._tool_settings(plan)
         self._check_availability(plan)
         if not plan.options.global_scope:
-            prepare_nuxt(self._process, settings)
+            self._process.prepare_nuxt(settings)
             for name in plan.settings.frontend_analyzers:
-                probe(self._process, settings.tools[name])
+                self._process.probe(settings.tools[name])
         if self.plan(plan.settings, plan.options) != plan:
             raise ValueError(
                 "Installation changed during verification; inspect it again"
@@ -190,7 +188,7 @@ class ProjectSetup:
             _, proposed = self._loader.preview(text)
             self._probe_python(quality, proposed)
             quality = proposed
-        elif text is None and not plan.options.global_scope:
+        elif text is None and (not plan.options.global_scope):
             overrides = self._policy.python_overrides()
             if overrides:
                 quality = self._loader.load(read_only=True, overrides=overrides)
@@ -204,17 +202,17 @@ class ProjectSetup:
             path = root / "probe.py"
             path.touch()
             document = SourceDocument(path, "", root)
-            for cls in BUILTIN_ANALYZERS:
-                tool = proposed.tools.get(cls.name)
-                if tool is not None and tool != original.tools[cls.name]:
-                    cls().analyze((document,), tool, baseline=False)
+            for adapter in self.adapters:
+                tool = proposed.tools.get(adapter.name)
+                if tool is not None and tool != original.tools[adapter.name]:
+                    adapter.analyze((document,), tool, baseline=False)
 
     def _check_availability(self, plan: InstallationPlan) -> None:
         root = self.shared.root if plan.options.global_scope else self.root
-        for cls in BUILTIN_ANALYZERS:
-            if cls.name in plan.settings.analyzers and not cls().available(root):
+        for adapter in self.adapters:
+            if adapter.name in plan.settings.analyzers and not adapter.available(root):
                 raise RuntimeError(
-                    f"Missing local dependency for {cls.name}; run doctor"
+                    f"Missing local dependency for {adapter.name}; run doctor"
                 )
 
     def plan(
@@ -236,30 +234,30 @@ class ProjectSetup:
             package_manager = None
         else:
             files = self._configuration(settings, previous, options.python_config)
-            package_manager, packages = dependency_plan(
-                settings, options.package_manager, install=options.install_deps
+            dependencies = self.DEPENDENCIES(settings)
+            package_manager, packages = dependencies.dependency_plan(
+                options.package_manager, install=options.install_deps
             )
         files.update(
             self._hooks.changes(
                 settings,
                 self._hooks.sources(),
                 disable=options.disable,
-                inherit=self._defaults.enabled and not options.disable,
+                inherit=self._defaults.enabled and (not options.disable),
             )
         )
         changes = {name: text for name, text in files.items() if previous[name] != text}
         proposed = self._encoded_changes(changes)
+        digest = None
+        if not options.disable:
+            digest = self._policy.identity(settings, proposed=proposed)
         return InstallationPlan(
             settings=settings,
             options=options,
             changes=changes,
             previous=previous,
-            diffs=configuration_diffs(previous, changes, self._hooks.scripts),
-            digest=(
-                None
-                if options.disable
-                else self._policy.identity(settings, proposed=proposed)
-            ),
+            diffs=self._changes.diffs(previous, changes),
+            digest=digest,
             packages=packages,
             package_manager=package_manager,
         )
@@ -267,17 +265,24 @@ class ProjectSetup:
     def _global_plan(
         self, settings: ProjectSettings, options: InstallationOptions
     ) -> InstallationPlan:
-        validate_project(settings, global_scope=True)
-        hooks = self.global_hooks
-        paths = (self._policy.configuration, self._defaults.path, hooks.target)
+        settings.validate(global_scope=True)
+        paths = (
+            self._policy.configuration,
+            self._defaults.path,
+            self.global_hooks.target,
+        )
         previous = {str(path): self._read(path) for path in paths}
         quality, config, _ = map(str, paths)
         text, _ = self._loader.preview(options.python_config or previous[quality])
         files = {
             quality: text,
-            config: project_text(settings, previous[config], global_scope=True),
+            config: self._document.text(settings, previous[config], global_scope=True),
         }
-        files.update(hooks.changes(settings, hooks.sources(), disable=False))
+        files.update(
+            self.global_hooks.changes(
+                settings, self.global_hooks.sources(), disable=False
+            )
+        )
         changes = {name: text for name, text in files.items() if previous[name] != text}
         manager, packages = self.shared.dependencies(settings)
         return InstallationPlan(
@@ -285,7 +290,7 @@ class ProjectSetup:
             options=options,
             changes=changes,
             previous=previous,
-            diffs=configuration_diffs(previous, changes, hooks.scripts),
+            diffs=self._changes.diffs(previous, changes),
             digest=self._defaults.identity(self._encoded_changes(changes)),
             packages=packages,
             package_manager=manager,
@@ -308,21 +313,23 @@ class ProjectSetup:
         )
         return {
             name: text,
-            str(self._project): project_text(settings, previous[str(self._project)]),
+            str(self._project): self._document.text(
+                settings, previous[str(self._project)]
+            ),
         }
 
     def _overrides(
         self, settings: ProjectSettings, previous: str | None, python_config: str | None
     ) -> dict[str, str]:
         defaults = self._defaults.resolve(self.root, {}, settings.languages)
-        inherited = replace(defaults, languages=self._detector.detect(self.root))
+        inherited = replace(defaults, languages=self._policy.detector.detect(self.root))
         if python_config is None:
             python = self._policy.python_overrides()
         else:
-            python = differences(
+            python = self._loader.mapping.differences(
                 tomllib.loads(python_config), self._loader.merged_values()
             )
-        text = override_text(settings, inherited, python, previous)
+        text = self._document.overrides(settings, inherited, python, previous)
         return {str(self._project): text} if text is not None else {}
 
     def _write(self, plan: InstallationPlan, progress: Callable[[str], None]) -> None:
@@ -337,7 +344,7 @@ class ProjectSetup:
     def _write_file(self, path: Path, text: str, previous: str | None) -> None:
         if self._read(path) != previous:
             raise ValueError(f"File changed after preview: {path}")
-        file = AtomicFile(path)
+        file = self.FILE(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         if previous is not None:
             legacy = (
@@ -357,7 +364,7 @@ class ProjectSetup:
             return None
         if not path.is_file():
             raise ValueError(f"Expected a regular file: {path}")
-        return AtomicFile(path).read_text()
+        return path.read_text(encoding="utf-8")
 
     def _approve(
         self, plan: InstallationPlan, progress: Callable[[str], None]
@@ -378,6 +385,5 @@ class ProjectSetup:
             self._policy.approve(plan.digest)
         return plan.digest
 
-    @staticmethod
-    def _encoded_changes(changes: dict[str, str]) -> dict[Path, bytes]:
-        return {Path(name): AtomicFile.encoded(text) for name, text in changes.items()}
+    def _encoded_changes(self, changes: dict[str, str]) -> dict[Path, bytes]:
+        return {Path(name): self.FILE.encoded(text) for name, text in changes.items()}

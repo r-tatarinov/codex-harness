@@ -2,19 +2,13 @@ import json
 import os
 from pathlib import Path
 
+from codex_harness.hook_parsing import HookDefinition
+
 from .checks.projects.schema import (
     FRONTEND_ANALYZERS,
     PYTHON_ANALYZERS,
     ProjectSettings,
 )
-from .doctor.parsing import (
-    event_key,
-    handler_disabled,
-    harness_handlers,
-    parse_hook_source,
-    source_paths,
-)
-from .hook_parsing import hook_command, hook_group, hook_status
 from .installation_schema import EVENTS, HookStatus
 
 
@@ -24,6 +18,8 @@ class HookRegistration:
     ) -> None:
         self.root = root
         self.scripts = scripts
+        self.definition = HookDefinition(scripts)
+        self.configuration = self.definition.configuration
         self.home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).resolve()
         self.global_scope = global_scope
         self.target = (self.home if global_scope else root / ".codex") / "hooks.json"
@@ -35,7 +31,10 @@ class HookRegistration:
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             return tuple(
                 HookStatus(
-                    event, hook_command(self.scripts, event), 0, conflicts=(str(exc),)
+                    event,
+                    self.definition.hook_command(event),
+                    0,
+                    conflicts=(str(exc),),
                 )
                 for event in EVENTS
             )
@@ -63,13 +62,15 @@ class HookRegistration:
 
     def sources(self) -> dict[Path, dict]:
         sources = {}
-        for path in source_paths(None if self.global_scope else self.root, self.home):
+        for path in self.configuration.source_paths(
+            None if self.global_scope else self.root, self.home
+        ):
             if path.parent == self.target.parent and path.resolve() != path:
                 raise ValueError(
                     f"Symlinked project configuration is unsupported: {path}"
                 )
             if path.exists():
-                sources[path] = parse_hook_source(
+                sources[path] = self.configuration.parse_hook_source(
                     path, path.read_text(encoding="utf-8")
                 )
         return sources
@@ -84,7 +85,7 @@ class HookRegistration:
         changed = False
         for event in EVENTS:
             outer = self._status(inherited, settings, event)
-            if outer.registered and not outer.conflicts:
+            if outer.registered and (not outer.conflicts):
                 status = self._status(local, settings, event)
                 changed |= self._remove(sources, hooks, status)
         return changed
@@ -98,8 +99,8 @@ class HookRegistration:
         slots = len(settings.analyzers)
         if self.global_scope:
             slots = len(PYTHON_ANALYZERS) + len(FRONTEND_ANALYZERS)
-        return hook_status(
-            sources, self.scripts, seconds * slots + 30, event, self.target
+        return self.definition.hook_status(
+            sources, seconds * slots + 30, event, self.target
         )
 
     def _register(
@@ -107,16 +108,20 @@ class HookRegistration:
     ) -> bool:
         event = status.event
         if status.repairable:
-            _, _, handler = next(harness_handlers(hooks, event))
+            _, _, handler = next(self.configuration.harness_handlers(hooks, event))
             handler["timeout"] = status.expected_timeout
             return True
         if status.registered:
             return False
         groups = hooks.setdefault(event, [])
-        if handler_disabled(sources, self.target, event, f"{len(groups)}:0"):
+        if self.configuration.handler_disabled(
+            sources, self.target, event, f"{len(groups)}:0"
+        ):
             raise ValueError(f"New {event} hook would be disabled. Review Codex /hooks")
         groups.append(
-            hook_group(event, status.expected_command, status.expected_timeout)
+            self.definition.hook_group(
+                event, status.expected_command, status.expected_timeout
+            )
         )
         return True
 
@@ -127,7 +132,7 @@ class HookRegistration:
             return False
         event = status.event
         old = self._local_group(hooks, status)
-        prefix = f"{self.target}:{event_key(event)}:"
+        prefix = f"{self.target}:{self.configuration.event_key(event)}:"
         if any(
             key.startswith(prefix)
             for raw in sources.values()
@@ -143,7 +148,9 @@ class HookRegistration:
         event = status.event
         if not status.local or self.target.parent == self.home:
             raise ValueError(f"{event} is inherited; review it in Codex /hooks")
-        group = hook_group(event, status.expected_command, status.timeout or 0)
+        group = self.definition.hook_group(
+            event, status.expected_command, status.timeout or 0
+        )
         if group not in hooks[event]:
             raise ValueError(f"Review custom {event} registration in Codex /hooks")
         return hooks[event][hooks[event].index(group)]

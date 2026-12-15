@@ -1,11 +1,12 @@
 import os
 from functools import partial
 
+from codex_harness.hooks.validation import HookInput
+
 from ..checks.analyzers.orchestrator import AnalyzerOrchestrator
 from ..checks.analyzers.registry import BUILTIN_ANALYZERS
 from ..checks.config import CONFIG_PATH, HARNESS_ROOT, QualityConfig
 from ..checks.config.loader import ConfigurationLoader
-from ..checks.config.transformations import project_settings
 from ..checks.projects.global_policy import GlobalPolicy
 from ..checks.projects.policy import ProjectPolicy
 from ..checks.regression import DefaultRegressionPolicy
@@ -15,19 +16,21 @@ from .preparation import PreToolHook
 from .request_gate import RequestGate
 from .retry_state import RetryStore
 from .schema import HookResult, HookStatus
-from .validation import validate_event
 from .verification import PostToolHook
 
 
 class HookRuntime:
+    LOADER = ConfigurationLoader
+
     def __init__(self) -> None:
         self._root = HARNESS_ROOT
+        self._input = HookInput()
         self._retries = RetryStore(self._root / "state", os.environ)
         self._snapshots = SnapshotStore()
         self._policy = DefaultRegressionPolicy()
 
     def execute(self, raw: object, event_name: str) -> HookResult:
-        event = validate_event(raw, event_name)
+        event = self._input.validate_event(raw, event_name)
         if event is None:
             return HookResult(
                 HookStatus.NOT_APPLICABLE, "Tool is outside the apply_patch policy"
@@ -52,7 +55,7 @@ class HookRuntime:
         return after.process_patch(event)
 
     def record_error(self, raw: object, event_name: str) -> None:
-        event = validate_event(raw, event_name)
+        event = self._input.validate_event(raw, event_name)
         if event is None:
             return
         settings = self._settings(event)
@@ -74,7 +77,8 @@ class HookRuntime:
             )
 
     def _settings(self, event: dict) -> QualityConfig:
-        return ConfigurationLoader(CONFIG_PATH).load_for(event["cwd"], self._root)
+        loader = self.LOADER(CONFIG_PATH)
+        return loader.load_for(event["cwd"], self._root)
 
     def _orchestrator(
         self, settings: QualityConfig, request: bool
@@ -85,7 +89,7 @@ class HookRuntime:
             policy = ProjectPolicy(project.path, self._root)
             verify = partial(policy.verify, project, settings.policy_identity)
         return AnalyzerOrchestrator(
-            project_settings(settings) if request else settings,
+            settings.for_project() if request else settings,
             (cls() for cls in BUILTIN_ANALYZERS),
             project=request,
             verify=verify,

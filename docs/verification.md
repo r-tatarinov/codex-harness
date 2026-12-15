@@ -7,6 +7,8 @@ icon: i-lucide-clipboard-check
 
 # Verification
 
+The verification workflow calls maintained scripts in `.github/scripts/`. Shell scripts run build and quality commands; Python scripts contain the existing API, hook, desktop and installer smoke scenarios. Desktop and installer scenarios share an isolated environment component. Run them with the built wheel installed; `.github/scripts/api.sh` and `.github/scripts/hooks.sh` create temporary user homes. The scripts do not belong to the runtime wheel.
+
 Use isolated homes and temporary projects. Never point a verification run at a trusted Codex installation or a real project. Keep the operating system, Python, analyzer and Node versions with your results.
 
 ## Development commands
@@ -16,9 +18,9 @@ Run these commands from the repository root after installing the checkout. The P
 ### Python checks
 
 ```sh
-python -m ruff check checks hooks src
-python -m ruff format --check checks hooks src
-python -m black --check --target-version py312 checks hooks src
+python -m ruff check checks hooks src installers .github/scripts
+python -m ruff format --check checks hooks src installers .github/scripts
+python -m black --check --target-version py312 checks hooks src installers .github/scripts
 python -m mypy --check-untyped-defs --follow-untyped-imports -p codex_harness
 ```
 

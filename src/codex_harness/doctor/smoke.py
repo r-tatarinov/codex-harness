@@ -5,12 +5,15 @@ import tempfile
 import uuid
 from pathlib import Path
 
+from codex_harness.hooks.response import HookResponse
+
 from ..checks.storage import AtomicFile
-from .parsing import protocol_result
 from .schema import Check, Installation
 
 
 class RuntimeSmoke:
+    RESPONSE = HookResponse
+
     def __init__(self, installation: Installation) -> None:
         self._installation = installation
 
@@ -91,7 +94,11 @@ class RuntimeSmoke:
             cwd=root,
             timeout=120,
         )
-        if result.returncode != 0 or protocol_result(result.stdout, name) != expected:
+        response = self.RESPONSE(name)
+        if (
+            result.returncode != 0
+            or response.protocol_result(result.stdout) != expected
+        ):
             raise ValueError(
                 f"{name} smoke expected {expected[0]}; executable/protocol check failed"
             )

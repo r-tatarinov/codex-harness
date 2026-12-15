@@ -4,10 +4,10 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from codex_harness.checks.analyzers.frontend.installation import FrontendDependencies
+
 from ..checks.analyzers.catalog import CONFIGURATIONS
 from ..checks.analyzers.frontend.environment import FrontendEnvironment
-from ..checks.analyzers.frontend.installation import tool_packages
-from ..checks.projects.schema import ProjectSettings
 from .project_schema import PackageManager, PythonConfig
 
 
@@ -20,12 +20,11 @@ class ToolEnvironment:
         self.managers = [name for name in managers if environment.executable(name)]
 
     def node_version(self) -> str | None:
-        node = self.node
-        if not node or not Path(node).is_absolute():
+        if not self.node or not Path(self.node).is_absolute():
             return None
         try:
             result = subprocess.run(
-                [node, "--version"],
+                [self.node, "--version"],
                 capture_output=True,
                 text=True,
                 timeout=3,
@@ -37,13 +36,14 @@ class ToolEnvironment:
         return result.stdout.strip()
 
     def dependency_versions(
-        self, name: str, settings: ProjectSettings, python: PythonConfig
+        self, name: str, dependencies: FrontendDependencies, python: PythonConfig
     ) -> dict[str, str | None]:
         if name in CONFIGURATIONS:
             python_packages = (name, *(python.tools[name].plugins or ()))
             return {key: self._python_version(key) for key in python_packages}
-        packages = tool_packages(name, settings)
-        environment = FrontendEnvironment(settings.path)
+        settings = dependencies.settings
+        packages = dependencies.tool_packages(name)
+        environment = dependencies.environment
         root = environment.resolve(packages)
         versions = {}
         for key in sorted(packages):

@@ -35,3 +35,11 @@ class Report:
         if any(check.status == "UNKNOWN" for check in self.checks):
             return "UNKNOWN"
         return "PASS"
+
+    def render(self) -> str:
+        lines = ["Codex Harness Doctor", ""]
+        lines.extend(
+            f"{item.name:<16} {item.status:<7} {item.detail}" for item in self.checks
+        )
+        lines.extend(("", f"Result: {self.status}"))
+        return "\n".join(lines)

@@ -3,11 +3,16 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ..storage import AtomicFile
-from .parsing import parse_snapshot, snapshot_payload
+from .parsing import SnapshotDocument
 from .schema import FileState, Snapshot
 
 
 class SnapshotStore:
+    FILE = AtomicFile
+
+    def __init__(self) -> None:
+        self.parser = SnapshotDocument()
+
     def capture(self, paths: Sequence[Path], cwd: Path, tool_use_id: str) -> Snapshot:
         return Snapshot(
             cwd, {str(path): self._file_state(path) for path in paths}, tool_use_id
@@ -19,7 +24,8 @@ class SnapshotStore:
                 raise ValueError(f"Files changed during {stage}")
 
     def write(self, path: Path, snapshot: Snapshot) -> None:
-        AtomicFile(path).write_json(snapshot_payload(snapshot))
+        file = self.FILE(path)
+        file.write_json(snapshot.payload())
 
     @contextmanager
     def consume(self, path: Path) -> Iterator[Snapshot]:
@@ -35,7 +41,8 @@ class SnapshotStore:
                 "Required baseline is missing or was already consumed"
             ) from exc
         try:
-            yield parse_snapshot(AtomicFile(claimed).read_json(), Path.cwd())
+            file = self.FILE(claimed)
+            yield self.parser.parse(file.read_json(), Path.cwd())
         finally:
             claimed.unlink(missing_ok=True)
 

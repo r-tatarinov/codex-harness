@@ -2,11 +2,10 @@ from dataclasses import replace
 
 from litestar import Controller
 
+from codex_harness.checks.analyzers.frontend.installation import FrontendDependencies
+
 from ....checks.analyzers.base import AnalyzerAdapter
 from ....checks.analyzers.catalog import CONFIGURATIONS
-from ....checks.analyzers.frontend.installation import dependency_plan
-from ....checks.analyzers.registry import BUILTIN_ANALYZERS
-from ....checks.projects.schema import ProjectSettings
 from ...context import ProjectContext
 from ...environment import ToolEnvironment
 from ...project_schema import Draft
@@ -14,6 +13,8 @@ from .schemas import CONFLICTS, LANGUAGES, TOOL_NAMES, Analyzer, Catalog, Catalo
 
 
 class AnalyzersBaseRouter(Controller):
+    DEPENDENCIES = FrontendDependencies
+
     def get_analyzers(
         self, project: ProjectContext, tools: ToolEnvironment, draft: CatalogRequest
     ) -> Catalog:
@@ -23,18 +24,22 @@ class AnalyzersBaseRouter(Controller):
         )
         if draft.use_recommended:
             settings = replace(settings, analyzers=recommended)
-        shared_root = None
-        if draft.global_scope:
-            shared = project.setup.shared
-            shared_root = str(shared.root)
+        shared = project.setup.shared
+        shared_root = str(shared.root) if draft.global_scope else None
+        if shared_root is not None:
             settings = replace(settings, root=shared_root)
-            manager, packages = shared.dependencies(settings)
-        else:
-            manager, packages = dependency_plan(settings)
+        dependencies = self.DEPENDENCIES(settings)
+        manager, packages = (
+            shared.dependencies(settings)
+            if draft.global_scope
+            else dependencies.dependency_plan()
+        )
         return Catalog(
             analyzers=[
-                self._describe(cls(), draft, settings, tools, cls.name in recommended)
-                for cls in BUILTIN_ANALYZERS
+                self._describe(
+                    adapter, draft, dependencies, tools, adapter.name in recommended
+                )
+                for adapter in project.setup.adapters
             ],
             packages=packages,
             manager=manager,
@@ -46,23 +51,24 @@ class AnalyzersBaseRouter(Controller):
         self,
         adapter: AnalyzerAdapter,
         draft: Draft,
-        settings: ProjectSettings,
+        dependencies: FrontendDependencies,
         tools: ToolEnvironment,
         recommended: bool,
     ) -> Analyzer:
+        settings = dependencies.settings
         name = adapter.name
         languages = LANGUAGES.get(name, ("python",))
-        versions = tools.dependency_versions(name, settings, draft.python)
+        versions = tools.dependency_versions(name, dependencies, draft.python)
         missing = [key for key, value in versions.items() if not value]
         available = adapter.available(settings.path)
-        if name == "ruff" and available and "ruff" in missing:
+        if name == "ruff" and available and ("ruff" in missing):
             missing.remove("ruff")
         return Analyzer(
             id=name,
             name=TOOL_NAMES[name],
             languages=languages,
             version=versions.get("typescript" if name == "tsc" else name),
-            available=available and not missing,
+            available=available and (not missing),
             has_rules=name in CONFIGURATIONS or name == "eslint",
             applicable=not set(languages).isdisjoint(settings.languages),
             recommended=recommended,

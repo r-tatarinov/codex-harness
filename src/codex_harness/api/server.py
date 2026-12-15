@@ -9,7 +9,6 @@ import uvicorn
 
 from ..checks.config import HARNESS_ROOT
 from ..checks.storage import AtomicFile
-from ..startup import PanelStartup
 from ..ui_browser import PanelBrowser
 from ..ui_client import PanelClient
 from .access import BrowserSession
@@ -18,6 +17,8 @@ from .panel_control import PanelControl
 
 
 class PanelServer:
+    CLIENT = PanelClient
+
     def __init__(
         self,
         cwd: Path | None,
@@ -25,6 +26,7 @@ class PanelServer:
         port: int,
     ) -> None:
         self.port = port
+        self.browser = PanelBrowser()
         self.session = BrowserSession(HARNESS_ROOT / "ui", port, mode)
         self.control = PanelControl(self.session, self._stop)
         self._record = AtomicFile(self.session.directory / f"server-{port}.json")
@@ -65,8 +67,10 @@ class PanelServer:
                 self._server.run(sockets=[active])
             finally:
                 self._clear_record()
-        if not inherited and PanelStartup(self.port).enabled:
-            PanelClient(self.port).listen()
+        if not inherited:
+            client = self.CLIENT(self.port)
+            if client.startup.enabled:
+                client.listen()
         return 0
 
     def _listen(self) -> socket.socket:
@@ -88,7 +92,7 @@ class PanelServer:
         threading.Thread(target=self._open_browser, args=(url,), daemon=True).start()
 
     def _open_browser(self, url: str) -> None:
-        if not PanelBrowser().open(url):
+        if not self.browser.open(url):
             print(f"Open this private link in a local browser: {url}", flush=True)
 
     def _clear_record(self) -> None:

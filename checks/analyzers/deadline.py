@@ -11,6 +11,7 @@ from .process import AnalyzerProcess
 class AnalyzerDeadline:
     def __init__(self, config: ToolConfig) -> None:
         self._config = config
+        self._process = AnalyzerProcess()
         self._end = time.monotonic() + config.timeout_seconds
         self._message = (
             f"{config.name} project analysis exceeded {config.timeout_seconds}s"
@@ -20,7 +21,7 @@ class AnalyzerDeadline:
         self, command: list[str], payload: str, root: Path
     ) -> subprocess.CompletedProcess[str]:
         try:
-            return AnalyzerProcess().run(command, payload, root, self.remaining())
+            return self._process.run(command, payload, root, self.remaining())
         except subprocess.TimeoutExpired as exc:
             raise TimeoutError(self._message) from exc
 

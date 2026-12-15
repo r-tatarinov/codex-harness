@@ -10,7 +10,6 @@ from pydantic import ValidationError
 
 from ..checks.config import CONFIG_PATH, HARNESS_ROOT
 from ..checks.config.loader import ConfigurationLoader
-from ..checks.projects.detection import StackDetector
 from ..checks.projects.policy import ProjectPolicy
 from ..doctor.installation import InstallationInspector
 from ..doctor.service import HarnessDoctor
@@ -72,10 +71,10 @@ def create_app(
 
 
 def open_project(root: Path) -> ProjectContext:
+    policy = ProjectPolicy(root, HARNESS_ROOT)
     return ProjectContext(
-        ProjectPolicy(root, HARNESS_ROOT),
+        policy,
         HookRegistration(root, InstallationInspector().scripts()),
-        StackDetector(),
         ConfigurationLoader(CONFIG_PATH),
         HarnessDoctor(),
     )

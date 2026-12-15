@@ -1,3 +1,8 @@
+from dataclasses import asdict
+
+from ..config.parsing import positive_integer
+
+LIST_FIELDS = ("languages", "analyzers", "exclude", "policy_files")
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -46,6 +51,45 @@ class ProjectSettings:
 
     @property
     def prepares_nuxt(self) -> bool:
-        return self.allows_nuxt_preparation and not {"tsc", "vue-tsc"}.isdisjoint(
-            self.analyzers
+        return self.allows_nuxt_preparation and (
+            not {"tsc", "vue-tsc"}.isdisjoint(self.analyzers)
         )
+
+    def values(self) -> dict:
+        values = asdict(self)
+        values.pop("root")
+        for key in LIST_FIELDS:
+            values[key] = list(values[key])
+        return values
+
+    def validate(self, *, global_scope: bool = False) -> None:
+        if self.profile not in {"strict", "recommended", "custom"}:
+            raise ValueError("Unknown profile")
+        if set(self.languages).difference(LANGUAGES):
+            raise ValueError("Unknown language")
+        supported = {*PYTHON_ANALYZERS, *FRONTEND_ANALYZERS}
+        if set(self.analyzers) - supported:
+            raise ValueError("Unknown analyzer")
+        if global_scope:
+            self._validate_global()
+        elif "tsc" in self.analyzers and "vue-tsc" in self.analyzers:
+            raise ValueError("Select tsc or vue-tsc, not both")
+        self._validate_rules()
+
+    def _validate_global(self) -> None:
+        if self.languages != LANGUAGES or not self.analyzers:
+            raise ValueError(
+                "Global setup detects all stacks and requires at least one analyzer"
+            )
+        if self.prepare_nuxt or self.policy_files:
+            raise ValueError("Nuxt preparation and policy files require project setup")
+
+    def _validate_rules(self) -> None:
+        if not isinstance(self.rules, dict) or not isinstance(self.limits, dict):
+            raise TypeError("rules and limits must be tables")
+        for name, value in self.limits.items():
+            if name not in METRIC_LIMITS:
+                raise ValueError(f"Unknown metric limit: {name}")
+            positive_integer(value, f"limits.{name}")
+        if self.rules and self.profile != "custom":
+            raise ValueError("Rule overrides require the custom profile")

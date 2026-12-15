@@ -5,8 +5,6 @@ from litestar import Controller
 
 from .... import __version__
 from ....checks.config import CONFIG_PATH
-from ....checks.config.transformations import merge
-from ....checks.projects.parsing import project_values
 from ....doctor.configuration import QualityConfigurationInspector
 from ....doctor.schema import Check
 from ...context import ProjectContext
@@ -18,6 +16,8 @@ from .schemas import ProjectInfo
 
 
 class ProjectsBaseRouter(Controller):
+    quality = QualityConfigurationInspector()
+
     def select_project(
         self,
         space: Workspace,
@@ -41,14 +41,14 @@ class ProjectsBaseRouter(Controller):
             local = {}
             settings = project.setup.global_settings(python=global_python)
         else:
-            detected = project.detector.detect(project.root)
+            detected = project.policy.detector.detect(project.root)
             local = project.policy.local_values()
             settings = project.setup.settings(detected=detected)
-        python = merge(global_python, local.get("python", {}))
+        python = project.loader.mapping.merge(global_python, local.get("python", {}))
         draft = Draft(
             revision=revision,
             global_scope=project.global_scope,
-            settings=ProjectOptions.model_validate(project_values(settings)),
+            settings=ProjectOptions.model_validate(settings.values()),
             python=PythonConfig.model_validate(python),
         )
         inherited = None
@@ -56,7 +56,7 @@ class ProjectsBaseRouter(Controller):
             resolved = defaults.resolve(project.root, {}, detected)
             inherited = Draft(
                 revision=revision,
-                settings=ProjectOptions.model_validate(project_values(resolved)),
+                settings=ProjectOptions.model_validate(resolved.values()),
                 python=PythonConfig.model_validate(global_python),
             )
         checks = self._initial_checks(tools.codex, python)
@@ -85,9 +85,7 @@ class ProjectsBaseRouter(Controller):
         )
 
     def _initial_checks(self, codex: str | None, python: dict) -> list[Check]:
-        quality_check, _ = QualityConfigurationInspector().inspect(
-            CONFIG_PATH, values=python
-        )
+        quality_check, _ = self.quality.inspect(CONFIG_PATH, values=python)
         return [
             quality_check,
             Check("Codex", "PASS" if codex else "UNKNOWN", codex or "Not on PATH"),

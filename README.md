@@ -128,7 +128,7 @@ The `[init]` extra adds Questionary and Rich. The wizard preselects **Strict** f
 
 ### Preview and non-interactive setup
 
-Once `UserPromptSubmit` has prepared the project baseline, it gives Codex [KISS, YAGNI and DRY guidance](https://codex-harness.net/cli/#project-instructions). The agent is asked to trace data contracts and look for counterexamples before simplifying code. Harness never creates, edits or removes your `AGENTS.md` or `AGENTS.override.md`. Project instructions take priority.
+Once `UserPromptSubmit` has prepared the project baseline, it gives Codex [KISS, YAGNI and DRY guidance](https://codex-harness.net/cli/#project-instructions). The agent is asked to trace data contracts, look for counterexamples and review the whole solution before finishing. Splitting conditions into extra methods or reducing line counts alone does not count as simplification. Harness never creates, edits or removes your `AGENTS.md` or `AGENTS.override.md`. Project instructions take priority.
 
 Preview the settings without writing files.
 

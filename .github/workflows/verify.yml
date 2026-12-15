@@ -20,21 +20,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Build and verify the dashboard
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
-          npm run lint
-          npm run typecheck
-          npm run format:check
+        run: bash .github/scripts/frontend.sh
       - name: Build the wheel from the source distribution
-        run: |
-          python -m pip install build
-          python -m build
-          python -m pip install dist/*.whl
-          codex-harness --help
-          codex-harness --version
-          python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
+        run: bash .github/scripts/distribution.sh
       - uses: actions/upload-artifact@v5
         with:
           name: python-package-distributions
@@ -57,133 +45,11 @@ jobs:
           name: python-package-distributions
           path: dist/
       - name: Check installed extras, bundled assets and CBV routes
-        run: |
-          wheel=(dist/*.whl)
-          python -m pip install "${wheel[0]}[init,pwa]"
-          python -m pip check
-          export HOME="$(mktemp -d)"
-          export CODEX_HOME="$HOME/.codex"
-          python -I - <<'PY'
-          from pathlib import Path
-          from litestar.testing import TestClient
-          from codex_harness.api import application
-          from codex_harness.api.access import BrowserSession
-
-          root = Path.home() / "project"
-          root.mkdir()
-          (root / "main.py").touch()
-          session = BrowserSession(Path.home() / "ui", 8765, "ui")
-          static = Path(application.__file__).with_name("static")
-          app = application.create_app(root, session, static)
-          origin = f"http://{session.host}"
-          with TestClient(app, base_url=origin) as client:
-              for path in ("/", "/manifest.webmanifest", "/sw.js"):
-                  assert client.get(path).status_code == 200
-              for path in ("/schema", "/docs", "/openapi.json"):
-                  assert client.get(path).status_code == 404
-              client.headers.update({"Origin": origin, "X-Harness": "1"})
-              assert client.get("/session").status_code == 401
-              login = client.post("/session", json={"token": session.token})
-              client.headers["X-Project"] = login.json()["project_id"]
-              draft = client.get("/projects/current").json()["draft"]
-              assert len(client.get("/profiles").json()) == 3
-              assert client.post("/installation/preview", json=draft).status_code == 200
-              assert not (root / ".codex").exists()
-          PY
+        run: bash .github/scripts/api.sh
       - name: Check registered hooks with unavailable analyzers
-        run: |
-          home=$(mktemp -d)
-          trap 'rm -rf -- "$home"' EXIT
-          export HOME="$home" CODEX_HOME="$home/.codex"
-          mkdir "$home/project"
-          cd "$home/project"
-          echo 'value = 1' > probe.py
-          codex-harness init --languages python --analyzers ruff,flake8,black --non-interactive --yes
-          python -I - <<'PY'
-          import json
-          import runpy
-          import shlex
-          from contextlib import redirect_stdout
-          from io import StringIO
-          from pathlib import Path
-          from unittest.mock import patch
-          from codex_harness.checks.analyzers.black.adapter import BlackAdapter
-          from codex_harness.checks.analyzers.flake8.adapter import Flake8Adapter
-          from codex_harness.checks.config import HARNESS_ROOT
-          from codex_harness.hooks.retry_state import RetryStore
-
-          hooks = json.loads(Path(".codex/hooks.json").read_text())["hooks"]
-          retries = RetryStore(HARNESS_ROOT / "state", {})
-          source = Path("probe.py")
-          event = {
-              "cwd": str(Path.cwd()), "session_id": "ci", "turn_id": "unavailable",
-              "tool_name": "apply_patch", "tool_use_id": "edit",
-              "tool_input": {"command": "*** Begin Patch\n*** Update File: probe.py\n@@\n-value = 1\n+value = 2\n*** End Patch"},
-          }
-
-          def invoke(name, expected):
-              command, = shlex.split(hooks[name][0]["hooks"][0]["command"])
-              payload = json.dumps({**event, "hook_event_name": name})
-              output = StringIO()
-              with patch("sys.stdin", StringIO(payload)), redirect_stdout(output):
-                  try:
-                      runpy.run_path(command, run_name="__main__")
-                  except SystemExit as result:
-                      assert result.code == 0, result
-              response = json.loads(output.getvalue())
-              specific = response.get("hookSpecificOutput", {})
-              message = response.get("reason") or response.get("systemMessage") or specific["additionalContext"]
-              blocked = (specific.get("permissionDecision") == "deny"
-                         or response.get("decision") == "block" or response.get("continue") is False)
-              assert message.startswith(expected + ": ") and blocked == (expected == "CHECK_FAILED"), response
-              return message
-
-          def unavailable(name, expected="CHECK_UNAVAILABLE"):
-              with (
-                  patch.object(Flake8Adapter, "analyze", side_effect=TimeoutError("timeout")),
-                  patch.object(BlackAdapter, "analyze", side_effect=ModuleNotFoundError("missing")),
-              ):
-                  message = invoke(name, expected)
-              assert "TimeoutError" in message and "ModuleNotFoundError" in message, message
-              if expected == "CHECK_FAILED":
-                  assert "F401" in message, message
-
-          unavailable("UserPromptSubmit")
-          unavailable("PreToolUse")
-          source.write_text("value = 2\n")
-          unavailable("PostToolUse")
-          unavailable("PostToolUse")
-          invoke("Stop", "CHECK_UNAVAILABLE")
-          request = retries.scope(event).path / "request.json"
-          interrupted = json.loads(request.read_text())
-          interrupted.pop("reason")
-          request.write_text(json.dumps({**interrupted, "status": "processing"}))
-          assert "interrupted" in invoke("Stop", "CHECK_UNAVAILABLE")
-          invoke("UserPromptSubmit", "CHECK_UNAVAILABLE")
-          assert json.loads(request.read_text())["input"] == interrupted["input"]
-          assert retries.scope(event).load().consecutive_failed_attempts == 0
-
-          event["turn_id"] = "prepared"
-          invoke("UserPromptSubmit", "PREPARED")
-          invoke("PreToolUse", "PREPARED")
-          source.write_text("value = 3\n")
-          unavailable("PostToolUse")
-          unavailable("Stop")
-          assert retries.scope(event).load().consecutive_failed_attempts == 0
-          event["tool_use_id"] = "regression"
-          invoke("PreToolUse", "PREPARED")
-          source.write_text("import os\n")
-          unavailable("PostToolUse", "CHECK_FAILED")
-          unavailable("PostToolUse", "CHECK_FAILED")
-          unavailable("Stop", "CHECK_FAILED")
-          assert retries.scope(event).load().consecutive_failed_attempts == 1
-          PY
+        run: bash .github/scripts/hooks.sh
       - name: Check lint, formatting, and installed package types
-        run: |
-          python -m ruff check checks hooks src
-          python -m ruff format --check checks hooks src
-          python -m black --check --target-version py312 checks hooks src
-          python -m mypy --check-untyped-defs --follow-untyped-imports -p codex_harness
+        run: bash .github/scripts/quality.sh
 
   desktop:
     needs: distribution
@@ -196,6 +62,7 @@ jobs:
       run:
         shell: bash
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -204,110 +71,9 @@ jobs:
           name: python-package-distributions
           path: dist/
       - name: Install the built application
-        run: |
-          wheel=(dist/*.whl)
-          python -m pip install "${wheel[0]}[pwa]"
+        run: bash .github/scripts/install-wheel.sh pwa
       - name: Exercise user launchers and panel lifecycle
-        run: |
-          python -I - <<'PY'
-          import json
-          import os
-          import socket
-          import subprocess
-          import sys
-          import tempfile
-          import time
-          from concurrent.futures import ThreadPoolExecutor
-          from pathlib import Path
-          from urllib.error import HTTPError
-          from urllib.request import ProxyHandler, Request, build_opener
-
-          with tempfile.TemporaryDirectory() as temporary:
-              root = Path(temporary)
-              home = root / "home"
-              home.mkdir()
-              env = dict(os.environ)
-              env.update(
-                  HOME=str(home), USERPROFILE=str(home),
-                  CODEX_HOME=str(home / ".codex"),
-                  XDG_DATA_HOME=str(home / "share"),
-                  XDG_CONFIG_HOME=str(home / ".config"),
-                  APPDATA=str(home / "Roaming"),
-                  LOCALAPPDATA=str(home / "Local"),
-              )
-              command = [sys.executable, "-c", "from codex_harness.cli import main; raise SystemExit(main())"]
-              def run(*arguments):
-                  result = subprocess.run(
-                      [*command, *arguments], env=env, cwd=home,
-                      capture_output=True, text=True, timeout=40,
-                  )
-                  assert result.returncode == 0, (arguments, result.stderr, result.stdout)
-                  return result.stdout
-              assert run("--version").startswith("codex-harness ")
-              assert not list(home.iterdir())
-              with socket.socket() as listener:
-                  listener.bind(("127.0.0.1", 0))
-                  port = listener.getsockname()[1]
-              flags = ["--port", str(port)]
-              try:
-                  run("ui", "--install-app", *flags)
-                  receipt = home / ".codex/harness/ui/desktop.json"
-                  first = receipt.read_bytes()
-                  registered = json.loads(first)["files"]
-                  assert all(Path(path).is_file() for path in registered)
-                  run("ui", "--install-app", *flags)
-                  assert receipt.read_bytes() == first
-                  def launch(_):
-                      return run("ui", "--background", "--no-browser", *flags)
-                  with ThreadPoolExecutor(max_workers=2) as pool:
-                      assert all("Open this private link" in out for out in pool.map(launch, range(2)))
-                  state = home / f".codex/harness/ui/server-{port}.json"
-                  identity = json.loads(state.read_text())["identity"]
-                  launch(0)
-                  assert json.loads(state.read_text())["identity"] == identity
-                  run("ui", "--stop", *flags)
-                  assert not state.exists()
-                  run("ui", "--stop", *flags)
-                  time.sleep(1.2)
-                  assert not state.exists()
-                  http = build_opener(ProxyHandler({}))
-                  origin = f"http://127.0.0.1:{port}"
-                  with http.open(origin + "/", timeout=20) as response:
-                      assert response.status == 200
-                  request = Request(origin + "/session", headers={"X-Harness": "1", "Origin": origin})
-                  with http.open(request, timeout=15) as response:
-                      assert response.status == 200
-                      assert "HttpOnly" in response.headers["Set-Cookie"]
-                  request = Request(origin + "/session", headers={"X-Harness": "1", "Origin": "https://example.com"})
-                  try:
-                      http.open(request, timeout=10)
-                  except HTTPError as error:
-                      assert error.code == 403
-                  else:
-                      raise AssertionError("Cross-origin session accepted")
-                  run("ui", "--stop", *flags)
-                  launch(0)
-                  assert json.loads(state.read_text())["identity"] != identity
-                  run("ui", "--stop", *flags)
-                  run("ui", "--uninstall-app", *flags)
-                  assert not receipt.exists()
-                  assert all(not Path(path).exists() for path in registered)
-                  run("ui", "--uninstall-app", *flags)
-              except BaseException:
-                  for log in (home / ".codex/harness/ui").glob(f"*-{port}.log"):
-                      print(log.name, log.read_text(errors="replace")[-12000:])
-                  raise
-              finally:
-                  run("ui", "--disable-autostart", *flags)
-                  run("ui", "--stop", *flags)
-                  activation = home / f".codex/harness/ui/activation-{port}.json"
-                  deadline = time.monotonic() + 10
-                  while activation.exists() and time.monotonic() < deadline:
-                      time.sleep(0.1)
-                  assert not activation.exists()
-                  time.sleep(0.2)
-              print(sys.platform, "desktop launcher, repeated and concurrent opening, restart and removal passed")
-          PY
+        run: python .github/scripts/desktop.py
 
   native-installers:
     needs: distribution
@@ -340,145 +106,19 @@ jobs:
           path: dist/
       - name: Install the Linux packaging tool
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes makeself
+        run: bash .github/scripts/linux-tools.sh
       - name: Locate or install the Windows packaging tool
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          $compiler = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-          if (!(Test-Path $compiler)) {
-            choco install innosetup --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+        run: ./.github/scripts/windows-tools.ps1
       - name: Build native and portable installer artifacts
         env:
           INSTALLER_PLATFORM: ${{ matrix.platform }}
-        run: |
-          wheel=(dist/*.whl)
-          python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
-          pip_wheel=(installer-dependencies/pip-*.whl)
-          python installers/build.py --wheel "${wheel[0]}" --pip-wheel "${pip_wheel[0]}" --platform "$INSTALLER_PLATFORM" --output native-dist
-          python installers/build.py --wheel "${wheel[0]}" --pip-wheel "${pip_wheel[0]}" --platform payload --output native-dist
+        run: bash .github/scripts/native.sh
       - name: Upgrade a stopped 0.3.3 installation and activate its original origin
         env:
           INSTALLER_PLATFORM: ${{ matrix.platform }}
-        run: |
-          python -I - <<'PY'
-          import json
-          import os
-          import socket
-          import subprocess
-          import sys
-          import tempfile
-          import time
-          from pathlib import Path
-          from urllib.request import ProxyHandler, Request, build_opener
-
-          artifacts = Path("native-dist").resolve()
-          wheel = next(Path("dist").resolve().glob("*.whl"))
-          platform = os.environ["INSTALLER_PLATFORM"]
-          payload = next(artifacts.glob("*.pyz"))
-          with tempfile.TemporaryDirectory(prefix="harness-native-upgrade-") as temporary:
-              root = Path(temporary).resolve()
-              home = root / "home with spaces"
-              home.mkdir()
-              project = root / "project"
-              project.mkdir()
-              (project / "main.py").write_text("def answer():\n    return 42\n", encoding="utf-8")
-              (project / "AGENTS.md").write_text("User engineering instructions\n", encoding="utf-8")
-              (project / "AGENTS.override.md").write_text("User override instructions\n", encoding="utf-8")
-              environment = root / "python environment"
-              subprocess.run([sys.executable, "-m", "venv", str(environment)], check=True)
-              python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-              scripts = python.parent
-              env = dict(os.environ)
-              env.update(
-                  HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(home / ".codex"),
-                  XDG_DATA_HOME=str(home / "share"), XDG_CONFIG_HOME=str(home / ".config"),
-                  APPDATA=str(home / "Roaming"), LOCALAPPDATA=str(home / "Local"),
-                  PATH=str(scripts) + os.pathsep + env["PATH"], HARNESS_PYTHON=str(python),
-              )
-              def run(arguments, *, check=True):
-                  result = subprocess.run(arguments, cwd=home, env=env, text=True, capture_output=True, timeout=600)
-                  if check and result.returncode:
-                      raise AssertionError((arguments, result.returncode, result.stdout[-16000:], result.stderr[-16000:]))
-                  return result
-              command = [str(python), "-I", "-c", "from codex_harness.cli import main; raise SystemExit(main())"]
-              run([str(python), "-m", "pip", "install", "codex-harness[pwa]==0.3.3"])
-              run([*command, "init", "--cwd", str(project), "--non-interactive", "--yes", "--languages", "python", "--analyzers", "ruff"])
-              with socket.socket() as available:
-                  available.bind(("127.0.0.1", 0))
-                  port = available.getsockname()[1]
-              flags = ["--port", str(port)]
-              run([*command, "ui", "--background", "--no-browser", *flags])
-              stop_old = "import sys; sys.path.insert(0, sys.argv[1]); from codex_harness.ui_client import PanelClient; PanelClient(int(sys.argv[2])).stop()"
-              run([str(python), "-I", "-c", stop_old, str(wheel), str(port)])
-              ui = home / ".codex/harness/ui"
-              state = ui / f"server-{port}.json"
-              assert not state.exists()
-              assert not list(ui.glob("activation-*.json"))
-              run([str(python), "-I", "-m", "pip", "uninstall", "--yes", "pip"])
-              site = Path(run([str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"]).stdout.strip())
-              guard = "import importlib.abc,sys\nclass EnsurepipUnavailable(importlib.abc.MetaPathFinder):\n    def find_spec(self, fullname, path=None, target=None):\n        if fullname == 'ensurepip' or fullname.startswith('ensurepip.'):\n            raise ModuleNotFoundError('ensurepip deliberately unavailable', name=fullname)\nsys.meta_path.insert(0, EnsurepipUnavailable())\n"
-              (site / "harness_no_ensurepip.py").write_text(guard, encoding="utf-8")
-              (site / "harness_no_ensurepip.pth").write_text("import harness_no_ensurepip\n", encoding="utf-8")
-              run([str(python), "-I", "-c", "import importlib.util; assert importlib.util.find_spec('pip') is None"])
-              assert run([str(python), "-I", "-m", "ensurepip", "--version"], check=False).returncode != 0
-              protected = {
-                  path: path.read_bytes()
-                  for path in (*project.rglob("*"), *(home / ".codex").rglob("*"))
-                  if path.is_file() and not path.is_relative_to(ui)
-              }
-              mount = root / "mounted installer"
-              try:
-                  if platform == "linux":
-                      run([str(next(artifacts.glob("*.run"))), "--", "--python", str(python), "--frontend-tools", "--yes"])
-                  elif platform == "windows":
-                      run([str(next(artifacts.glob("*.exe"))), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/PYTHON={python}", "/FRONTEND=1", f"/LOG={root / 'installer.log'}"])
-                  else:
-                      image = next(artifacts.glob("*.dmg"))
-                      subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mount), str(image)], check=True)
-                      launcher = mount / "Codex Harness Setup.app/Contents/MacOS/setup"
-                      run([str(launcher), "--python", str(python), "--frontend-tools", "--yes"])
-                  assert not state.exists(), "Installer must finish with the backend stopped"
-                  run([str(python), "-I", "-c", "import importlib.util; assert importlib.util.find_spec('pip') is None"])
-                  assert all(path.read_bytes() == value for path, value in protected.items())
-                  assert (ui / f"activation-{port}.json").is_file()
-                  origin = f"http://127.0.0.1:{port}"
-                  http = build_opener(ProxyHandler({}))
-                  with http.open(origin + "/", timeout=30) as response:
-                      assert response.status == 200
-                  request = Request(origin + "/session", headers={"Origin": origin, "X-Harness": "1"})
-                  with http.open(request, timeout=20) as response:
-                      assert response.status == 200
-                      assert "HttpOnly" in response.headers["Set-Cookie"]
-                  assert state.is_file()
-                  run([*command, "ui", "--stop", *flags])
-                  assert not state.exists()
-                  preview = run([str(python), "-I", str(payload), "--python", str(python), "--frontend-tools", "--preview"])
-                  plan = json.loads(preview.stdout)
-                  assert plan["port"] == port
-                  assert "r.tatarinov@codex-harness.net" in plan["contact"]
-                  assert run([*command, "--version"]).stdout.strip() == f"codex-harness {plan['release']}"
-                  print(platform, "native upgrade, original cold origin, shared tools and preserved configuration passed")
-              except BaseException:
-                  for log in ui.glob("*.log"):
-                      print(log.name, log.read_text(errors="replace")[-16000:])
-                  if (root / "installer.log").exists():
-                      print((root / "installer.log").read_text(errors="replace")[-16000:])
-                  raise
-              finally:
-                  run([*command, "ui", "--disable-autostart", *flags], check=False)
-                  run([*command, "ui", "--stop", *flags], check=False)
-                  deadline = time.monotonic() + 15
-                  while (ui / f"activation-{port}.json").exists() and time.monotonic() < deadline:
-                      time.sleep(0.1)
-                  assert not (ui / f"activation-{port}.json").exists()
-                  if mount.is_dir():
-                      subprocess.run(["hdiutil", "detach", str(mount)], check=True)
-          PY
+        run: python .github/scripts/upgrade.py
       - uses: actions/upload-artifact@v5
         with:
           name: desktop-installer-${{ matrix.platform }}

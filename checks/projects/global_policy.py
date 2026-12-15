@@ -5,9 +5,10 @@ import tomllib
 from contextlib import suppress
 from pathlib import Path
 
-from ..config.parsing import expect_table
+from codex_harness.checks.config.table import ConfigurationTable
+from codex_harness.checks.projects.parsing import ProjectConfiguration
+
 from ..storage import AtomicFile
-from .parsing import parse_project, policy_identity, project_values, selected_analyzers
 from .schema import (
     FRONTEND_ANALYZERS,
     LANGUAGES,
@@ -17,7 +18,10 @@ from .schema import (
 
 
 class GlobalPolicy:
+    PROJECT = ProjectConfiguration
+
     def __init__(self, state_root: Path) -> None:
+        self.table = ConfigurationTable()
         self.path = state_root / "config/global.toml"
         self.quality = state_root / "config/quality.toml"
         self._approval = AtomicFile(state_root / "global.json")
@@ -36,35 +40,36 @@ class GlobalPolicy:
         return ProjectSettings(
             str(root),
             languages=LANGUAGES,
-            analyzers=tuple(enabled) or selected_analyzers(("python",)),
+            analyzers=tuple(enabled) or self.PROJECT.selected_analyzers(("python",)),
         )
 
     def resolve(
-        self,
-        root: Path,
-        overrides: dict,
-        detected: tuple[str, ...],
+        self, root: Path, overrides: dict, detected: tuple[str, ...]
     ) -> ProjectSettings:
         defaults = self.load(root)
         languages = overrides.get("languages", detected)
         if not isinstance(languages, (list, tuple)) or not languages:
             raise ValueError("Select at least one project language")
-        values = project_values(defaults)
+        values = defaults.values()
         values["languages"] = list(languages)
-        values["analyzers"] = list(selected_analyzers(languages, defaults.analyzers))
+        values["analyzers"] = list(
+            self.PROJECT.selected_analyzers(languages, defaults.analyzers)
+        )
         values.update(overrides)
         if values["profile"] == "custom":
             values["rules"] = defaults.rules | values["rules"]
         elif "rules" not in overrides:
             values["rules"] = {}
         values["limits"] = defaults.limits | values["limits"]
-        return parse_project(root, {"schema_version": 1, **values})
+        configuration = self.PROJECT(root)
+        return configuration.parse_project({"schema_version": 1, **values})
 
     def load(self, root: Path) -> ProjectSettings:
         if self.path.resolve() != self.path:
             raise ValueError("Symlinked global configuration is unsupported")
         raw = tomllib.loads(self.path.read_text(encoding="utf-8"))
-        return parse_project(root, raw, global_scope=True)
+        configuration = self.PROJECT(root)
+        return configuration.parse_project(raw, global_scope=True)
 
     def approve(self, expected: str) -> None:
         if self.identity() != expected:
@@ -74,28 +79,30 @@ class GlobalPolicy:
         with suppress(FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
             if (
                 path.is_file()
-                and not path.is_symlink()
-                and self._approval.read_json() == approval
+                and (not path.is_symlink())
+                and (self._approval.read_json() == approval)
             ):
                 return
         self._approval.write_json(approval)
 
     def verify(self) -> str:
         values = self._fingerprints()
-        identity = policy_identity(values)
+        identity = self.PROJECT.policy_identity(values)
         if self._approval.path.is_file():
             approved = self._approval.read_json()
             if approved == {"identity": identity}:
                 return identity
             for version in LEGACY_POLICY_VERSIONS:
-                if approved == {"identity": policy_identity([version, *values])}:
+                if approved == {
+                    "identity": self.PROJECT.policy_identity([version, *values])
+                }:
                     return identity
         raise ValueError(
             "Global policy changed. Review Global settings or run codex-harness init --global"
         )
 
     def identity(self, proposed: dict[Path, bytes] | None = None) -> str:
-        return policy_identity(self._fingerprints(proposed))
+        return self.PROJECT.policy_identity(self._fingerprints(proposed))
 
     def _fingerprints(
         self, proposed: dict[Path, bytes] | None = None
@@ -103,7 +110,7 @@ class GlobalPolicy:
         pending = proposed or {}
         inputs: list[str | None] = []
         for path in (self.path, self.quality, self.home / "hooks.json"):
-            if path not in pending and not path.exists():
+            if path not in pending and (not path.exists()):
                 inputs.append(None)
                 continue
             content = pending[path] if path in pending else path.read_bytes()
@@ -131,4 +138,4 @@ class GlobalPolicy:
         if not path.is_file():
             return {}
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
-        return expect_table(raw.get("projects", {}), "projects")
+        return self.table.require(raw.get("projects", {}), "projects")

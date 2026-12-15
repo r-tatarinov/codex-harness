@@ -5,28 +5,33 @@ from dataclasses import asdict, replace
 from importlib.resources import files
 from pathlib import Path
 
-from ..analyzers.catalog import frontend_tools
-from ..analyzers.frontend.environment import FrontendEnvironment
-from ..analyzers.frontend.installation import tool_packages
+from codex_harness.checks.analyzers.frontend.installation import FrontendDependencies
+from codex_harness.checks.projects.parsing import ProjectConfiguration
+
+from ..analyzers.catalog import FrontendCatalog
 from ..config.defaults import DEFAULT_CONFIG
-from ..config.parsing import expect_table
 from ..config.schema import QualityConfig
 from ..storage import AtomicFile
 from .detection import StackDetector
 from .files import ProjectFiles
 from .global_policy import GlobalPolicy
-from .parsing import approval_path, parse_project, policy_identity
 from .schema import LEGACY_POLICY_VERSIONS, ProjectSettings
 
 
 class ProjectPolicy:
+    DEPENDENCIES = FrontendDependencies
+    CATALOG = FrontendCatalog
+    FILES = ProjectFiles
+
     def __init__(self, root: Path, state_root: Path) -> None:
         self.root = root.resolve()
         self.state_root = state_root
         self.defaults = GlobalPolicy(state_root)
         self.configuration = self.defaults.quality
         self.project_config = self.root / ".codex/harness.toml"
-        self._approval = AtomicFile(approval_path(self.root, state_root))
+        self.parser = ProjectConfiguration(self.root)
+        self.detector = StackDetector()
+        self._approval = AtomicFile(self.parser.approval_path(state_root))
 
     def bind(self, original: QualityConfig, *, approved: bool = True) -> QualityConfig:
         project = self.load()
@@ -46,7 +51,7 @@ class ProjectPolicy:
 
     def verify(self, settings: ProjectSettings, expected: str | None = None) -> str:
         values = self._identity_values(settings)
-        actual = policy_identity(values)
+        actual = self.parser.policy_identity(values)
         if self.project_config.exists() or self._approval.path.exists():
             self.verify_approval(actual, values)
         actual = self._execution_identity(settings, actual)
@@ -65,13 +70,15 @@ class ProjectPolicy:
                 .joinpath(f"{profile}-rules.json")
                 .read_text()
             )
-            environment = FrontendEnvironment(self.root)
+            dependencies = self.DEPENDENCIES(settings)
+            environment = dependencies.environment
             if any(
-                environment.resolve(tool_packages(name, settings)) == environment.shared
+                environment.resolve(dependencies.tool_packages(name))
+                == environment.shared
                 for name in settings.frontend_analyzers
             ):
                 inputs.append(self._manifests(environment.shared))
-        return policy_identity(inputs)
+        return self.parser.policy_identity(inputs)
 
     def verify_approval(self, actual: str, values: dict[str, object]) -> None:
         try:
@@ -81,7 +88,7 @@ class ProjectPolicy:
         if approved == {"root": str(self.root), "identity": actual}:
             return
         for version in LEGACY_POLICY_VERSIONS:
-            legacy = policy_identity(values | {"harness_version": version})
+            legacy = self.parser.policy_identity(values | {"harness_version": version})
             if approved == {"root": str(self.root), "identity": legacy}:
                 return
         raise ValueError(
@@ -96,7 +103,7 @@ class ProjectPolicy:
     ) -> ProjectSettings:
         raw = self.local_values()
         if raw and raw.get("inherit_global") is not True:
-            return parse_project(self.root, raw | (overrides or {}))
+            return self.parser.parse_project(raw | (overrides or {}))
         if not self.defaults.enabled:
             raise ValueError("Global settings are not configured")
         if raw and "schema_version" not in raw:
@@ -105,17 +112,15 @@ class ProjectPolicy:
         raw.pop("python", None)
         values = raw | (overrides or {})
         if not detected and "languages" not in values:
-            detected = StackDetector().detect(self.root)
-        return self.defaults.resolve(
-            self.root,
-            values,
-            detected,
-        )
+            detected = self.detector.detect(self.root)
+        return self.defaults.resolve(self.root, values, detected)
 
     def identity(
         self, settings: ProjectSettings, *, proposed: dict[Path, bytes] | None = None
     ) -> str:
-        return policy_identity(self._identity_values(settings, proposed=proposed))
+        return self.parser.policy_identity(
+            self._identity_values(settings, proposed=proposed)
+        )
 
     def _identity_values(
         self, settings: ProjectSettings, *, proposed: dict[Path, bytes] | None = None
@@ -128,9 +133,10 @@ class ProjectPolicy:
         )
         inherited = not local or local.get("inherit_global") is True
         configuration = pending.pop(self.configuration, None)
+        files = self.FILES(settings)
         value: dict[str, object] = {
             "settings": local if inherited else asdict(settings),
-            "inputs": ProjectFiles(settings).policy_inputs(pending),
+            "inputs": files.policy_inputs(pending),
             "dependencies": self._dependencies(settings),
         }
         if not inherited:
@@ -144,16 +150,17 @@ class ProjectPolicy:
         return value
 
     def local_values(self) -> dict:
-        path = self.project_config
-        if path.resolve() != path:
-            raise ValueError(f"Symlinked project configuration is unsupported: {path}")
-        if not path.exists() and not self._approval.path.exists():
+        if self.project_config.resolve() != self.project_config:
+            raise ValueError(
+                f"Symlinked project configuration is unsupported: {self.project_config}"
+            )
+        if not self.project_config.exists() and (not self._approval.path.exists()):
             return {}
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data = tomllib.loads(self.project_config.read_text(encoding="utf-8"))
         if not data:
             raise ValueError("Empty project configuration")
         if "python" in data:
-            expect_table(data["python"], "python")
+            self.parser.table.require(data["python"], "python")
         return data
 
     def _dependencies(self, settings: ProjectSettings) -> dict[str, str]:
@@ -190,5 +197,6 @@ class ProjectPolicy:
         project_eslint = "eslint" in project.analyzers and any(
             self.root.glob("eslint.config.*")
         )
-        tools.update(frontend_tools(project, project_eslint=project_eslint))
+        catalog = self.CATALOG(project)
+        tools.update(catalog.tools(project_eslint=project_eslint))
         return replace(original, tools=tools, project=project, policy_identity="")

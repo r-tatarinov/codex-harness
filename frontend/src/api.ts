@@ -106,16 +106,17 @@ function detail(data: unknown, status: number): string {
 async function fetchLocal(path: string, body?: unknown): Promise<Response> {
   const headers = new Headers({ "X-Harness": "1" });
   if (path !== "/session") headers.set("X-Project", currentProject);
+  let timeout = 30000;
+  if (path === "/session") timeout = 10000;
+  if (path === "/diagnostics/run" || path === "/diagnostics/check")
+    timeout = 300000;
   const init: RequestInit = {
     headers,
     mode: "same-origin",
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(timeout),
   };
-  if (path === "/session") init.signal = AbortSignal.timeout(10000);
-  if (path === "/diagnostics/run" || path === "/diagnostics/check")
-    init.signal = AbortSignal.timeout(300000);
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
     init.method = "POST";

@@ -6,16 +6,21 @@ from ...symbol_index import SymbolIndex
 from ..deadline import AnalyzerDeadline
 from ..python import PythonAnalyzer
 from ..schema import SourceDocument, ToolFinding
-from .configuration import METRIC_CODES, build_metric_options, build_regular_options
-from .normalization import collapse_nesting, ordinary_finding, to_finding
-from .runner import command, project_batches, run_check, run_project_check
+from .configuration import METRIC_CODES, RuffOptions
+from .normalization import RuffFindings
+from .runner import RuffProcess
 
 
 class RuffAdapter(PythonAnalyzer):
     name = "ruff"
+    PROCESS = RuffProcess
+    OPTIONS = RuffOptions
+
+    def __init__(self) -> None:
+        self.normalizer = RuffFindings()
 
     def available(self, root: Path) -> bool:
-        return bool(command())
+        return bool(self.PROCESS.executable())
 
     def analyze(
         self,
@@ -25,30 +30,35 @@ class RuffAdapter(PythonAnalyzer):
         baseline: bool,
         project: bool = False,
     ) -> list[ToolFinding]:
+        if not documents:
+            return []
+        process = self.PROCESS()
+        options = self.OPTIONS(config)
         if project:
-            return self._project(documents, config)
+            return self._project(documents, process, options)
         findings: list[ToolFinding] = []
         for document in documents:
-            findings.extend(self._regular(document, config))
-            findings.extend(self._metrics(document, config))
+            findings.extend(self._regular(document, process, options))
+            findings.extend(self._metrics(document, process, options))
         return findings
 
     def _project(
-        self, documents: tuple[SourceDocument, ...], config: ToolConfig
+        self,
+        documents: tuple[SourceDocument, ...],
+        process: RuffProcess,
+        options: RuffOptions,
     ) -> list[ToolFinding]:
-        deadline = AnalyzerDeadline(config)
+        deadline = AnalyzerDeadline(options.config)
         findings: list[ToolFinding] = []
-        for group in project_batches(documents):
-            regular = run_project_check(
-                group, build_regular_options(config), deadline.remaining()
+        for group in process.project_batches(documents):
+            regular = process.run_project_check(
+                group, options.build_regular_options(), deadline.remaining()
             )
             findings.extend(
-                ordinary_finding(item)
-                for item in regular
-                if item.code not in METRIC_CODES
+                item.ordinary() for item in regular if item.code not in METRIC_CODES
             )
-            metrics = run_project_check(
-                group, build_metric_options(config), deadline.remaining()
+            metrics = process.run_project_check(
+                group, options.build_metric_options(), deadline.remaining()
             )
             sources = {str(document.path): document for document in group}
             indexes: dict[str, SymbolIndex | None] = {}
@@ -64,34 +74,34 @@ class RuffAdapter(PythonAnalyzer):
                         indexes[item.path] = None
                 symbols = indexes[item.path]
                 if symbols is not None:
-                    findings.append(to_finding(item, config.limits, symbols))
-        return collapse_nesting(findings)
+                    findings.append(item.metric(options.config.limits, symbols))
+        return self.normalizer.collapse_nesting(findings)
 
     def _regular(
-        self, document: SourceDocument, config: ToolConfig
+        self, document: SourceDocument, process: RuffProcess, options: RuffOptions
     ) -> list[ToolFinding]:
-        diagnostics = run_check(
-            document, build_regular_options(config), config.timeout_seconds
+        diagnostics = process.run_check(
+            document,
+            options.build_regular_options(),
+            options.config.timeout_seconds,
         )
         return [
-            ordinary_finding(item)
-            for item in diagnostics
-            if item.code not in METRIC_CODES
+            item.ordinary() for item in diagnostics if item.code not in METRIC_CODES
         ]
 
     def _metrics(
-        self, document: SourceDocument, config: ToolConfig
+        self, document: SourceDocument, process: RuffProcess, options: RuffOptions
     ) -> list[ToolFinding]:
         try:
             tree = ast.parse(document.source, filename=str(document.path))
         except SyntaxError:
             return []
-        diagnostics = run_check(
-            document, build_metric_options(config), config.timeout_seconds
+        diagnostics = process.run_check(
+            document, options.build_metric_options(), options.config.timeout_seconds
         )
         if not diagnostics:
             return []
         symbols = SymbolIndex(tree)
-        return collapse_nesting(
-            to_finding(item, config.limits, symbols) for item in diagnostics
+        return self.normalizer.collapse_nesting(
+            item.metric(options.config.limits, symbols) for item in diagnostics
         )

@@ -7,6 +7,8 @@ icon: i-lucide-network
 
 # Architecture
 
+Python transformations belong to their domain components: snapshots produce their stored representation, settings derive project execution options, and analyzer processes own tool commands. CLI argument parsing and command execution are separate. PanelClient coordinates lifecycle through PanelConnection for authenticated HTTP and PanelProcess for child processes and readiness; these changes preserve the existing local activation protocol.
+
 The existing AnalyzerAdapter, AnalyzerOrchestrator, ToolFinding, DefaultRegressionPolicy, SnapshotChecker and SnapshotStore remain the quality-control path. Python adapters keep their execution and normalization. Adapter applicability now declares source suffixes, dependency availability and project-only execution; the orchestrator receives adapters and settings explicitly. No separate frontend regression service exists.
 
 Frontend adapters invoke a packaged runner using the user's Node.js. For each analyzer, `FrontendEnvironment` uses the shared directory when it contains all required packages, falling back to the project directory otherwise. Nuxt always resolves from the project. ESLint parsers only attach qualified symbols to numeric upstream diagnostics. File snapshots store normalized before-findings alongside source metadata. Legacy source-only snapshots remain readable. Deleted files need no file analysis, but project compilers still detect broken consumers.
