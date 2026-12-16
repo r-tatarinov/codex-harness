@@ -3,14 +3,18 @@ import subprocess
 import sys
 
 from ...config.schema import ToolConfig
+from ..process import AnalyzerProcess
 from ..schema import SourceDocument, ToolFinding
 from .parsing import Flake8Parser
 from .schema import Flake8Finding
 
 
 class Flake8Process:
+    PROCESS = AnalyzerProcess
+
     def __init__(self, config: ToolConfig) -> None:
         self.config = config
+        self._process = self.PROCESS()
         self.parser = Flake8Parser()
 
     def run_regular_check(self, document: SourceDocument) -> list[ToolFinding]:
@@ -95,13 +99,10 @@ class Flake8Process:
                 *(str(document.path) for document in documents),
             ]
         try:
-            result = subprocess.run(
+            result = self._process.run(
                 command,
-                input=json.dumps(payload),
-                text=True,
-                capture_output=True,
-                cwd=documents[0].working_directory,
-                check=False,
+                payload=json.dumps(payload),
+                root=documents[0].working_directory,
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired as exc:
@@ -115,7 +116,7 @@ class Flake8Process:
     def _execute(
         self, document: SourceDocument, options: list[str], timeout: int
     ) -> subprocess.CompletedProcess[str]:
-        result = subprocess.run(
+        result = self._process.run(
             [
                 sys.executable,
                 "-m",
@@ -127,11 +128,8 @@ class Flake8Process:
                 str(document.path),
                 "-",
             ],
-            input=document.source,
-            text=True,
-            capture_output=True,
-            cwd=document.working_directory,
-            check=False,
+            payload=document.source,
+            root=document.working_directory,
             timeout=timeout,
         )
         error = result.stderr.strip()

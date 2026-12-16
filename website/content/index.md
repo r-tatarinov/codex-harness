@@ -43,7 +43,7 @@ Codex Harness checks each edit and asks Codex to fix new issues without getting 
   :::
 
 #default
-:dashboard-shot
+:quality-demo
 ::
 
 ::u-page-section{class="border-y border-default bg-muted/40"}

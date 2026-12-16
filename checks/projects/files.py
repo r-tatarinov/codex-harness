@@ -159,19 +159,46 @@ class ProjectFiles:
             and (not path.is_symlink())
         )
 
-    def _paths(self) -> Iterator[Path]:
+    def context_inputs(self) -> Iterator[Path]:
+        return self._paths(dependencies=True)
+
+    def formatting_inputs(self) -> dict[str, str]:
+        path = self._settings.path / ".gitignore"
+        if path.is_symlink():
+            raise ValueError(f"Symlinked project input is not supported: {path}")
+        if not path.exists():
+            return {}
+        return {".gitignore": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+    def _paths(self, *, dependencies: bool = False) -> Iterator[Path]:
+        excluded = (
+            EXCLUDED_DIRECTORIES - {"build", "dist", ".output", ".nuxt"}
+            if dependencies
+            else EXCLUDED_DIRECTORIES
+        )
         for parent, directories, names in os.walk(
-            self._settings.path, followlinks=False
+            self._settings.path,
+            followlinks=False,
+            onerror=self._dependency_error if dependencies else None,
         ):
             directory = Path(parent)
+            if dependencies:
+                yield directory
+            if dependencies and any(
+                name not in excluded and (directory / name).is_symlink()
+                for name in directories
+            ):
+                raise ValueError("Linked project dependency directory")
             directories[:] = sorted(
                 name
                 for name in directories
-                if name not in EXCLUDED_DIRECTORIES
-                and (not (directory / name).is_symlink())
+                if name not in excluded and (not (directory / name).is_symlink())
             )
             for name in sorted(names):
                 yield (directory / name)
+
+    def _dependency_error(self, error: OSError) -> None:
+        raise error
 
     def language_enabled(self, path: Path) -> bool:
         if path.name.startswith("nuxt.config.") and path.suffix in NUXT_CONFIG_SUFFIXES:

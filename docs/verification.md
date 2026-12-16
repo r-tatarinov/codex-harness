@@ -47,7 +47,7 @@ Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict con
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.4.1-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.4.2-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
 python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
@@ -66,7 +66,7 @@ From the repository root, build the installer from a clean release wheel and the
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
-python installers/build.py --wheel dist/codex_harness-0.4.1-py3-none-any.whl \
+python installers/build.py --wheel dist/codex_harness-0.4.2-py3-none-any.whl \
   --pip-wheel installer-dependencies/pip-26.3.1-py3-none-any.whl \
   --platform linux --output native-dist
 ```
@@ -131,6 +131,10 @@ JS
 ```
 
 Runtime adapter changes also need the relevant CLI and hook scenarios in AGENTS.md.
+
+## Analyzer execution
+
+Run the maintained analyzer smoke scenarios with an installed wheel in an isolated home. They cover all Python adapters, cache invalidation, immutable baselines, configuration changes, process limits and timeout cleanup. Keep performance measurements on synthetic fixtures and do not publish private project data.
 
 ## Checks performed
 
@@ -255,6 +259,10 @@ Rebuild unchanged sources in independent sbuild environments and compare the res
 ### Archive readiness
 
 The [initial ITP](https://bugs.debian.org/1157008) is recorded in `debian/changelog`. Check the current archive status of `python3-flake8-functions` before a clean build. A local build supplied with the plugin does not establish archive availability. Debian sponsorship, archive acceptance and subsequent Ubuntu inclusion are separate decisions.
+
+## Formatter smoke checks
+
+After building and installing the wheel and preparing `frontend/node_modules`, run `bash .github/scripts/formatters.sh`. The script checks its temporary home before writing and uses real Black and Prettier on synthetic files. It covers preview without writes, CLI application, unchanged repeat execution, Black CLI equivalence, executable permissions, Unicode paths, CRLF, multiple supported formats, invalid syntax, ignored files, changed configuration identity, concurrent edits and rejected paths outside the project. Checks remain enabled after formatting. No user project or global configuration is modified.
 
 ## Agent Workspace smoke checks
 

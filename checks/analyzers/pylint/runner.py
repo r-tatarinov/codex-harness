@@ -7,36 +7,41 @@ from pathlib import Path
 
 from ...config.schema import ToolConfig
 from ..deadline import AnalyzerDeadline
+from ..process import AnalyzerProcess
 from ..schema import SourceDocument
 
 
 class PylintProcess:
+    PROCESS = AnalyzerProcess
+
     def __init__(self, config: ToolConfig) -> None:
         self.config = config
+        self._process = self.PROCESS()
 
     def run_check(self, document: SourceDocument) -> str:
-        result = subprocess.run(
+        result = self._process.run(
             [
                 sys.executable,
                 "-m",
                 "pylint",
                 "--output-format=json2",
+                "--jobs=1",
                 *self._options(),
                 "--from-stdin",
                 str(document.path),
             ],
-            input=document.source,
-            text=True,
-            capture_output=True,
-            cwd=document.working_directory,
-            check=False,
+            payload=document.source,
+            root=document.working_directory,
             timeout=self.config.timeout_seconds,
         )
         return self._output(result)
 
     def run_project_check(self, documents: tuple[SourceDocument, ...]) -> list[str]:
-        deadline = AnalyzerDeadline(self.config)
-        jobs = min(4, os.cpu_count() or 1, len(documents))
+        pooled = os.name != "nt" and len(documents) > 1
+        process = self.PROCESS(pooled=pooled)
+        deadline = AnalyzerDeadline(self.config, process)
+        jobs = 1 if pooled else min(process.slots.COUNT, len(documents))
+        workers = process.slots.workers if pooled else 1
         groups: dict[Path, list[tuple[str, str]]] = {}
         for document in documents:
             sources = groups.setdefault(document.working_directory, [])
@@ -54,7 +59,9 @@ class PylintProcess:
                 pool.submit(
                     deadline.run,
                     command,
-                    json.dumps([options, sources[offset::jobs]], ensure_ascii=False),
+                    json.dumps(
+                        [options, sources[offset::jobs], workers], ensure_ascii=False
+                    ),
                     root,
                 )
                 for root, sources in groups.items()

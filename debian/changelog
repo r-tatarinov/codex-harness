@@ -1,3 +1,11 @@
+codex-harness (0.4.2-1) UNRELEASED; urgency=medium
+
+  * Reuse complete verified findings across unchanged project requests.
+  * Improve bounded Black and Pylint execution on large projects.
+  * Add explicit native formatter fixes and interactive quality examples.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Thu, 17 Dec 2026 12:00:00 +0300
+
 codex-harness (0.4.1-1) UNRELEASED; urgency=medium
 
   * Keep in-progress replies visible when switching conversations.

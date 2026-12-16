@@ -6,25 +6,30 @@ import tempfile
 
 from ...config.schema import ToolConfig
 from ..deadline import AnalyzerDeadline
+from ..process import AnalyzerProcess
 from ..schema import SourceDocument
 from .configuration import NEGATIVE_FLAGS
 
 
 class MypyProcess:
+    PROCESS = AnalyzerProcess
+
     def __init__(self, config: ToolConfig) -> None:
         self.config = config
+        self._process = self.PROCESS()
 
     def run_check(self, document: SourceDocument) -> list[dict]:
         path = str(document.path)
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
+            newline="",
             suffix=document.path.suffix,
             delete_on_close=False,
         ) as shadow:
             shadow.write(document.source)
             shadow.close()
-            result = subprocess.run(
+            result = self._process.run(
                 [
                     sys.executable,
                     "-m",
@@ -35,10 +40,8 @@ class MypyProcess:
                     shadow.name,
                     path,
                 ],
-                text=True,
-                capture_output=True,
-                cwd=document.working_directory,
-                check=False,
+                payload=None,
+                root=document.working_directory,
                 timeout=self.config.timeout_seconds,
             )
         return self._output(result)

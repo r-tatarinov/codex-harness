@@ -23,6 +23,8 @@ jobs:
         run: bash .github/scripts/frontend.sh
       - name: Build the wheel from the source distribution
         run: bash .github/scripts/distribution.sh
+      - name: Exercise installed formatters without changing project dependencies
+        run: bash .github/scripts/formatters.sh
       - uses: actions/upload-artifact@v5
         with:
           name: python-package-distributions

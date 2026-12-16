@@ -11,7 +11,7 @@ Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactiv
 
 ## Local interface
 
-For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `sh codex-harness-0.4.1-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
+For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `sh codex-harness-0.4.2-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
 
 For a manual pip installation use the commands below.
 
@@ -147,6 +147,19 @@ codex-harness policy --cwd /path/to/project --approve DISPLAYED_DIGEST
 ```
 
 The standalone project digest covers project policy, known configuration/lockfiles, explicit policy inputs, dependency manifests and the global Python quality configuration. The package version is excluded from approval. Shared settings and local overrides have separate approvals outside the project. During a request the baseline also covers the resolved settings, stack, policy inputs and packaged analyzer rule defaults. A change to those defaults invalidates an active baseline without revoking approval of unchanged user configuration. Removed configuration cannot silently downgrade an already registered project. A baseline remains bound to its original policy; start a new user turn after changes. This guard does not prevent a process with equivalent filesystem permissions from changing approvals. Executable project configs and package scripts retain their usual trust requirements.
+
+## Correct formatting
+
+```sh
+codex-harness format --cwd /path/to/project -- report.json src/example.py
+codex-harness format --cwd /path/to/project --write -- report.json src/example.py
+```
+
+The first command previews a diff without writing. `--write` applies formatting with the project's enabled Black and Prettier, using the same installed tools and configuration as checks. Paths are relative to `--cwd`. No packages are installed. Only explicitly named files inside the project are eligible; configured exclusions and formatter ignore rules remain in effect. Requests containing `AGENTS.md` or `AGENTS.override.md` are rejected before formatting. Prettier respects the root `.gitignore` and `.prettierignore`.
+
+Generated JSON, YAML and other reports remain checked unless explicitly ignored. Formatting findings include this command so the agent can correct them. Invalid syntax requires a source or data correction. Formatting preserves file permissions and line endings selected by the formatter. All requested files are prepared before writing; a syntax error prevents that batch from being written. Changed files or settings require a fresh preview. An I/O failure during writing may leave earlier files formatted; the command reports completed writes.
+
+Success means formatting completed, not that every quality check passed. The command does not approve policy, rebuild baselines or reset correction attempts. Hooks run the existing regression checks afterward. Formatting a protected configuration can require the normal policy review and a new Codex request.
 
 ## Diagnose and check
 

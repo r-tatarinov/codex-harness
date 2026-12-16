@@ -26,3 +26,12 @@ class AnalyzerAdapter(Protocol):
 
 class AnalyzerConfigurationPolicy(Protocol):
     def validate(self, config: ToolConfig) -> None: ...
+
+
+class FormatterAdapter(Protocol):
+    name: str
+    suffixes: frozenset[str]
+
+    def format_documents(
+        self, documents: tuple[SourceDocument, ...], config: ToolConfig
+    ) -> dict[str, str]: ...

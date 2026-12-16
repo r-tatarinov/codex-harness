@@ -17,6 +17,7 @@ class HarnessArguments:
         self._add_init(subcommands)
         self._add_ui(subcommands)
         self._add_policy(subcommands)
+        self._add_format(subcommands)
 
     def parse(self) -> argparse.Namespace:
         parser = self.parser
@@ -51,6 +52,14 @@ class HarnessArguments:
             "doctor", help="Inspect installation and safely exercise both hooks"
         )
         self.configure_doctor(doctor)
+
+    def _add_format(self, subcommands: argparse._SubParsersAction) -> None:
+        formatter = subcommands.add_parser(
+            "format", help="Preview or apply formatting with the enabled Harness tools"
+        )
+        formatter.add_argument("--cwd", type=Path, default=Path.cwd())
+        formatter.add_argument("--write", action="store_true", help="Apply the changes")
+        formatter.add_argument("paths", type=Path, nargs="+")
 
     def _add_init(self, subcommands: argparse._SubParsersAction) -> None:
         initialize = subcommands.add_parser(

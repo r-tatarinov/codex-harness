@@ -1,22 +1,25 @@
 import json
 import os
-import subprocess
 import sys
 
 from ...config.schema import ToolConfig
 from ..deadline import AnalyzerDeadline
+from ..process import AnalyzerProcess
 from ..schema import SourceDocument
 from .parsing import BlackParser
 
 
 class BlackProcess:
+    PROCESS = AnalyzerProcess
+
     def __init__(self, config: ToolConfig) -> None:
         self.config = config
+        self._process = self.PROCESS()
         self.parser = BlackParser()
 
     def run_check(self, document: SourceDocument) -> dict[str, list[int] | None]:
         path = str(document.path)
-        result = subprocess.run(
+        result = self._process.run(
             [
                 sys.executable,
                 "-m",
@@ -28,11 +31,8 @@ class BlackProcess:
                 path,
                 "-",
             ],
-            input=document.source,
-            text=True,
-            capture_output=True,
-            cwd=document.working_directory,
-            check=False,
+            payload=document.source,
+            root=document.working_directory,
             timeout=self.config.timeout_seconds,
         )
         if result.returncode == 1 and (not result.stderr.strip()):
@@ -45,7 +45,8 @@ class BlackProcess:
     def run_project_check(
         self, documents: tuple[SourceDocument, ...]
     ) -> dict[str, list[int] | None]:
-        deadline = AnalyzerDeadline(self.config)
+        process = self.PROCESS(pooled=len(documents) > 1)
+        deadline = AnalyzerDeadline(self.config, process)
         paths = [str(document.path) for document in documents]
         result = deadline.run(
             [
@@ -55,7 +56,7 @@ class BlackProcess:
                 "-m",
                 "codex_harness.checks.analyzers.black.project_runner",
             ],
-            json.dumps([self._options(), paths]),
+            json.dumps([self._options(), paths, process.slots.workers]),
             documents[0].working_directory,
         )
         if result.returncode or result.stderr.strip():
@@ -64,6 +65,38 @@ class BlackProcess:
         if not isinstance(findings, dict) or findings.keys() - set(paths):
             raise RuntimeError("Black reported a malformed or unrequested file")
         return {path: findings[path] for path in paths if path in findings}
+
+    def format_documents(self, documents: tuple[SourceDocument, ...]) -> dict[str, str]:
+        process = self.PROCESS(pooled=len(documents) > 1)
+        result = process.run(
+            [
+                sys.executable,
+                "-X",
+                "utf8",
+                "-m",
+                "codex_harness.checks.analyzers.black.format_runner",
+            ],
+            json.dumps(
+                [
+                    self._options(),
+                    [(str(document.path), document.source) for document in documents],
+                    process.slots.workers,
+                ]
+            ),
+            documents[0].working_directory,
+            self.config.timeout_seconds,
+        )
+        if result.returncode or result.stderr.strip():
+            raise RuntimeError(result.stderr.strip() or "Black formatting failed")
+        formatted = json.loads(result.stdout)
+        paths = {str(document.path) for document in documents}
+        if (
+            not isinstance(formatted, dict)
+            or formatted.keys() - paths
+            or not all(isinstance(source, str) for source in formatted.values())
+        ):
+            raise RuntimeError("Black returned malformed formatted sources")
+        return formatted
 
     def _options(self) -> list[str]:
         command: list[str] = []

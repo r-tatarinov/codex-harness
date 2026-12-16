@@ -1,4 +1,4 @@
-from .base import AnalyzerAdapter
+from .base import AnalyzerAdapter, FormatterAdapter
 from .black.adapter import BlackAdapter
 from .flake8.adapter import Flake8Adapter
 from .frontend.adapter import (
@@ -22,3 +22,5 @@ BUILTIN_ANALYZERS: tuple[type[AnalyzerAdapter], ...] = (
     TypeScriptAdapter,
     VueTypeScriptAdapter,
 )
+
+FORMATTERS: tuple[type[FormatterAdapter], ...] = (BlackAdapter, PrettierAdapter)

@@ -2,6 +2,7 @@ import json
 import subprocess
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
 
 from ...config.schema import QualityConfig, ToolConfig
 from ..process import AnalyzerProcess
@@ -16,7 +17,12 @@ class NodeProcess:
         self._process = AnalyzerProcess()
 
     def execute(
-        self, name: str, documents: tuple[SourceDocument, ...], config: ToolConfig
+        self,
+        name: str,
+        documents: tuple[SourceDocument, ...],
+        config: ToolConfig,
+        *,
+        action: Literal["check", "format"] = "check",
     ) -> list[dict]:
         root = str(config.options["root"])
         environment = self.ENVIRONMENT(Path(root))
@@ -27,6 +33,7 @@ class NodeProcess:
             )
         request = {
             "tool": name,
+            "action": action,
             "root": root,
             "options": config.options,
             "project_config": config.use_project_config,
@@ -50,6 +57,12 @@ class NodeProcess:
                 f"{name}: {result.stderr.strip() or result.stdout.strip()}"
             )
         return self.parse_output(name, result.stdout)
+
+    def version(self, executable: str, root: Path, timeout: int) -> str:
+        result = self._process.run([executable, "--version"], None, root, timeout)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip() or "Node.js version check failed")
+        return result.stdout.strip()
 
     def probe(self, config: ToolConfig) -> None:
         configuration = replace(config, options={**config.options, "probe": True})

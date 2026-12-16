@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.4.1"
+version = "0.4.2"
 description = "Catch new issues in Codex edits and review code alongside chat in a local workspace for OpenAI Codex CLI."
 authors = [{ name = "Roman Tatarinov", email = "r.tatarinov@codex-harness.net" }]
 keywords = [
@@ -30,9 +30,11 @@ classifiers = [
 ]
 dependencies = [
     "black>=26,<27",
+    "dill>=0.3.7",
     "flake8>=7.3,<8",
     "flake8-functions>=0.1,<0.2",
     "mypy>=2,<3",
+    "packaging>=22",
     "pylint>=4,<5",
     "ruff>=0.16,<0.17",
 ]

@@ -19,7 +19,7 @@ Harness поставляет node-semver 7.8.6 для собственной п�
 
 ## JavaScript и TypeScript
 
-ESLint использует @eslint/js и SonarJS. Для TypeScript добавляются typescript-eslint и проверка типов через tsc. В быстром режиме правила с типами отключены. Обязательные правила запускаются изолированно с `noInlineConfig: true`. В Strict запрещены директивы подавления TypeScript. Prettier учитывает конфигурацию проекта, EditorConfig и .prettierignore. Форматирование сравнивается как одно нарушение на файл.
+ESLint использует @eslint/js и SonarJS. Для TypeScript добавляются typescript-eslint и проверка типов через tsc. В быстром режиме правила с типами отключены. Обязательные правила запускаются изолированно с `noInlineConfig: true`. В Strict запрещены директивы подавления TypeScript. Prettier учитывает конфигурацию проекта, EditorConfig, корневые .gitignore и .prettierignore. Форматирование сравнивается как одно нарушение на файл. Явная [команда форматирования](cli.md#исправление-форматирования) использует те же настройки Black или Prettier; хуки сами не переписывают файлы.
 
 ## Vue 3 и Nuxt
 

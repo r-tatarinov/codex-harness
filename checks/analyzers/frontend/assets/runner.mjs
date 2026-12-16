@@ -34,10 +34,21 @@ async function formattingFinding(prettier, doc, options) {
 }
 
 async function run(request) {
+  const action = request.action ?? "check";
+  if (
+    !["check", "format"].includes(action) ||
+    (action === "format" && request.tool !== "prettier")
+  ) {
+    throw new Error("Unsupported formatter action");
+  }
   const local = dependencies(request);
   if (request.tool === "eslint") return lint(request, local);
   if (request.tool === "tsc" || request.tool === "vue-tsc")
     return compile(request, local);
+  return formatting(request, local, action);
+}
+
+async function formatting(request, local, action) {
   const prettier = await local.load("prettier");
   if (request.options.probe) {
     const options = await prettier.resolveConfig(
@@ -50,7 +61,10 @@ async function run(request) {
   const result = [];
   for (const doc of request.documents) {
     const info = await prettier.getFileInfo(doc.path, {
-      ignorePath: `${request.root}/.prettierignore`,
+      ignorePath: [
+        `${request.root}/.gitignore`,
+        `${request.root}/.prettierignore`,
+      ],
       resolveConfig: false,
     });
     if (info.ignored) continue;
@@ -58,7 +72,17 @@ async function run(request) {
       editorconfig: true,
     });
     if (!info.inferredParser && !options?.parser) continue;
-    result.push(...(await formattingFinding(prettier, doc, options)));
+    if (action === "format") {
+      result.push({
+        path: doc.path,
+        source: await prettier.format(doc.source, {
+          ...options,
+          filepath: doc.path,
+        }),
+      });
+    } else {
+      result.push(...(await formattingFinding(prettier, doc, options)));
+    }
   }
   return result;
 }

@@ -1,10 +1,12 @@
 import subprocess
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from functools import partial
 from pathlib import Path
 
 from ..config.schema import QualityConfig
 from ..projects.files import ProjectFiles
 from .base import AnalyzerAdapter
+from .deadline import AnalyzerDeadline
 from .errors import AnalyzerExecutionError
 from .schema import SourceDocument, ToolFinding
 
@@ -43,14 +45,24 @@ class AnalyzerOrchestrator:
         on_unavailable: Callable[[str], None] | None = None,
     ) -> list[ToolFinding]:
         directory = cwd or Path.cwd()
-        documents = tuple(
-            SourceDocument(path, path.read_text(encoding="utf-8"), directory)
+        selected = tuple(
+            path
             for path in map(Path.resolve, paths)
             if self.applicable(path) and path.is_file()
         )
-        return self.analyze_documents(
-            documents, progress=progress, on_unavailable=on_unavailable
+        return self._analyze(
+            partial(self._read, selected, directory),
+            baseline=False,
+            progress=progress,
+            on_unavailable=on_unavailable,
         )
+
+    def _read(
+        self, paths: tuple[Path, ...], directory: Path, suffixes: frozenset[str]
+    ) -> Iterator[SourceDocument]:
+        for path in paths:
+            if path.suffix in suffixes:
+                yield SourceDocument(path, path.read_bytes().decode("utf-8"), directory)
 
     def applicable(self, path: Path) -> bool:
         if self._selection is not None and self._selection.excluded(path):
@@ -67,23 +79,43 @@ class AnalyzerOrchestrator:
     ) -> list[ToolFinding]:
         if not documents and not self._project:
             return []
-        if self._verify is not None:
-            self._verify()
+        return self._analyze(
+            lambda suffixes: (
+                document for document in documents if document.path.suffix in suffixes
+            ),
+            baseline=baseline,
+            progress=progress,
+            on_unavailable=on_unavailable,
+        )
+
+    def _analyze(
+        self,
+        sources: Callable[[frozenset[str]], Iterable[SourceDocument]],
+        *,
+        baseline: bool,
+        progress: Callable[[str], None] | None,
+        on_unavailable: Callable[[str], None] | None,
+    ) -> list[ToolFinding]:
+        self.verify()
         findings: list[ToolFinding] = []
         failures: dict[str, Exception] = {}
         for adapter, config in self._analyzers:
             if progress is not None:
                 progress(config.name)
-            selected = tuple(
-                document
-                for document in documents
-                if document.path.suffix in adapter.suffixes
-            )
             try:
-                results = adapter.analyze(
-                    selected, config, baseline=baseline, project=self._project
-                )
-                findings.extend(results)
+                deadline = AnalyzerDeadline(config)
+                for selected in self._groups(
+                    sources(adapter.suffixes),
+                    getattr(adapter, "project_batch_size", 0) if self._project else 0,
+                ):
+                    findings.extend(
+                        adapter.analyze(
+                            selected,
+                            deadline.configuration(),
+                            baseline=baseline,
+                            project=self._project,
+                        )
+                    )
             except (
                 OSError,
                 ValueError,
@@ -95,8 +127,7 @@ class AnalyzerOrchestrator:
                 subprocess.SubprocessError,
             ) as exc:
                 failures[config.name] = exc
-        if self._verify is not None:
-            self._verify()
+        self.verify()
         if failures:
             error = AnalyzerExecutionError(failures)
             if on_unavailable is None:
@@ -109,3 +140,28 @@ class AnalyzerOrchestrator:
                 if self._selection.language_enabled(Path(item.path))
             ]
         return findings
+
+    def verify(self) -> None:
+        if self._verify is not None:
+            self._verify()
+
+    def _groups(
+        self, documents: Iterable[SourceDocument], maximum: int
+    ) -> Iterator[tuple[SourceDocument, ...]]:
+        if not maximum:
+            yield tuple(documents)
+            return
+        group: list[SourceDocument] = []
+        size = 0
+        for document in documents:
+            source_size = len(document.source.encode("utf-8"))
+            if group and (
+                len(group) >= maximum or size + source_size > 2 * 1024 * 1024
+            ):
+                yield tuple(group)
+                group = []
+                size = 0
+            group.append(document)
+            size += source_size
+        if group:
+            yield tuple(group)

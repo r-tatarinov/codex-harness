@@ -13,6 +13,9 @@ SCRIPT_SUFFIXES = {
     "vue": frozenset({".vue"}),
 }
 SCRIPT_LANGUAGES = LANGUAGES[1:]
+FRONTEND_INPUT_SUFFIXES = frozenset[str]().union(*SCRIPT_SUFFIXES.values()) | frozenset(
+    {".json", ".jsonc", ".css", ".scss", ".less", ".html", ".md", ".yaml", ".yml"}
+)
 TOOL_LANGUAGES = {
     "eslint": SCRIPT_LANGUAGES,
     "prettier": SCRIPT_LANGUAGES,

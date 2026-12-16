@@ -1,17 +1,21 @@
 import importlib.util
 import os
 import shutil
-import subprocess
 import sys
 from collections.abc import Iterator
 
+from ..process import AnalyzerProcess
 from ..schema import SourceDocument
 from .parsing import RuffParser
 from .schema import RuffFinding
 
 
 class RuffProcess:
+    PROCESS = AnalyzerProcess
+
     def __init__(self) -> None:
+        threads = min(2, max(1, int(os.environ.get("RAYON_NUM_THREADS", "2"))))
+        self._process = self.PROCESS({"RAYON_NUM_THREADS": str(threads)})
         self._command = self.executable()
         self.parser = RuffParser()
 
@@ -36,7 +40,7 @@ class RuffProcess:
     ) -> list[RuffFinding]:
         if not self._command:
             raise FileNotFoundError("Ruff Python module or executable is required")
-        result = subprocess.run(
+        result = self._process.run(
             [
                 *self._command,
                 "check",
@@ -49,11 +53,8 @@ class RuffProcess:
                 str(document.path),
                 "-",
             ],
-            input=document.source,
-            text=True,
-            capture_output=True,
-            cwd=document.working_directory,
-            check=False,
+            payload=document.source,
+            root=document.working_directory,
             timeout=timeout,
         )
         if result.returncode not in (0, 1):
@@ -71,7 +72,7 @@ class RuffProcess:
     ) -> list[RuffFinding]:
         if not self._command:
             raise FileNotFoundError("Ruff Python module or executable is required")
-        result = subprocess.run(
+        result = self._process.run(
             [
                 *self._command,
                 "check",
@@ -83,10 +84,8 @@ class RuffProcess:
                 "--",
                 *(str(document.path) for document in documents),
             ],
-            text=True,
-            capture_output=True,
-            cwd=documents[0].working_directory,
-            check=False,
+            payload=None,
+            root=documents[0].working_directory,
             timeout=timeout,
         )
         if result.returncode not in (0, 1):

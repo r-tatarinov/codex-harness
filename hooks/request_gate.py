@@ -1,5 +1,7 @@
+from collections.abc import Callable
 from dataclasses import asdict
 from functools import partial
+from pathlib import Path
 
 from codex_harness.hooks.parsing import RequestBaseline
 from codex_harness.hooks.presentation import RegressionReport
@@ -10,6 +12,7 @@ from ..checks.analyzers.schema import ToolFinding
 from ..checks.config.schema import QualityConfig
 from ..checks.contracts import RegressionPolicy
 from ..checks.projects.files import ProjectFiles
+from ..checks.projects.results import ProjectResults
 from ..checks.projects.schema import ProjectSettings
 from ..checks.storage import AtomicFile
 from .retry_state import RetryScope, RetryStore
@@ -19,6 +22,7 @@ from .schema import HookResult, HookStatus
 class RequestGate:
     INPUT = HookInput
     FILES = ProjectFiles
+    RESULTS = ProjectResults
 
     def __init__(
         self,
@@ -33,6 +37,7 @@ class RequestGate:
         self._retries = retries
         self._orchestrator = orchestrator
         self._policy = policy
+        self._results = self.RESULTS(settings)
 
     def execute(self, event: dict, event_name: str) -> HookResult:
         project = self._settings.project
@@ -71,14 +76,13 @@ class RequestGate:
         paths, fingerprint = files.snapshot()
         state["input"] = fingerprint
         file.write_json(state)
-        warnings: list[str] = []
-        findings = self._orchestrator.analyze_files(
+        findings, warnings = self._analyze(
+            project,
+            files,
             paths,
-            cwd=project.path,
+            fingerprint,
             progress=partial(self._record_analyzer, file, state),
-            on_unavailable=warnings.append,
         )
-        files.verify_unchanged(fingerprint, "request baseline capture")
         if warnings:
             return self._unavailable(file, state, "\n".join(warnings))
         file.write_json(
@@ -89,6 +93,69 @@ class RequestGate:
             }
         )
         return HookResult(HookStatus.PREPARED, "Immutable request baseline captured")
+
+    def _verify(
+        self,
+        project: ProjectSettings,
+        file: AtomicFile,
+        scope: RetryScope,
+        state: dict,
+        before: list[ToolFinding],
+    ) -> HookResult:
+        files = self.FILES(project, self._orchestrator.input_suffixes)
+        paths, fingerprint = files.snapshot()
+        if state.get("last_failed_input") == fingerprint:
+            return HookResult(
+                HookStatus.CHECK_FAILED,
+                "Project is unchanged since the last failed Stop; automatic correction stopped",
+            )
+        after, warnings = self._analyze(project, files, paths, fingerprint)
+        regressions = self._policy.compare(before, after)
+        scope.report(after, regressions, project=True, incomplete=bool(warnings))
+        if warnings and (not regressions):
+            return HookResult(HookStatus.CHECK_UNAVAILABLE, "\n".join(warnings))
+        if not regressions:
+            return HookResult(
+                HookStatus.PASS,
+                "Project has no regressions against the request baseline",
+            )
+        reason = self._report.render(regressions, warnings)
+        if state["continuations"] >= project.stop_attempts:
+            return HookResult(
+                HookStatus.CHECK_FAILED, "Stop correction limit reached\n" + reason
+            )
+        retry = self._record_failure(scope, file, state, fingerprint)
+        return HookResult(HookStatus.CHECK_FAILED, reason, continue_agent=retry)
+
+    def _analyze(
+        self,
+        project: ProjectSettings,
+        files: ProjectFiles,
+        paths: tuple[Path, ...],
+        fingerprint: str,
+        *,
+        progress: Callable[[str], None] | None = None,
+    ) -> tuple[list[ToolFinding], list[str]]:
+        self._orchestrator.verify()
+        key = self._results.context.identity(project, fingerprint)
+        cached = self._results.lookup(key, paths) if key else None
+        warnings: list[str] = []
+        findings = cached
+        if findings is None:
+            findings = self._orchestrator.analyze_files(
+                paths,
+                cwd=project.path,
+                progress=progress,
+                on_unavailable=warnings.append,
+            )
+        else:
+            self._orchestrator.verify()
+        files.verify_unchanged(fingerprint, "project verification")
+        if key and self._results.context.identity(project, fingerprint) != key:
+            raise ValueError("Analysis context changed during project verification")
+        if key and cached is None and not warnings:
+            self._results.retain(key, findings)
+        return findings, warnings
 
     def _incomplete(self, file: AtomicFile, state: dict) -> HookResult:
         self._baseline.capture_input(state)
@@ -110,43 +177,6 @@ class RequestGate:
     def _record_analyzer(self, file: AtomicFile, state: dict, name: str) -> None:
         state["analyzer"] = name
         file.write_json(state)
-
-    def _verify(
-        self,
-        project: ProjectSettings,
-        file: AtomicFile,
-        scope: RetryScope,
-        state: dict,
-        before: list[ToolFinding],
-    ) -> HookResult:
-        files = self.FILES(project, self._orchestrator.input_suffixes)
-        paths, fingerprint = files.snapshot()
-        if state.get("last_failed_input") == fingerprint:
-            return HookResult(
-                HookStatus.CHECK_FAILED,
-                "Project is unchanged since the last failed Stop; automatic correction stopped",
-            )
-        warnings: list[str] = []
-        after = self._orchestrator.analyze_files(
-            paths, cwd=project.path, on_unavailable=warnings.append
-        )
-        regressions = self._policy.compare(before, after)
-        files.verify_unchanged(fingerprint, "final verification")
-        scope.report(after, regressions, project=True, incomplete=bool(warnings))
-        if warnings and (not regressions):
-            return HookResult(HookStatus.CHECK_UNAVAILABLE, "\n".join(warnings))
-        if not regressions:
-            return HookResult(
-                HookStatus.PASS,
-                "Project has no regressions against the request baseline",
-            )
-        reason = self._report.render(regressions, warnings)
-        if state["continuations"] >= project.stop_attempts:
-            return HookResult(
-                HookStatus.CHECK_FAILED, "Stop correction limit reached\n" + reason
-            )
-        retry = self._record_failure(scope, file, state, fingerprint)
-        return HookResult(HookStatus.CHECK_FAILED, reason, continue_agent=retry)
 
     def _record_failure(
         self, scope: RetryScope, file: AtomicFile, state: dict, fingerprint: str

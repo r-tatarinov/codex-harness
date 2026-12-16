@@ -43,7 +43,7 @@ orientation: horizontal
   :::
 
 #default
-:dashboard-shot
+:quality-demo
 ::
 
 ::u-page-section{class="border-y border-default bg-muted/40"}

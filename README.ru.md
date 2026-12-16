@@ -1,5 +1,16 @@
 # Codex Harness
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/codex-harness-banner.svg" alt="Codex Harness" width="960">
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="Версия PyPI"></a>
+  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/pyversions/codex-harness" alt="Версии Python"></a>
+  <a href="https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE"><img src="https://img.shields.io/pypi/l/codex-harness" alt="Лицензия"></a>
+  <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
+</p>
+
 **Codex Harness сравнивает результаты проверок до и после правки, чтобы Codex мог исправить новые нарушения, даже если в проекте уже сотни предупреждений.**
 
 - **Проверки качества** — находите новые нарушения и рост сложности в Python, JavaScript, TypeScript, Vue 3 и Nuxt.
@@ -12,20 +23,15 @@
 **[Скачать установщик](https://github.com/r-tatarinov/codex-harness/releases/latest)** · [Быстрый старт](#быстрый-старт) · [Документация](https://codex-harness.net/ru/) · [PyPI](https://pypi.org/project/codex-harness/) · [English](https://github.com/r-tatarinov/codex-harness/blob/master/README.md)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.png" alt="Демочат и результаты Ruff. В shipping.py выделено новое предупреждение, в catalog.py видно прежнее" width="960">
-  </picture>
+  <a href="https://codex-harness.net/ru/#quality-demo">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-ru.png">
+      <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-ru.gif" alt="Реальная проверка Ruff находит новое нарушение. После исправления исходное предупреждение остаётся допустимым" width="960">
+    </picture>
+  </a>
 </p>
 
-*В демопроекте Ruff нашёл два неиспользуемых импорта. Новое предупреждение только в `shipping.py`.*
-
-<p align="center">
-  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="Версия PyPI"></a>
-  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/pyversions/codex-harness" alt="Версии Python"></a>
-  <a href="https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE"><img src="https://img.shields.io/pypi/l/codex-harness" alt="Лицензия"></a>
-  <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
-</p>
+*Новое предупреждение возвращается Codex для исправления. Исходное остаётся допустимым. [Попробовать интерактивный пример](https://codex-harness.net/ru/#quality-demo).*
 
 ## Быстрый старт
 
@@ -75,7 +81,14 @@ PostToolUse оставляет правку на диске. Codex получа�
 
 Смешанные проекты используют общую политику регрессий. Harness не реализует собственные правила линтинга или вычислители сложности.
 
-## Agent Workspace в 0.4.1
+## Что изменилось в 0.4.2
+
+- Полные проверенные результаты используются между запросами, пока входные файлы проекта, политика и инструменты не изменились. Изменения сбрасывают результаты; незавершённые проверки не переиспользуются.
+- Сокращены накладные расходы холодного запуска Black и Pylint на больших проектах. Число рабочих процессов ограничено, проверки и бюджеты времени сохранены.
+- Команда `codex-harness format` показывает исправления Black и Prettier; `--write` явно применяет их, в том числе к генерируемым отчётам.
+- Анимация выше и интерактивный пример на сайте показывают обнаружение регрессий. Все демонстрационные данные вымышлены.
+
+## Agent Workspace
 
 Запустите `codex-harness ui --cwd /path/to/project`, чтобы открыть проект. Чат использует установленный Codex CLI и его App Server. Выберите модель, приложите файлы, проверьте запросы разрешений и сравните изменения рядом с диалогом. В разделе **Качество** видны результаты хуков, в **Памяти** доступны заметки, в **Ресурсах** — процессы и очистка хранилища. [Руководство и ограничения](https://codex-harness.net/ru/dashboard/).
 
@@ -179,6 +192,8 @@ codex-harness init --cwd /path/to/project --non-interactive --yes \
 
 Harness использует локальные конфигурации ESLint, Prettier и TypeScript. Обязательные правила ESLint также выполняются изолированно с `noInlineConfig: true`; существующие настройки не могут незаметно отключить их. Форматирование проверяется без изменения исходников, а строгие параметры компилятора применяются через временные конфигурации без перезаписи `tsconfig.json`.
 
+Для исправления форматирования посмотрите `codex-harness format --cwd /path/to/project -- report.json src/example.py`, затем добавьте `--write` для записи. Команда использует выбранные форматтеры Harness. Генерируемые отчёты остаются под проверками; пакеты не устанавливаются, baseline не заменяется, политика автоматически не подтверждается. [Справочник форматирования](https://codex-harness.net/ru/cli/#исправление-форматирования).
+
 При первой глобальной настройке без Node.js Harness предлагает только инструменты Python. Прежний выбор сохраняется. Для проверок фронтенда ознакомьтесь с [условиями SonarJS](#лицензия) и проверьте список инструментов в разделе **Глобально → Настройки → Зависимости** или командой `codex-harness init --global --install-deps --dry-run`. Проверьте план и замените `--dry-run` на `--non-interactive --yes` для его применения. С вашего согласия npm установит восемь пакетов фиксированных версий в каталог Harness. Перед утверждением политики Harness проверит выбранные инструменты. Зависимости проектов останутся без изменений.
 
 Для установки зависимостей в самом проекте откройте форму настройки проекта или выполните
@@ -207,6 +222,8 @@ codex-harness init --cwd /path/to/nuxt-project --prepare-nuxt
 | `Stop` | Сравнить результаты всего проекта с baseline запроса, включая влияние на неизменённые файлы-потребители. |
 
 Файловые проверки используют ESLint без типов, SonarJS, Prettier и выбранные Python-анализаторы. Проектные проверки используют типизированный ESLint, соответствующий компилятор TypeScript, Prettier и выбранные Python-анализаторы. Проверка типов не запускается на каждом патче. Stop также обнаруживает регрессии от изменений вне `apply_patch`, если события создания baseline запроса и Stop были доставлены.
+
+Завершённые результаты всего проекта можно повторно использовать при следующем промпте или Stop, если совпадают содержимое исходников, политика, конфигурация и окружение инструментов. Каждый запрос сохраняет собственный неизменяемый baseline. Зависимости сверяются по содержимому, включая импортируемые Python-модули и установленные инструменты; одного git diff недостаточно. Неполные результаты не переиспользуются. Исполняемые настройки, внешние плагины и зависимости, контекст которых нельзя безопасно зафиксировать, требуют обычной полной проверки.
 
 Файловая проверка охватывает исходники внутри выбранного проекта. Она пропускает пути вне корня, символические ссылки на исходники и сгенерированные отчёты тестов. Исходники в `tmp/` внутри проекта по-прежнему проверяются.
 

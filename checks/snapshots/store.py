@@ -57,7 +57,7 @@ class SnapshotStore:
 
     def _file_state(self, path: Path) -> FileState:
         try:
-            content = path.read_text(encoding="utf-8")
+            content = path.read_bytes().decode("utf-8")
         except FileNotFoundError:
             return FileState(exists=False, content=None)
         return FileState(exists=True, content=content)

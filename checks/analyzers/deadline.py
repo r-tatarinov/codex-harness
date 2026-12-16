@@ -9,9 +9,13 @@ from .process import AnalyzerProcess
 
 
 class AnalyzerDeadline:
-    def __init__(self, config: ToolConfig) -> None:
+    PROCESS = AnalyzerProcess
+
+    def __init__(
+        self, config: ToolConfig, process: AnalyzerProcess | None = None
+    ) -> None:
         self._config = config
-        self._process = AnalyzerProcess()
+        self._process = process or self.PROCESS()
         self._end = time.monotonic() + config.timeout_seconds
         self._message = (
             f"{config.name} project analysis exceeded {config.timeout_seconds}s"

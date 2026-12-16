@@ -22,7 +22,9 @@ class AtomicFile:
     def write_text(self, text: str, *, exclusive: bool = False) -> None:
         self.write_bytes(self.encoded(text), exclusive=exclusive)
 
-    def write_bytes(self, content: bytes, *, exclusive: bool = False) -> None:
+    def write_bytes(
+        self, content: bytes, *, exclusive: bool = False, mode: int | None = None
+    ) -> None:
         temporary: Path | None = None
         try:
             with tempfile.NamedTemporaryFile(
@@ -31,6 +33,8 @@ class AtomicFile:
                 temporary = Path(file.name)
                 file.write(content)
                 file.flush()
+                if mode is not None:
+                    os.chmod(temporary, mode)
                 os.fsync(file.fileno())
             self._commit(temporary, exclusive)
         finally:

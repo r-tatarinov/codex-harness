@@ -1,5 +1,16 @@
 # Codex Harness
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/codex-harness-banner.svg" alt="Codex Harness" width="960">
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/pyversions/codex-harness" alt="Python versions"></a>
+  <a href="https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE"><img src="https://img.shields.io/pypi/l/codex-harness" alt="License"></a>
+  <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
+</p>
+
 **Codex Harness compares analyzer results before and after each Codex edit so the agent can fix new issues without getting stuck on old warnings.**
 
 - **Quality checks** — Catch new violations and rising complexity in Python, JavaScript, TypeScript, Vue 3 and Nuxt.
@@ -12,20 +23,15 @@
 **[Download the installer](https://github.com/r-tatarinov/codex-harness/releases/latest)** · [Quick start](#quick-start) · [Documentation](https://codex-harness.net/) · [PyPI](https://pypi.org/project/codex-harness/) · [Русский](https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.png" alt="Demo chat with the new Ruff warning in shipping.py highlighted next to the existing warning in catalog.py" width="960">
-  </picture>
+  <a href="https://codex-harness.net/#quality-demo">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-en.png">
+      <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-en.gif" alt="A real Ruff check identifies a new issue, Codex fixes it, and the original warning remains allowed" width="960">
+    </picture>
+  </a>
 </p>
 
-*Ruff found two unused imports in this demo. Only the warning in `shipping.py` is new.*
-
-<p align="center">
-  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/v/codex-harness" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/codex-harness/"><img src="https://img.shields.io/pypi/pyversions/codex-harness" alt="Python versions"></a>
-  <a href="https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE"><img src="https://img.shields.io/pypi/l/codex-harness" alt="License"></a>
-  <a href="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml"><img src="https://github.com/r-tatarinov/codex-harness/actions/workflows/verify.yml/badge.svg?branch=master" alt="CI"></a>
-</p>
+*The new warning goes back to Codex for correction. The original warning remains allowed. [Try the interactive demo](https://codex-harness.net/#quality-demo).*
 
 ## Quick start
 
@@ -75,7 +81,14 @@ PostToolUse leaves the edit on disk. Codex receives the diagnostic and can remov
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
 
-## Agent Workspace in 0.4.1
+## What changed in 0.4.2
+
+- Reuse complete verified results between prompts when project inputs, policy and tools are unchanged. Changed inputs invalidate the results; incomplete checks are never reused.
+- Reduce cold Black and Pylint startup overhead on large projects, with bounded workers and the same checks and time budgets.
+- Preview Black and Prettier fixes with `codex-harness format`; apply them explicitly with `--write`, including generated reports.
+- See regression detection in the animated example above and try the interactive example on the website. All demo data is synthetic.
+
+## Agent Workspace
 
 Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
 
@@ -179,6 +192,8 @@ For each frontend analyzer, Harness first looks for all required packages in `~/
 
 Harness reuses local ESLint, Prettier and TypeScript configurations. Mandatory ESLint rules also run in an isolated pass with `noInlineConfig: true`; existing settings cannot silently disable them. Formatting is checked without rewriting source files, and strict compiler settings use temporary configurations without overwriting `tsconfig.json`.
 
+To correct formatting, preview `codex-harness format --cwd /path/to/project -- report.json src/example.py`, then add `--write` to apply it. The command uses the selected Harness formatters. Generated reports remain checked; no packages are installed, baselines replaced or policies automatically approved. [Formatting reference](https://codex-harness.net/cli/#correct-formatting).
+
 On first global setup without Node.js, Harness proposes Python tools only. Existing selections are preserved. For frontend checks, review [SonarJS licensing](#license) and the shared tools under **Global → Settings → Dependencies** or run `codex-harness init --global --install-deps --dry-run`. After reviewing the plan, replace `--dry-run` with `--non-interactive --yes` to apply it. With approval, npm installs eight pinned packages in Harness storage. Harness verifies the selected tools before approving the policy. Project dependencies stay unchanged.
 
 To install dependencies in the project instead, use the project setup form or run
@@ -207,6 +222,8 @@ This authorizes preparation during full project checks and, if types are missing
 | `Stop` | Compare full project results with the request baseline, including effects in unchanged consumers. |
 
 File checks use untyped ESLint, SonarJS, Prettier and selected Python analyzers. Project checks use typed ESLint, the applicable TypeScript compiler, Prettier and selected Python analyzers. Type checking is kept out of each patch operation. Stop also detects regressions caused by changes made outside `apply_patch`, provided the request baseline and Stop events were delivered.
+
+Complete project results can be reused at the next prompt or Stop when source content, policy, configuration and tool environments still match. Each request keeps its own immutable baseline. Dependency files are checked by content, including imported Python modules and installed tools; git diff alone is not sufficient. Incomplete results are never reused. Executable configuration, external plugins or dependencies that cannot be safely fingerprinted require a normal full check.
 
 File checks cover physical source files inside the selected project. They skip paths outside the root, source symlinks and generated test reports. Files in the project's own `tmp/` directory remain eligible.
 

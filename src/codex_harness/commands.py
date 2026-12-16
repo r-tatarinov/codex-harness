@@ -25,6 +25,10 @@ class HarnessCommand:
         if self.arguments.command == "desktop-setup":
             desktop_setup = importlib.import_module("codex_harness.desktop_setup_cli")
             return desktop_setup.run(self.arguments)
+        if self.arguments.command == "format":
+            formatting = importlib.import_module("codex_harness.formatting_cli")
+            command = formatting.FormattingCommand(self.arguments)
+            return command.run()
         setup = importlib.import_module("codex_harness.setup_cli")
         runner = setup.SetupCommand(self.arguments)
         if self.arguments.command == "doctor":

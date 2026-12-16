@@ -11,7 +11,7 @@ def main() -> int:
     findings: list[RuffFinding] = []
     for path in map(Path, sys.argv[1:]):
         if path.suffix == ".py" and path.is_file():
-            document = SourceDocument(path, path.read_text(encoding="utf-8"))
+            document = SourceDocument(path, path.read_bytes().decode("utf-8"))
             findings.extend(process.run_check(document))
     if not findings:
         return 0

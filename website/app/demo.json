@@ -1,0 +1,92 @@
+{
+  "catalog": "import os\n\nCATALOG = ['Standard', 'Express']\n",
+  "states": [
+    {
+      "source": "def shipping_cost(weight):\n    return weight * 5\n",
+      "diff": [],
+      "findings": [
+        {
+          "tool": "ruff",
+          "code": "F401",
+          "message": "`os` imported but unused",
+          "path": "catalog.py",
+          "line": 1,
+          "column": 8,
+          "comparison": "occurrence",
+          "symbol": null,
+          "value": null,
+          "limit": null,
+          "new": false
+        }
+      ]
+    },
+    {
+      "source": "import json\n\n\ndef shipping_cost(weight):\n    return weight * 4\n",
+      "diff": [
+        "--- a/shipping.py",
+        "+++ b/shipping.py",
+        "@@ -1,2 +1,5 @@",
+        "+import json",
+        "+",
+        "+",
+        " def shipping_cost(weight):",
+        "-    return weight * 5",
+        "+    return weight * 4"
+      ],
+      "findings": [
+        {
+          "tool": "ruff",
+          "code": "F401",
+          "message": "`os` imported but unused",
+          "path": "catalog.py",
+          "line": 1,
+          "column": 8,
+          "comparison": "occurrence",
+          "symbol": null,
+          "value": null,
+          "limit": null,
+          "new": false
+        },
+        {
+          "tool": "ruff",
+          "code": "F401",
+          "message": "`json` imported but unused",
+          "path": "shipping.py",
+          "line": 1,
+          "column": 8,
+          "comparison": "occurrence",
+          "symbol": null,
+          "value": null,
+          "limit": null,
+          "new": true
+        }
+      ]
+    },
+    {
+      "source": "def shipping_cost(weight):\n    return weight * 4\n",
+      "diff": [
+        "--- a/shipping.py",
+        "+++ b/shipping.py",
+        "@@ -1,2 +1,2 @@",
+        " def shipping_cost(weight):",
+        "-    return weight * 5",
+        "+    return weight * 4"
+      ],
+      "findings": [
+        {
+          "tool": "ruff",
+          "code": "F401",
+          "message": "`os` imported but unused",
+          "path": "catalog.py",
+          "line": 1,
+          "column": 8,
+          "comparison": "occurrence",
+          "symbol": null,
+          "value": null,
+          "limit": null,
+          "new": false
+        }
+      ]
+    }
+  ]
+}

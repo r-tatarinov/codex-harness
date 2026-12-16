@@ -61,6 +61,9 @@ class ProjectPolicy:
 
     def _execution_identity(self, settings: ProjectSettings, approved: str) -> str:
         inputs: list[object] = [approved, DEFAULT_CONFIG.read_text()]
+        if "prettier" in settings.frontend_analyzers:
+            project_files = self.FILES(settings)
+            inputs.extend(project_files.formatting_inputs().items())
         if self.defaults.enabled:
             inputs.extend((self.defaults.verify(), asdict(settings)))
         if settings.frontend_analyzers:

@@ -8,3 +8,5 @@ cd "$home/project"
 echo 'value = 1' > probe.py
 codex-harness init --languages python --analyzers ruff,flake8,black --non-interactive --yes
 python -I "$script"
+
+python -I "$(dirname "$script")/analyzers.py"
