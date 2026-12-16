@@ -5,7 +5,7 @@ description: Находите новые нарушения в правках Co
 
 ::u-page-hero
 ---
-orientation: vertical
+orientation: horizontal
 ---
 #top
 :hero-background
@@ -15,6 +15,12 @@ orientation: vertical
 
 #description
 Даже если в проекте сотни предупреждений, Codex Harness найдёт новые и вернёт их агенту для исправления.
+
+#body
+  ```sh [venv (Python 3.12+)]
+  pip install "codex-harness[pwa]"
+  codex-harness init --global --pwa
+  ```
 
 #links
   :::u-button

@@ -24,14 +24,10 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.png">
-    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.png">
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.gif">
     <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.gif" alt="Чат Codex рядом с изменениями файлов и новыми замечаниями Ruff" width="1440">
   </picture>
 </p>
-
-*Новое предупреждение возвращается Codex для исправления. Исходное остаётся допустимым. [Попробовать интерактивный пример](https://codex-harness.net/ru/#quality-demo).*
 
 ## Быстрый старт
 
@@ -80,13 +76,6 @@ PostToolUse оставляет правку на диске. Codex получа�
 | Nuxt | Проверки Vue с типами, сгенерированными Nuxt, и опциональной подготовкой типов с явного согласия |
 
 Смешанные проекты используют общую политику регрессий. Harness не реализует собственные правила линтинга или вычислители сложности.
-
-## Что изменилось в 0.4.2
-
-- Полные проверенные результаты используются между запросами, пока входные файлы проекта, политика и инструменты не изменились. Изменения сбрасывают результаты; незавершённые проверки не переиспользуются.
-- Сокращены накладные расходы холодного запуска Black и Pylint на больших проектах. Число рабочих процессов ограничено, проверки и бюджеты времени сохранены.
-- Команда `codex-harness format` показывает исправления Black и Prettier; `--write` явно применяет их, в том числе к генерируемым отчётам.
-- Анимация выше показывает ревью кода рядом с чатом. В интерактивном примере на сайте можно настроить анализаторы и посмотреть хуки.
 
 ## Agent Workspace
 
@@ -194,7 +183,7 @@ Harness использует локальные конфигурации ESLint,
 
 Для исправления форматирования посмотрите `codex-harness format --cwd /path/to/project -- report.json src/example.py`, затем добавьте `--write` для записи. Команда использует выбранные форматтеры Harness. Генерируемые отчёты остаются под проверками; пакеты не устанавливаются, baseline не заменяется, политика автоматически не подтверждается. [Справочник форматирования](https://codex-harness.net/ru/cli/#исправление-форматирования).
 
-При первой глобальной настройке без Node.js Harness предлагает только инструменты Python. Прежний выбор сохраняется. Для проверок фронтенда ознакомьтесь с [условиями SonarJS](#лицензия) и проверьте список инструментов в разделе **Глобально → Настройки → Зависимости** или командой `codex-harness init --global --install-deps --dry-run`. Проверьте план и замените `--dry-run` на `--non-interactive --yes` для его применения. С вашего согласия npm установит восемь пакетов фиксированных версий в каталог Harness. Перед утверждением политики Harness проверит выбранные инструменты. Зависимости проектов останутся без изменений.
+При первой глобальной настройке без Node.js Harness предлагает только инструменты Python. Прежний выбор сохраняется. Для проверок фронтенда ознакомьтесь с [условиями SonarJS](https://www.sonarsource.com/license/ssal/) и проверьте список инструментов в разделе **Глобально → Настройки → Зависимости** или командой `codex-harness init --global --install-deps --dry-run`. Проверьте план и замените `--dry-run` на `--non-interactive --yes` для его применения. С вашего согласия npm установит восемь пакетов фиксированных версий в каталог Harness. Перед утверждением политики Harness проверит выбранные инструменты. Зависимости проектов останутся без изменений.
 
 Для установки зависимостей в самом проекте откройте форму настройки проекта или выполните
 
@@ -285,70 +274,24 @@ codex-harness doctor --cwd /path/to/project --json
 
 ## Обновление существующей установки
 
-Для обновления панели сохраните изменения и запустите [установщик для вашей ОС](https://github.com/r-tatarinov/codex-harness/releases). Проверьте найденное окружение Python и порт установленной PWA. Если найдено несколько прежних адресов, укажите исходный порт. Установщик проверит запуск сервера по запросу, если вы ранее не выключили активацию.
+Для обновления приложения запустите [последний установщик](https://github.com/r-tatarinov/codex-harness/releases/latest).
 
-В терминале обновляйте пакет в окружении, из которого запускаются хуки. Для pipx выполните `pipx upgrade codex-harness`. Для uv используйте `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. Пример для pip ниже включает панель и интерактивное меню. Оставьте только нужные дополнения.
-
-Перед обновлением через pip, pipx или uv остановите панель командой `codex-harness ui --stop`. Для 0.3.2 и более ранних версий используйте Ctrl+C либо менеджер служб, которым запущен процесс.
+В существующем Python-окружении:
 
 ```sh
+codex-harness ui --stop
 python -m pip install --upgrade "codex-harness[init,pwa]"
-codex-harness --version
-codex-harness doctor --cwd /path/to/project
+codex-harness ui
 ```
-
-Обновление пакета оставляет настройки Codex без изменений. Для глобальных хуков запустите `codex-harness init --global`, для хуков отдельного проекта — `codex-harness init --cwd /path/to/project`. Добавьте `--dry-run` для предпросмотра или `--pwa` для работы в панели.
-
-Установка wheel сама по себе не регистрирует и не запускает отсутствующий процесс активации. При первом ручном обновлении до версии с активацией один раз выполните `codex-harness ui`. Прежние подтверждения действуют при совпадении защищённых данных. Сохраните черновики перед обновлением PWA.
-
-В [0.3.2](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.2) нажмите **Посмотреть изменения** на главной панели, чтобы увидеть, какие хуки можно обновить. После подтверждения установщик добавит недостающие хуки и увеличит слишком короткие тайм-ауты у распознанных обработчиков Harness в отдельных группах. Более длинные тайм-ауты и сторонние хуки сохранятся.
-
-Существующие Python-проекты с двумя хуками вокруг `apply_patch` продолжат работать в этом режиме, пока вы не включите все четыре события через установщик. Проверьте вручную команды, которые ссылаются на другое окружение или старые скрипты. После изменений перезапустите Codex и подтвердите регистрации в `/hooks`.
-
-Отсутствующая глобальная конфигурация создаётся из шаблона пакета. Старые настройки `[python.*]` мигрируют атомарно с резервной копией `quality.toml.v0.bak`; версионированные пользовательские настройки сохраняются. Перед изменением существующей политики прочитайте [подробности конфигурации](https://codex-harness.net/ru/cli/).
 
 ## Разработка и проверка
 
-### Установка из исходников
-
-```sh
-git clone https://github.com/r-tatarinov/codex-harness.git
-cd codex-harness
-python -m pip install ".[init]"
-```
-
-Для сборки панели выполните `npm ci` и `npm run build` в `frontend/` **до** установки `.[pwa]` или сборки дистрибутивов. При клонировании репозитория вы также получите исходники сайта документации в `website/`. Сайт собирается отдельно и не входит в дистрибутивы Python.
-
-- [Проверки Python](https://codex-harness.net/ru/verification/#python) охватывают Ruff, Black и MyPy.
-- [Проверки JavaScript](https://codex-harness.net/verification/#javascript-checks) охватывают модули запуска анализаторов.
-- [Панель и дистрибутив](https://codex-harness.net/ru/verification/#проверка-дистрибутива) описывает строгие проверки Vue и TypeScript и установку wheel в чистое окружение.
-
-Соблюдайте [AGENTS.md](https://github.com/r-tatarinov/codex-harness/blob/master/AGENTS.md). CLI с Python-настройками по умолчанию не проверяет JavaScript-модули автоматически. Выполненные проверки, замеры хуков и ограничения перечислены в [результатах проверки](https://codex-harness.net/ru/verification/#ранее-выполненные-проверки).
-
-[Документация архитектуры](https://codex-harness.net/ru/architecture/) описывает общие адаптеры, политику регрессий, снимки и состояние хуков. Определения терминов находятся в [глоссарии](https://codex-harness.net/ru/glossary/).
-
-[Заявка на спонсорство](https://mentors.debian.net/package/codex-harness/) опубликована на Debian Mentors. Debian-упаковка и её зависимости описаны в [разделе проверки Debian](https://codex-harness.net/ru/verification/#debian). Пакет пока отсутствует в официальных репозиториях Debian и Ubuntu.
-
-## Текущие ограничения
-
-Harness поддерживает один корень проекта с внутренними ссылками TypeScript. Внешние ссылки на проекты не поддерживаются. Harness отклоняет символические ссылки вместо автоматически найденных файлов политики. Дополнительные импорты в `policy_files` должны вести внутрь проекта. Покрытие зависит от доверия Codex, доставки событий и стабильных идентификаторов сессии, каталога и запроса. У независимых субагентов отдельные лимиты попыток.
-
-Проверки выполнялись на Linux с Python 3.12–3.15 и Node.js 24 и 26. CI включает проверки установщиков для Linux, Windows и macOS. WSL, интерактивная установка и работа браузера в Windows и macOS остаются непроверенными. Совместимость с Node.js определяют анализаторы. `project_timeout` задаёт время на всю проверку проекта каждым анализатором. Большим проектам может потребоваться больше времени.
+[Руководство разработчика](https://codex-harness.net/ru/verification/) · [Архитектура](https://codex-harness.net/ru/architecture/)
 
 ## Контакты
-
-Codex Harness — независимый проект с открытым кодом. Автор — Roman Tatarinov.
 
 [r.tatarinov@codex-harness.net](mailto:r.tatarinov@codex-harness.net)
 
 ## Лицензия
 
-[Apache License 2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE). Copyright © 2026 Roman Tatarinov.
-
-За основу интерфейса взят [шаблон Nuxt UI Dashboard Vue](https://github.com/nuxt-ui-templates/dashboard-vue) под [лицензией MIT](https://github.com/r-tatarinov/codex-harness/blob/master/frontend/public/dashboard-vue-LICENSE.txt).
-
-Сайт документации использует [шаблон Nuxt UI Docs](https://github.com/nuxt-ui-templates/docs) под [лицензией MIT](https://github.com/r-tatarinov/codex-harness/blob/master/website/LICENSE).
-
-Анализаторы фронтенда загружаются отдельно и имеют собственные лицензии. У `eslint-plugin-sonarjs@4.2.3` в метаданных npm указана `LGPL-3.0-only`, а в файле `LICENSE` и заголовках правил — [Sonar Source-Available License](https://www.sonarsource.com/license/ssal/). Перед использованием с агентом проверьте ограничения на взаимодействие ИИ с программой и её результатами.
-
-Проверка совместимости зависимостей использует включённую в пакет библиотеку [node-semver](https://github.com/npm/node-semver) с [лицензией ISC](https://github.com/r-tatarinov/codex-harness/blob/master/checks/analyzers/frontend/vendor/semver/LICENSE). Debian-пакет использует системную библиотеку.
+[Apache-2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE)

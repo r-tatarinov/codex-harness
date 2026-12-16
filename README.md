@@ -24,14 +24,10 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.png">
-    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.png">
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.gif">
     <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.gif" alt="Codex chat alongside file changes and new Ruff findings" width="1440">
   </picture>
 </p>
-
-*The new warning goes back to Codex for correction. The original warning remains allowed. [Try the interactive demo](https://codex-harness.net/#quality-demo).*
 
 ## Quick start
 
@@ -80,13 +76,6 @@ PostToolUse leaves the edit on disk. Codex receives the diagnostic and can remov
 | Nuxt | Vue checks with Nuxt-generated types and optional, explicitly authorized type preparation |
 
 Mixed projects use the same regression policy. Harness does not implement its own lint rules or complexity calculators.
-
-## What changed in 0.4.2
-
-- Reuse complete verified results between prompts when project inputs, policy and tools are unchanged. Changed inputs invalidate the results; incomplete checks are never reused.
-- Reduce cold Black and Pylint startup overhead on large projects, with bounded workers and the same checks and time budgets.
-- Preview Black and Prettier fixes with `codex-harness format`; apply them explicitly with `--write`, including generated reports.
-- Review code alongside chat in the animation above. Try configuring analyzers and hooks in the interactive workspace on the website.
 
 ## Agent Workspace
 
@@ -194,7 +183,7 @@ Harness reuses local ESLint, Prettier and TypeScript configurations. Mandatory E
 
 To correct formatting, preview `codex-harness format --cwd /path/to/project -- report.json src/example.py`, then add `--write` to apply it. The command uses the selected Harness formatters. Generated reports remain checked; no packages are installed, baselines replaced or policies automatically approved. [Formatting reference](https://codex-harness.net/cli/#correct-formatting).
 
-On first global setup without Node.js, Harness proposes Python tools only. Existing selections are preserved. For frontend checks, review [SonarJS licensing](#license) and the shared tools under **Global → Settings → Dependencies** or run `codex-harness init --global --install-deps --dry-run`. After reviewing the plan, replace `--dry-run` with `--non-interactive --yes` to apply it. With approval, npm installs eight pinned packages in Harness storage. Harness verifies the selected tools before approving the policy. Project dependencies stay unchanged.
+On first global setup without Node.js, Harness proposes Python tools only. Existing selections are preserved. For frontend checks, review [SonarJS licensing](https://www.sonarsource.com/license/ssal/) and the shared tools under **Global → Settings → Dependencies** or run `codex-harness init --global --install-deps --dry-run`. After reviewing the plan, replace `--dry-run` with `--non-interactive --yes` to apply it. With approval, npm installs eight pinned packages in Harness storage. Harness verifies the selected tools before approving the policy. Project dependencies stay unchanged.
 
 To install dependencies in the project instead, use the project setup form or run
 
@@ -285,70 +274,24 @@ Use `codex-harness doctor --fix --cwd /path/to/project` to review missing fronte
 
 ## Updating an existing installation
 
-For a desktop update, save your work and run the [installer for your platform](https://github.com/r-tatarinov/codex-harness/releases). Check the detected Python environment and the port used by the existing PWA. If several previous addresses are found, select the original port. The installer verifies that the icon can start the backend unless you previously disabled activation.
+Run the [latest installer](https://github.com/r-tatarinov/codex-harness/releases/latest) to update the desktop application.
 
-For a terminal update, use the environment that owns the hook commands. With pipx run `pipx upgrade codex-harness`. With uv run `uv pip install --python /path/to/environment/bin/python --upgrade "codex-harness[init,pwa]"`. The pip example below includes both the dashboard and the interactive terminal menu. Choose only the extras you use.
-
-Before updating through pip, pipx or uv, stop the panel with `codex-harness ui --stop`. For 0.3.2 and earlier, use Ctrl+C or the service manager that launched the process.
+For an existing Python environment:
 
 ```sh
+codex-harness ui --stop
 python -m pip install --upgrade "codex-harness[init,pwa]"
-codex-harness --version
-codex-harness doctor --cwd /path/to/project
+codex-harness ui
 ```
-
-Upgrading the package leaves Codex settings untouched. Run `codex-harness init --global` for user hooks or `codex-harness init --cwd /path/to/project` for standalone project hooks. Add `--dry-run` to preview or `--pwa` to review in the dashboard.
-
-In [0.3.2](https://github.com/r-tatarinov/codex-harness/releases/tag/v0.3.2), choose **Review changes** on the dashboard to see which hooks setup can update. On confirmation, setup adds missing hooks and raises short timeouts for matching Harness handlers in their own groups. Longer timeouts and unrelated hooks are preserved.
-
-Existing two-hook Python setups keep their `apply_patch` flow until you enable all four events through setup. Review commands pointing to other environments or legacy scripts manually. Restart Codex and confirm the registrations in `/hooks` after changes.
-
-Missing global configuration is created from packaged defaults. Legacy `[python.*]` settings migrate atomically with a `quality.toml.v0.bak` backup; versioned user settings are preserved. See [configuration details](https://codex-harness.net/cli/) before changing an existing policy.
-
-Installing a wheel alone cannot register or start a missing listener. After a first manual upgrade to a version with activation, run `codex-harness ui` once. Existing approvals remain valid when the protected inputs match. Save drafts before accepting a PWA update.
 
 ## Development and verification
 
-### Install from source
-
-```sh
-git clone https://github.com/r-tatarinov/codex-harness.git
-cd codex-harness
-python -m pip install ".[init]"
-```
-
-To build the dashboard, run `npm ci` and `npm run build` in `frontend/` **before** installing `.[pwa]` or building distributions. The checkout also includes the documentation site in `website/`. It builds separately and is excluded from Python distributions.
-
-- [Python checks](https://codex-harness.net/verification/#python-checks) cover Ruff, Black and MyPy.
-- [JavaScript checks](https://codex-harness.net/verification/#javascript-checks) cover the shipped analyzer runners.
-- [Dashboard and distribution](https://codex-harness.net/verification/#dashboard-and-distribution) covers strict Vue/TypeScript checks and clean wheel installation.
-
-Follow [AGENTS.md](https://github.com/r-tatarinov/codex-harness/blob/master/AGENTS.md). The default Python-only CLI does not automatically check the JavaScript modules. The [verification results](https://codex-harness.net/verification/#checks-performed) record observed checks, hook timings and limitations.
-
-The [architecture guide](https://codex-harness.net/architecture/) describes the shared adapters, regression policy, snapshots and hook state. Definitions are in the [glossary](https://codex-harness.net/glossary/).
-
-[Debian Mentors](https://mentors.debian.net/package/codex-harness/) lists the sponsorship request. Debian packaging and its archive dependencies are described in [Debian verification](https://codex-harness.net/verification/#debian-packaging). The package is not yet available from the official Debian or Ubuntu archives.
-
-## Current limitations
-
-Harness supports one project root with internal TypeScript references. External project references are unsupported. Harness rejects symlinks for automatically discovered policy files. Additional imports in `policy_files` must resolve inside the project. Coverage depends on Codex trust, event delivery and stable session, directory and turn identifiers. Independent subagents have separate retry limits.
-
-Linux verification used Python 3.12–3.15 and Node.js 24 and 26. CI includes installer checks for Linux, Windows and macOS. WSL and interactive installation and browser use on Windows and macOS remain unverified. Analyzer requirements determine Node compatibility. `project_timeout` gives each analyzer a budget for its entire project pass. Large projects may need more time.
+[Development guide](https://codex-harness.net/verification/) · [Architecture](https://codex-harness.net/architecture/)
 
 ## Contact
-
-Codex Harness is an independent open-source project by Roman Tatarinov.
 
 [r.tatarinov@codex-harness.net](mailto:r.tatarinov@codex-harness.net)
 
 ## License
 
-[Apache License 2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE). Copyright © 2026 Roman Tatarinov.
-
-The UI adapts the [Nuxt UI Dashboard Vue template](https://github.com/nuxt-ui-templates/dashboard-vue) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/frontend/public/dashboard-vue-LICENSE.txt).
-
-The documentation site uses the [Nuxt UI Docs template](https://github.com/nuxt-ui-templates/docs) under the [MIT license](https://github.com/r-tatarinov/codex-harness/blob/master/website/LICENSE).
-
-Frontend analyzers are separate downloads under their own licenses. For `eslint-plugin-sonarjs@4.2.3`, npm metadata lists `LGPL-3.0-only`, while the package's `LICENSE` and rule headers specify the [Sonar Source-Available License](https://www.sonarsource.com/license/ssal/). Review its restrictions on AI interaction with the program and its output before using it with an agent.
-
-Dependency compatibility checks use the bundled [node-semver](https://github.com/npm/node-semver) runtime, with its [ISC license](https://github.com/r-tatarinov/codex-harness/blob/master/checks/analyzers/frontend/vendor/semver/LICENSE). The Debian binary uses the system package.
+[Apache-2.0](https://github.com/r-tatarinov/codex-harness/blob/master/LICENSE)

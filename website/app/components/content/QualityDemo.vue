@@ -210,11 +210,15 @@ watch(
 <template>
   <section
     id="quality-demo"
-    class="min-w-0 text-left"
+    class="@container/demo relative isolate min-w-0 text-left lg:translate-x-2 lg:-translate-y-1"
     aria-label="Codex Harness"
   >
     <div
-      class="overflow-hidden rounded-xl border border-default bg-default shadow-xl shadow-neutral-950/5 dark:shadow-black/20"
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 -z-10 hidden translate-x-3 translate-y-3 rounded-xl border border-default bg-muted/50 lg:block lg:rotate-1"
+    />
+    <div
+      class="relative overflow-hidden rounded-xl border border-default bg-default shadow-xl shadow-neutral-950/5 dark:shadow-black/20"
     >
       <header
         class="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-default px-4 py-2 sm:px-5"
@@ -239,19 +243,24 @@ watch(
         </div>
       </header>
       <div
-        class="grid min-h-[480px] md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]"
+        class="grid h-[500px] min-h-0 @min-[600px]/demo:grid-cols-[64px_minmax(0,1fr)] @min-[900px]/demo:grid-cols-[150px_minmax(0,1fr)]"
       >
         <aside
-          class="flex min-w-0 flex-col border-b border-default bg-muted/25 md:border-b-0 md:border-r"
+          class="flex min-w-0 flex-col border-b border-default bg-muted/25 @min-[600px]/demo:border-b-0 @min-[600px]/demo:border-r"
         >
           <nav
             :aria-label="words.workspace"
-            class="flex gap-1 overflow-x-auto p-2 md:flex-col md:p-3"
+            class="flex gap-1 overflow-x-auto p-2 @min-[600px]/demo:flex-col"
           >
             <UButton
               v-for="item in sections"
               :key="item.value"
               :label="item.label"
+              :title="item.label"
+              :ui="{
+                label:
+                  '@min-[600px]/demo:sr-only @min-[900px]/demo:not-sr-only',
+              }"
               :icon="item.icon"
               :active="section === item.value"
               active-variant="soft"
@@ -263,7 +272,7 @@ watch(
             />
           </nav>
           <div
-            class="mt-auto hidden items-center gap-2 border-t border-default p-4 text-xs text-muted md:flex"
+            class="mt-auto hidden items-center gap-2 border-t border-default p-4 text-xs text-muted @min-[900px]/demo:flex"
           >
             <UIcon
               name="i-lucide-hard-drive"
@@ -271,7 +280,7 @@ watch(
             /><span>Local</span><span class="font-mono">v{{ version }}</span>
           </div>
         </aside>
-        <div class="flex min-w-0 flex-col">
+        <div class="flex min-h-0 min-w-0 flex-col">
           <div
             class="flex items-center justify-between gap-3 border-b border-default px-4 py-4 sm:px-7"
           >
@@ -282,7 +291,7 @@ watch(
               workspace === "global" ? words.global : "storefront"
             }}</span>
           </div>
-          <div class="min-w-0 grow px-4 py-5 sm:px-7">
+          <div class="min-h-0 min-w-0 grow overflow-y-auto px-4 py-4 sm:px-5">
             <div v-if="section === 'settings'" class="space-y-4">
               <div>
                 <h3 class="text-lg font-semibold text-highlighted">
@@ -308,11 +317,11 @@ watch(
               />
               <div v-if="tab === 'languages'" class="space-y-3">
                 <p class="text-sm text-muted">{{ words.languageHint }}</p>
-                <div class="grid gap-x-8 sm:grid-cols-2">
+                <div class="grid gap-x-6 @min-[600px]/demo:grid-cols-2">
                   <div
                     v-for="language in languages"
                     :key="language.id"
-                    class="flex items-center gap-3 border-b border-default py-5"
+                    class="flex items-center gap-3 border-b border-default py-3"
                   >
                     <UIcon
                       :name="language.icon"
@@ -355,7 +364,7 @@ watch(
                   <p>{{ words.analyzerHint }}</p>
                   <span>{{ draft.analyzers.length }} {{ words.selected }}</span>
                 </div>
-                <div class="grid gap-x-8 sm:grid-cols-2">
+                <div class="grid gap-x-6 @min-[600px]/demo:grid-cols-2">
                   <USwitch
                     v-for="tool in tools"
                     :key="tool.id"
@@ -390,7 +399,7 @@ watch(
             <div v-else-if="section === 'hooks'" class="space-y-5">
               <p class="text-sm text-muted">{{ words.hookHint }}</p>
               <div
-                class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+                class="grid gap-5 @min-[600px]/demo:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
               >
                 <div class="divide-y divide-default border-y border-default">
                   <button
@@ -411,9 +420,15 @@ watch(
                         class="size-4 shrink-0"
                         :class="event === name ? 'text-primary' : 'text-dimmed'"
                       /><code>{{ name }}</code></span
-                    ><UBadge color="success" variant="subtle" size="sm">{{
-                      words.registered
-                    }}</UBadge>
+                    ><UBadge
+                      color="success"
+                      variant="subtle"
+                      size="sm"
+                      icon="i-lucide-check"
+                      ><span class="@max-[759px]/demo:sr-only">{{
+                        words.registered
+                      }}</span></UBadge
+                    >
                   </button>
                 </div>
                 <div class="min-w-0 rounded-lg border border-default p-4">
