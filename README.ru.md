@@ -23,12 +23,12 @@
 **[Скачать установщик](https://github.com/r-tatarinov/codex-harness/releases/latest)** · [Быстрый старт](#быстрый-старт) · [Документация](https://codex-harness.net/ru/) · [PyPI](https://pypi.org/project/codex-harness/) · [English](https://github.com/r-tatarinov/codex-harness/blob/master/README.md)
 
 <p align="center">
-  <a href="https://codex-harness.net/ru/#quality-demo">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-ru.png">
-      <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-ru.gif" alt="Реальная проверка Ruff находит новое нарушение. После исправления исходное предупреждение остаётся допустимым" width="960">
-    </picture>
-  </a>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.gif">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.gif" alt="Чат Codex рядом с изменениями файлов и новыми замечаниями Ruff" width="1440">
+  </picture>
 </p>
 
 *Новое предупреждение возвращается Codex для исправления. Исходное остаётся допустимым. [Попробовать интерактивный пример](https://codex-harness.net/ru/#quality-demo).*
@@ -86,7 +86,7 @@ PostToolUse оставляет правку на диске. Codex получа�
 - Полные проверенные результаты используются между запросами, пока входные файлы проекта, политика и инструменты не изменились. Изменения сбрасывают результаты; незавершённые проверки не переиспользуются.
 - Сокращены накладные расходы холодного запуска Black и Pylint на больших проектах. Число рабочих процессов ограничено, проверки и бюджеты времени сохранены.
 - Команда `codex-harness format` показывает исправления Black и Prettier; `--write` явно применяет их, в том числе к генерируемым отчётам.
-- Анимация выше и интерактивный пример на сайте показывают обнаружение регрессий. Все демонстрационные данные вымышлены.
+- Анимация выше показывает ревью кода рядом с чатом. В интерактивном примере на сайте можно настроить анализаторы и посмотреть хуки.
 
 ## Agent Workspace
 
@@ -108,7 +108,7 @@ PostToolUse оставляет правку на диске. Codex получа�
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png" alt="Демопроект storefront наследует строгий профиль. В обзоре видны пять доступных анализаторов и четыре зарегистрированных хука Codex" width="900">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png" alt="Проект storefront наследует строгий профиль. В обзоре видны пять доступных анализаторов и четыре зарегистрированных хука Codex" width="900">
   </picture>
 </p>
 
@@ -135,7 +135,7 @@ PostToolUse оставляет правку на диске. Codex получа�
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png" alt="В разделе «Правила» найдено правило Ruff C901. В меню рабочих пространств доступны глобальные настройки и три демопроекта" width="900">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png" alt="В разделе «Правила» найдено правило Ruff C901. В меню рабочих пространств доступны глобальные настройки и три проекта" width="900">
   </picture>
 </p>
 

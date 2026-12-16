@@ -7,6 +7,7 @@ Follow this project's instructions first. Respect each language's idioms and gua
 - Identify required behavior, constraints, architecture and public contracts. Stay within scope.
 - Trace data from every supported entry point to its consumers. Locate validation, normalization, defaults and mutations. Verify what the language and runtime enforce. Type declarations alone do not validate external input.
 - Check existing code, standard libraries and project dependencies for solutions.
+- Keep private inputs private. Use synthetic examples in public code, documentation, fixtures and media. Never publish local paths, private project names, conversations, account data or credentials without explicit authorization. Inspect staged files and built artifacts before publishing.
 
 ### While implementing
 

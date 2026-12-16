@@ -23,12 +23,12 @@
 **[Download the installer](https://github.com/r-tatarinov/codex-harness/releases/latest)** · [Quick start](#quick-start) · [Documentation](https://codex-harness.net/) · [PyPI](https://pypi.org/project/codex-harness/) · [Русский](https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md)
 
 <p align="center">
-  <a href="https://codex-harness.net/#quality-demo">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-en.png">
-      <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/quality-demo-en.gif" alt="A real Ruff check identifies a new issue, Codex fixes it, and the original warning remains allowed" width="960">
-    </picture>
-  </a>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.gif">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.gif" alt="Codex chat alongside file changes and new Ruff findings" width="1440">
+  </picture>
 </p>
 
 *The new warning goes back to Codex for correction. The original warning remains allowed. [Try the interactive demo](https://codex-harness.net/#quality-demo).*
@@ -86,7 +86,7 @@ Mixed projects use the same regression policy. Harness does not implement its ow
 - Reuse complete verified results between prompts when project inputs, policy and tools are unchanged. Changed inputs invalidate the results; incomplete checks are never reused.
 - Reduce cold Black and Pylint startup overhead on large projects, with bounded workers and the same checks and time budgets.
 - Preview Black and Prettier fixes with `codex-harness format`; apply them explicitly with `--write`, including generated reports.
-- See regression detection in the animated example above and try the interactive example on the website. All demo data is synthetic.
+- Review code alongside chat in the animation above. Try configuring analyzers and hooks in the interactive workspace on the website.
 
 ## Agent Workspace
 
@@ -108,7 +108,7 @@ In a configured workspace, `codex-harness ui` opens **Chat**. Select **Dashboard
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png" alt="The storefront demo project inherits the Strict profile and shows five available analyzers and four registered Codex hooks" width="900">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png" alt="The storefront workspace inherits the Strict profile and shows five available analyzers and four registered Codex hooks" width="900">
   </picture>
 </p>
 
@@ -135,7 +135,7 @@ Choose **Global** to edit shared defaults. Choose a project to see its effective
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png" alt="The workspace menu in Rules shows Global and three demo projects while searching for Ruff C901" width="900">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png" alt="The workspace menu in Rules shows Global and three workspaces while searching for Ruff C901" width="900">
   </picture>
 </p>
 

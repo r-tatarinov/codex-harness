@@ -5,7 +5,7 @@ description: Catch new warnings in Codex edits. Review diffs, send feedback and 
 
 ::u-page-hero
 ---
-orientation: horizontal
+orientation: vertical
 ---
 #top
 :hero-background
@@ -15,12 +15,6 @@ Review Codex edits
 
 #description
 Codex Harness checks each edit and asks Codex to fix new issues without getting stuck on existing warnings.
-
-#body
-  ```sh [venv (Python 3.12+)]
-  pip install "codex-harness[pwa]"
-  codex-harness init --global --pwa
-  ```
 
 #links
   :::u-button

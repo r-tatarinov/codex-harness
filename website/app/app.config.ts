@@ -5,9 +5,8 @@ export default defineAppConfig({
     colors: { primary: "green", neutral: "zinc" },
     pageHero: {
       slots: {
-        container:
-          "py-10 sm:py-14 lg:py-20 gap-8 sm:gap-12 xl:grid-cols-[5fr_7fr]",
-        wrapper: "min-w-0",
+        container: "py-10 sm:py-14 lg:py-14 gap-8 sm:gap-10",
+        wrapper: "min-w-0 max-w-3xl mx-auto",
         title: "text-balance text-4xl sm:text-5xl xl:text-6xl",
         description: "sm:text-lg/7",
         body: "mt-6 max-sm:[&_pre]:text-xs max-sm:[&_pre]:px-3",
