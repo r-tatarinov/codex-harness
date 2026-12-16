@@ -6,13 +6,12 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from glob import escape
 
-import dill
-from pylint.lint import Run, parallel
+from pylint.lint import Run
 from pylint.reporters import CollectingReporter
 from pylint.reporters.json_reporter import JSON2Reporter, JSONMessage
 
 from .batch import PylintBatch
-from .worker import check_group
+from .worker import check_group, initialize
 
 
 class PylintProject:
@@ -56,7 +55,6 @@ class PylintProject:
         if os.name == "nt" or workers < 2 or len(documents) <= workers:
             batch = self.BATCH(runner.linter, reporter)
             return messages + batch.analyze(documents[1:])
-        payload = dill.dumps(runner.linter)
         groups: list[list[tuple[str, str]]] = [[] for _ in range(workers)]
         for path, source in documents[1:]:
             identity = hashlib.sha256(os.fsencode(os.path.relpath(path))).digest()
@@ -65,8 +63,8 @@ class PylintProject:
         with ProcessPoolExecutor(
             max_workers=workers,
             mp_context=multiprocessing.get_context("fork"),
-            initializer=parallel._worker_initialize,
-            initargs=(payload,),
+            initializer=initialize,
+            initargs=(runner.linter,),
         ) as pool:
             for output in pool.map(check_group, groups):
                 messages.extend(output)

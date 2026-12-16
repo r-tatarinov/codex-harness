@@ -30,7 +30,6 @@ classifiers = [
 ]
 dependencies = [
     "black>=26,<27",
-    "dill>=0.3.7",
     "flake8>=7.3,<8",
     "flake8-functions>=0.1,<0.2",
     "mypy>=2,<3",
