@@ -19,7 +19,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot stop WSL for the cold-start check' }
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($state.shortcut)
     if ($shortcut.Arguments -cne $state.arguments) { throw 'Windows shortcut arguments were changed or truncated' }
-    Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments
+    $launch = Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments -RedirectStandardOutput ($plan + '.startup.out') -RedirectStandardError ($plan + '.startup.err') -PassThru
     $deadline = (Get-Date).AddSeconds(60)
     $ready = $false
     while ((Get-Date) -lt $deadline) {
@@ -37,6 +37,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The activation listener did not load the Linux user environment' }
     Write-Output 'WSL installer, pip-free upgrade, Windows startup shortcut and original cold PWA origin passed'
 } finally {
+    foreach ($log in @($plan + '.startup.out', $plan + '.startup.err')) {
+        if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 }
+    }
+    if ($launch -and $launch.HasExited) { Write-Output "Windows launcher exit code: $($launch.ExitCode)" }
     if ($state) {
         foreach ($log in @($state.output, $state.errors)) {
             if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 }

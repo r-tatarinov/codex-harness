@@ -16,6 +16,9 @@ def main() -> None:
     if "--logs" in sys.argv:
         for log in (HARNESS_ROOT / "ui").glob("*.log"):
             print(log.name, log.read_text(errors="replace")[-16000:])
+        client = PanelClient(17865)
+        print("WSL listener:", client.process.listener_running())
+        print("WSL backend:", client.connection.status() is not None)
         return
     client = PanelClient(17865)
     if "--cleanup" in sys.argv:
