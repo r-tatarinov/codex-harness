@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from codex_harness.checks.config import HARNESS_ROOT
+
 from codex_harness.ui_client import PanelClient
 from codex_harness.ui_schema import ActivationState
 from codex_harness.wsl import WslLauncher
