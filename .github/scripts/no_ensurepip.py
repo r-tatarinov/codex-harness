@@ -1,7 +1,9 @@
 import importlib.abc
+import os
 import sys
 from collections.abc import Sequence
 from importlib.machinery import ModuleSpec
+from pathlib import Path
 from types import ModuleType
 
 
@@ -20,3 +22,8 @@ class EnsurepipUnavailable(importlib.abc.MetaPathFinder):
 
 
 sys.meta_path.insert(0, EnsurepipUnavailable())
+log = os.environ.get("HARNESS_INSTALLER_LOG")
+if log and sys.argv[0].endswith(".pyz") and "--preview" not in sys.argv:
+    with Path(log).open("a", encoding="utf-8") as stream:
+        os.dup2(stream.fileno(), sys.stdout.fileno())
+        os.dup2(stream.fileno(), sys.stderr.fileno())

@@ -44,6 +44,9 @@ class NativeUpgrade:
             log = self.root / "installer.log"
             if log.exists():
                 print(log.read_text(errors="replace")[-16000:])
+            output = self.root / "updater.log"
+            if output.exists():
+                print(output.read_text(errors="replace")[-16000:])
             raise
         finally:
             self.environment.cleanup(self.port)
@@ -158,6 +161,9 @@ class NativeUpgrade:
             )
             return
         if self.platform == "windows":
+            self.environment.env["HARNESS_INSTALLER_LOG"] = str(
+                self.root / "updater.log"
+            )
             self.environment.run(
                 [
                     str(next(self.artifacts.glob("*.exe"))),
