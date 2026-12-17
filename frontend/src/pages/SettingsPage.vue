@@ -11,6 +11,8 @@ import ProfileChoice from "../components/ProfileChoice.vue";
 import ProjectStack from "../components/ProjectStack.vue";
 import ProjectFields from "../components/ProjectFields.vue";
 import ProjectMemory from "../agent/ProjectMemory.vue";
+import PermissionsEditor from "../agent/PermissionsEditor.vue";
+import SkillsPanel from "../agent/SkillsPanel.vue";
 import { t } from "../i18n";
 
 const route = useRoute();
@@ -23,6 +25,8 @@ const tabs = computed(() => [
   { label: t("analyzers"), value: "analyzers", slot: "analyzers" },
   { label: t("dependencies"), value: "dependencies", slot: "dependencies" },
   { label: t("gates"), value: "gates", slot: "gates" },
+  { label: t("permissionsChat"), value: "permissions", slot: "permissions" },
+  { label: t("skillsChat"), value: "skills", slot: "skills" },
   ...(globalScope.value
     ? []
     : [{ label: t("memoryChat"), value: "memory", slot: "memory" }]),
@@ -96,6 +100,14 @@ async function select(value: string | number): Promise<void> {
             @install="install"
         /></template>
         <template #gates><ProjectFields /></template>
+        <template #skills
+          ><SkillsPanel :key="state.project.id" :workspace="state.project.id"
+        /></template>
+        <template #permissions
+          ><PermissionsEditor
+            :key="state.project.id"
+            :workspace="state.project.id"
+        /></template>
         <template #memory
           ><p class="text-muted">{{ t("instant") }}</p>
           <ProjectMemory :workspace="state.project.id"
@@ -106,6 +118,9 @@ async function select(value: string | number): Promise<void> {
         /></template>
       </UTabs>
     </fieldset>
-    <SettingsActions ref="actions" />
+    <SettingsActions
+      v-if="!['permissions', 'skills'].includes(tab)"
+      ref="actions"
+    />
   </div>
 </template>

@@ -15,9 +15,14 @@ class ChatProtocol(AppServer):
         super().__init__(notify)
         self.calls: list[tuple[str, dict]] = []
 
+    async def connect(self) -> None:
+        return
+
     async def call(self, method: str, **params: object) -> dict:
         self.calls.append((method, params))
         await asyncio.sleep(0)
+        if method == "config/read":
+            return {"config": {}, "origins": {}, "layers": []}
         if method == "turn/steer":
             return {"turnId": params["expectedTurnId"]}
         if method == "turn/start":
@@ -43,6 +48,9 @@ class ChatSmoke:
         self.server = ChatProtocol(self.agent.receive)
         self.agent.server = self.server
         self.agent.history.server = self.server
+        self.agent.permissions.server = self.server
+        self.agent.skills.server = self.server
+        self.agent.permissions.directory = directory / "permissions"
         self.agent.models = {"example": {"supportedReasoningEfforts": []}}
         self.agent.modes = ["default", "plan"]
         self.first = Conversation("first", root, "shared", loaded=True)

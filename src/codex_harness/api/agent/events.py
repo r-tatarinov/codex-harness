@@ -2,6 +2,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 
+from .approvals import Approvals
 from .schema import OUTPUT_LIMIT, Conversation, StreamingItem
 
 
@@ -22,7 +23,8 @@ class AgentEvents:
         }
     )
 
-    def __init__(self) -> None:
+    def __init__(self, decisions: Approvals) -> None:
+        self.decisions = decisions
         self.closed = False
         self.threads: dict[str, Conversation] = {}
         self.listeners: dict[asyncio.Queue, Conversation] = {}
@@ -46,6 +48,11 @@ class AgentEvents:
                 "canAccept": chat.workspace != "global"
                 or method == "item/tool/requestUserInput",
             }
+            request = chat.requests[key]
+            request["choices"] = [
+                {field: choice[field] for field in ("id", "label", "detail")}
+                for choice in self.decisions.options(method, data, request["canAccept"])
+            ]
             self.approvals(chat)
         elif method in self.DELTAS:
             self._delta(chat, method, data)

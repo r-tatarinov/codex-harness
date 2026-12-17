@@ -30,18 +30,24 @@ export const search = ref("");
 export const cursor = ref<string | null>(null);
 export const issue = ref("");
 interface PromptDraft {
+  skills: { name: string; path: string }[];
   text: string;
   files: File[];
   sending: boolean;
   outgoing?: { id: string; text: string; accepted: boolean };
 }
 function emptyPrompt(): PromptDraft {
-  return { text: "", files: [], sending: false };
+  return { text: "", files: [], skills: [], sending: false };
 }
 const drafts = new Map<string, PromptDraft>();
 export const prompt = ref(emptyPrompt());
 function hasInput(draft: PromptDraft): boolean {
-  return !!draft.text || !!draft.files.length || !!draft.outgoing;
+  return (
+    !!draft.text ||
+    !!draft.files.length ||
+    !!draft.skills.length ||
+    !!draft.outgoing
+  );
 }
 export const currentTitle = computed(
   () => threads.value.find((s) => s.id === thread.value)?.title,
@@ -49,6 +55,7 @@ export const currentTitle = computed(
 export const active = computed(() => Boolean(conversation.value?.active));
 export const pane = ref("");
 export const revision = ref(0);
+export const skillRevision = ref(0);
 export const refreshStream = ref(0);
 export const model = ref("");
 export const mode = ref("default");

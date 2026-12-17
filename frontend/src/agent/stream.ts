@@ -14,6 +14,7 @@ import {
   sync,
   thread,
   refreshStream,
+  skillRevision,
 } from "./chat";
 import { appendDelta, updateItem } from "./transcript";
 import type { Item } from "./types";
@@ -128,6 +129,9 @@ async function listen(
         break;
       case "account/updated":
         await initialize();
+        break;
+      case "skills/changed":
+        skillRevision.value++;
         break;
       default:
         dispatch(event);

@@ -35,6 +35,7 @@ class Conversation:
     root: Path
     workspace: str
     loaded: bool = False
+    permission_revision: str = ""
     paginated: bool = False
     starting: bool = False
     started: asyncio.Event = field(default_factory=asyncio.Event)

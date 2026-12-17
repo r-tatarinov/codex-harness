@@ -50,6 +50,9 @@ class TurnOptions(Thread):
 
 
 class Prompt(TurnOptions):
+    skills: list[Annotated[str, Field(min_length=1, max_length=4096)]] = Field(
+        default_factory=list, max_length=8
+    )
     text: str = Field(min_length=1, max_length=150000)
     files: list[Attachment] = Field(default_factory=list, max_length=8)
     plan: str | None = None
@@ -57,6 +60,9 @@ class Prompt(TurnOptions):
 
 
 class Steering(Thread):
+    skills: list[Annotated[str, Field(min_length=1, max_length=4096)]] = Field(
+        default_factory=list, max_length=8
+    )
     turn: str = Field(min_length=1, max_length=128)
     text: str = Field(min_length=1, max_length=150000)
     files: list[Attachment] = Field(default_factory=list, max_length=8)
@@ -76,6 +82,7 @@ class Reply(Thread):
     key: str
     accept: bool
     answers: Answers = Field(default_factory=dict)
+    decision: str | None = Field(default=None, max_length=32)
 
 
 class Notes(WorkspaceScope):

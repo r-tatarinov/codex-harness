@@ -11,26 +11,32 @@ from .approvals import Approvals
 from .events import AgentEvents
 from .history import History
 from .memory import Memory
+from .permissions import Permissions
 from .protocol import AppServer
 from .resources import Resources
 from .review import Review
 from .schema import Conversation
+from .skills import Skills
 from .storage import Storage
 from .usage import Usage
 
 
 class Agent:
     def __init__(self, space: Workspace, directory: Path) -> None:
-        self.events = AgentEvents()
         self.server = AppServer(self.receive)
+        self.approvals = Approvals(self.server)
+        self.events = AgentEvents(self.approvals)
         self.account = Account(self.server, FileLock(directory / "account-reset.lock"))
         self.memory = Memory(self.server)
-        self.history = History(space, self.server, self.events, self.memory)
+        self.permissions = Permissions(self.server, directory)
+        self.skills = Skills(self.server)
+        self.history = History(
+            space, self.server, self.events, self.memory, self.permissions
+        )
         self.usage = Usage(self.history, self.account)
         self.review = Review(self.history)
         self.storage = Storage()
         self.resources = Resources()
-        self.approvals = Approvals(self.server)
 
         self.models: dict[str, dict] = {}
         self.modes: list[str] = []
@@ -57,6 +63,9 @@ class Agent:
             self.account.preview = None
             self.usage.account_changed()
         if method == "account/updated":
+            self.events.emit("", method, {})
+            return
+        if method == "skills/changed":
             self.events.emit("", method, {})
             return
         if method == "account/rateLimits/updated":
@@ -103,6 +112,20 @@ class Agent:
         await self.server.connect()
         return await self.history.resolve(project, key)
 
+    async def scope(
+        self, project: ProjectContext, workspace: str, thread: str | None = None
+    ) -> tuple[Path | None, Conversation | None]:
+        if thread:
+            chat = await self.thread(project, thread)
+            if chat.workspace != workspace:
+                raise ValueError("Chat belongs to a different workspace")
+            return chat.root, chat
+        await self.server.connect()
+        if workspace == "global":
+            return None, None
+        root = await asyncio.to_thread(self.history.workspace_root, project, workspace)
+        return root, None
+
     async def start(
         self,
         chat: Conversation,
@@ -114,6 +137,7 @@ class Agent:
         plan: str | None = None,
         *,
         client_id: str | None = None,
+        skills: list[str] | None = None,
     ) -> dict:
         if chat.turn or chat.starting:
             raise ValueError("A task is already running in this chat")
@@ -126,7 +150,8 @@ class Agent:
             await self._load_models()
             settings = self._settings(model, effort, mode)
             content = self._content(text, files)
-            await self.history.resume(chat)
+            await self.skills.attach(chat.root, content, skills or [])
+            settings.update(await self.history.resume(chat))
             notes = self.memory.context(chat)
             if "plan" in self.modes:
                 settings["additionalContext"] = notes
@@ -185,14 +210,17 @@ class Agent:
         files: list[tuple[str, str]],
         *,
         client_id: str | None = None,
+        skills: list[str] | None = None,
     ) -> dict:
         if turn != chat.turn or chat.starting:
             raise ValueError("Turn has changed. Your message has not been sent.")
+        content = self._content(text, files)
+        await self.skills.attach(chat.root, content, skills or [])
         result = await self.server.call(
             "turn/steer",
             threadId=chat.id,
             expectedTurnId=turn,
-            input=self._content(text, files),
+            input=content,
             clientUserMessageId=client_id,
         )
         return {"id": result["turnId"]}

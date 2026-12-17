@@ -1,3 +1,12 @@
+codex-harness (0.4.4-1) UNRELEASED; urgency=medium
+
+  * Add native Codex skill discovery, availability controls and chat selection.
+  * Configure inherited Codex permissions for global, workspace and chat scopes.
+  * Support session approvals and native command and network policy decisions.
+  * Preserve legacy sandbox settings and protect concurrent configuration edits.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Thu, 17 Dec 2026 18:20:00 +0300
+
 codex-harness (0.4.3-1) UNRELEASED; urgency=medium
 
   * Show pending questions inline and preserve chat and workspace drafts.

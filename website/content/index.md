@@ -76,7 +76,7 @@ Agent Workspace
   Project chats
 
   #description
-  Pick a folder and continue a Codex CLI or IDE conversation with the same tools and permissions.
+  Continue CLI or IDE conversations. Choose skills and configure inherited permissions without leaving chat.
   :::
 
   :::u-page-feature

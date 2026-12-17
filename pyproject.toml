@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.4.3"
+version = "0.4.4"
 description = "Catch new issues in Codex edits and review code alongside chat in a local workspace for OpenAI Codex CLI."
 authors = [{ name = "Roman Tatarinov", email = "r.tatarinov@codex-harness.net" }]
 keywords = [
@@ -48,6 +48,7 @@ Changelog = "https://github.com/r-tatarinov/codex-harness/releases"
 [project.optional-dependencies]
 init = ["questionary>=2,<3", "rich>=14,<16"]
 pwa = [
+    "tomlkit>=0.15,<1",
     "psutil>=7.2,<8",
     "litestar>=2.25,<3",
     "pydantic>=2.14,<3",
@@ -70,6 +71,8 @@ packages = [
     "codex_harness.api.routers.account",
     "codex_harness.api.routers.usage",
     "codex_harness.api.routers.agent",
+    "codex_harness.api.routers.permissions",
+    "codex_harness.api.routers.skills",
     "codex_harness.api.routers.review",
     "codex_harness.api.routers.resources",
     "codex_harness.api.routers",

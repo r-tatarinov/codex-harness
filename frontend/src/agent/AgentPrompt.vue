@@ -8,6 +8,7 @@ import {
   beginThread,
   info,
   prompt,
+  pane,
   target,
   thread,
   mode,
@@ -18,6 +19,7 @@ import {
 } from "./chat";
 import { following, historyAhead } from "./transcript";
 import type { AgentPayloads } from "./types";
+import type { SkillChoice } from "./skillTypes";
 const models = computed(() => info.value?.models ?? []);
 const selected = computed(() =>
   models.value.find((m) => m.model === model.value),
@@ -67,6 +69,7 @@ async function attachment(file: File) {
 async function send(): Promise<void> {
   const draft = prompt.value;
   const { text, files } = draft;
+  const skills = [...draft.skills];
   const workspace = target.value;
   const current = thread.value;
   const turn = conversation.value?.active;
@@ -81,15 +84,17 @@ async function send(): Promise<void> {
     text: message,
     files: attachments,
     client_id: draft.outgoing?.id ?? null,
+    skills: skills.map((skill) => skill.path),
   };
   await deliver(content, turn);
-  finishDelivery(draft, id, text, files);
+  finishDelivery(draft, id, text, files, skills);
 }
 function finishDelivery(
   draft: typeof prompt.value,
   id: string,
   text: string,
   files: File[],
+  skills: SkillChoice[],
 ): void {
   if (draft.outgoing) draft.outgoing.accepted = true;
   if (thread.value === id) {
@@ -99,6 +104,9 @@ function finishDelivery(
   }
   if (text === draft.text) draft.text = "";
   if (files === draft.files) draft.files = [];
+  draft.skills = draft.skills.filter(
+    (skill) => !skills.some((sent) => sent.path === skill.path),
+  );
 }
 async function deliver(
   content: Omit<AgentPayloads["/turns/steer"], "turn">,
@@ -192,6 +200,33 @@ async function stop(): Promise<void> {
           :disabled="active"
           @click="mode = mode === 'plan' ? 'default' : 'plan'"
           >{{ t("planChat") }}</UButton
+        >
+        <UButton
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-sparkles"
+          @click="pane = pane === 'skills' ? '' : 'skills'"
+          >{{ t("skillsChat") }}</UButton
+        >
+        <UButton
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-lock-keyhole"
+          @click="pane = pane === 'permissions' ? '' : 'permissions'"
+          >{{ t("permissionsChat") }}</UButton
+        >
+        <UButton
+          v-for="skill in prompt.skills"
+          :key="skill.path"
+          size="xs"
+          variant="soft"
+          trailing-icon="i-lucide-x"
+          @click="
+            prompt.skills = prompt.skills.filter(
+              (entry) => entry.path !== skill.path,
+            )
+          "
+          >${{ skill.name }}</UButton
         >
       </div>
       <UButton

@@ -1,4 +1,5 @@
 import type { Meter } from "../usage/types";
+import type { Message } from "../i18n";
 
 export interface Model {
   model: string;
@@ -58,6 +59,7 @@ export interface Turn {
   items: Item[];
 }
 export interface Approval {
+  choices: { id: string; label: Message; detail: string }[];
   canAccept: boolean;
   key: string;
   method: string;
@@ -229,12 +231,14 @@ export interface AgentPayloads {
     answers: Record<string, string>;
   };
   "/turns/start": TurnOptions & {
+    skills?: string[];
     text: string;
     files: { name: string; value: string }[];
     plan?: string;
     client_id?: string | null;
   };
   "/turns/steer": {
+    skills?: string[];
     thread: string;
     turn: string;
     text: string;
@@ -247,6 +251,7 @@ export interface AgentPayloads {
     thread: string;
     key: string;
     accept: boolean;
+    decision?: string | undefined;
     answers: Record<string, string>;
   };
   "/memory/notes": { workspace: string; text?: string };

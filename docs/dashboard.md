@@ -57,6 +57,10 @@ Chat opens at the latest messages and loads earlier history as you scroll up. Th
 
 Your message appears immediately with its delivery status. **Open in app window** opens the selected chat in a separate Chrome, Chromium or Edge window without browser tabs. Other chats keep running.
 
+**Codex permissions** beside the model picker controls approvals and access for the current chat. In **Settings → Codex permissions**, change shared Codex defaults or project overrides used by CLI and IDE sessions too. **Inherit** removes an override; unchanged settings keep their source. Preview the changes before applying. Chat overrides apply from the next turn. Finish active workspace tasks before saving a project configuration. Choosing **Do not ask** keeps the sandbox; full access is a separate choice. General chats remain isolated. Requests can offer approval for the session or saving a command or network rule when Codex supports it.
+
+Open **Skills** in the chat sidebar to see global, project, built-in and managed skills discovered by Codex. Search the catalog, inspect descriptions and dependencies, or add an enabled skill to your next message. Availability switches use Codex settings and also affect CLI and IDE sessions; they do not install or remove skill files. The same catalog is available in **Settings → Skills**. **Codex permissions** in the sidebar switches between chat, project and shared settings without leaving the conversation.
+
 Unsent text, attachments and question choices survive chat and workspace switches in the same tab. Reloading clears unsent drafts. Questions and options appear above the composer. **Send answers** replies during a turn; **Reply and continue** starts a new turn if Codex has finished. Command approvals remain separate decisions.
 
 You can send another message while Codex is working. It steers the active turn; **Stop task** interrupts it separately. If the turn ends before delivery, the message stays in the composer for you to send again. A completed proposed plan offers **Implement plan** and **Do not implement**. Implementation starts a normal turn; declining leaves the chat in planning mode.

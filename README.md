@@ -14,7 +14,7 @@
 **Codex Harness compares analyzer results before and after each Codex edit so the agent can fix new issues without getting stuck on old warnings.**
 
 - **Quality checks** — Catch new violations and rising complexity in Python, JavaScript, TypeScript, Vue 3 and Nuxt.
-- **Chat** — Continue Codex CLI and IDE conversations in the project where they started.
+- **Chat** — Continue Codex CLI and IDE conversations in the project where they started. Choose skills and configure Codex permissions.
 - **Code review** — Compare changes beside the chat and send line comments or findings back to Codex.
 - **Project settings** — Override shared rules and save notes for future chats.
 - **Usage analytics** — Compare token use by model, project or session and see remaining limits in chat.

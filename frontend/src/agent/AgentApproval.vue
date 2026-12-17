@@ -7,13 +7,14 @@ import type { Approval } from "./types";
 import ChatQuestions from "./ChatQuestions.vue";
 const { approval } = defineProps<{ approval: Approval }>();
 const answers = ref<Record<string, string>>({});
-async function reply(accept: boolean): Promise<void> {
+async function reply(accept: boolean, decision?: string): Promise<void> {
   await attempt(async () => {
     await request("/approvals/respond", {
       thread: thread.value,
       key: approval.key,
       accept,
       answers: answers.value,
+      decision,
     });
   });
 }
@@ -43,17 +44,41 @@ async function reply(accept: boolean): Promise<void> {
       <pre class="text-xs wrap-anywhere whitespace-pre-wrap">{{
         approval.data.command ?? JSON.stringify(approval.data, null, 2)
       }}</pre>
-      <UButton v-if="approval.canAccept" loading-auto @click="reply(true)">{{
-        t("approveChat")
-      }}</UButton>
-      <p v-else class="text-sm text-muted">{{ t("generalRestriction") }}</p>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        loading-auto
-        @click="reply(false)"
-        >{{ t("rejectChat") }}</UButton
-      >
+      <template v-if="approval.choices.length">
+        <div
+          v-for="choice in approval.choices"
+          :key="choice.id"
+          class="space-y-1"
+        >
+          <pre
+            v-if="choice.detail"
+            class="text-xs whitespace-pre-wrap wrap-anywhere"
+            >{{ choice.detail }}</pre>
+          <UButton
+            loading-auto
+            color="neutral"
+            variant="outline"
+            @click="reply(false, choice.id)"
+            >{{ t(choice.label) }}</UButton
+          >
+        </div>
+      </template>
+      <template v-else-if="approval.method === 'mcpServer/elicitation/request'">
+        <UButton v-if="approval.canAccept" loading-auto @click="reply(true)">{{
+          t("approveChat")
+        }}</UButton>
+        <p v-else class="text-sm text-muted">{{ t("generalRestriction") }}</p>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          loading-auto
+          @click="reply(false)"
+          >{{ t("rejectChat") }}</UButton
+        >
+      </template>
+      <p v-else class="text-sm text-muted">
+        {{ t(approval.canAccept ? "noApprovalChoices" : "generalRestriction") }}
+      </p>
     </template>
   </div>
 </template>

@@ -9,6 +9,7 @@ from ..context import ProjectContext
 from ..workspace import Workspace
 from .events import AgentEvents
 from .memory import Memory
+from .permissions import Permissions
 from .protocol import AppServer
 from .schema import OUTPUT_LIMIT, Conversation
 from .usage_schema import UsageThread
@@ -20,12 +21,18 @@ class History:
     SOURCES = ("cli", "vscode", "appServer", "exec", "unknown")
 
     def __init__(
-        self, space: Workspace, server: AppServer, events: AgentEvents, memory: Memory
+        self,
+        space: Workspace,
+        server: AppServer,
+        events: AgentEvents,
+        memory: Memory,
+        permissions: Permissions,
     ) -> None:
         self.space = space
         self.server = server
         self.events = events
         self.memory = memory
+        self.permissions = permissions
 
     def workspace_root(self, project: ProjectContext, key: str) -> Path:
         if key == project.ref.id:
@@ -407,24 +414,34 @@ class History:
                 return {"text": output[offset:end], "more": end < len(output)}
         raise ValueError("Output unavailable")
 
-    async def resume(self, chat: Conversation) -> None:
+    async def resume(self, chat: Conversation) -> dict:
         enabled = self.memory.enabled(chat)
-        if chat.loaded and chat.memory == enabled:
-            return
+        permissions = await self.permissions.runtime(chat)
+        if (
+            chat.loaded
+            and chat.memory == enabled
+            and chat.permission_revision == permissions.revision
+        ):
+            return {}
         if chat.loaded and (not chat.rollout or not chat.rollout.is_file()):
-            await self.memory.set_mode(chat, enabled)
-            return
+            if chat.memory != enabled:
+                await self.memory.set_mode(chat, enabled)
+            return permissions.turn
+        options = await self.options(chat.workspace, enabled)
+        options.update(permissions.thread)
         response = await self.server.call(
             "thread/resume",
             threadId=chat.id,
             excludeTurns=True,
-            **await self.options(chat.workspace, enabled),
+            **options,
         )
         if Path(response["cwd"]) != chat.root:
             raise ValueError("Thread root changed")
         if chat.workspace != "global" and (enabled or chat.memory):
             await self.memory.set_mode(chat, enabled)
         chat.loaded = True
+        chat.permission_revision = permissions.revision
+        return {}
 
     async def manage(
         self, chat: Conversation, action: str, title: str, confirmed: bool
@@ -446,4 +463,6 @@ class History:
             "delete": "thread/delete",
         }[action]
         await self.server.call(method, threadId=chat.id)
+        if action == "delete":
+            await asyncio.to_thread(self.permissions.forget, chat)
         self.events.threads.pop(chat.id, None)

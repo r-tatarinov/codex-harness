@@ -22,6 +22,11 @@ with TestClient(app, base_url=origin) as client:
     client.headers.update({"Origin": origin, "X-Harness": "1"})
     assert client.get("/session").status_code == 401
     assert client.get("/agent/status").status_code == 401
+    assert (
+        client.post("/permissions/read", json={"workspace": "global"}).status_code
+        == 401
+    )
+    assert client.post("/skills/list", json={"workspace": "global"}).status_code == 401
     assert client.get("/account").status_code == 401
     directory = {"path": str(root), "confirmed": True}
     assert client.post("/projects/pick-directory", json={}).status_code == 401
@@ -34,6 +39,30 @@ with TestClient(app, base_url=origin) as client:
     )
     login = client.post("/session", json={"token": session.token})
     client.headers["X-Project"] = login.json()["project_id"]
+    assert (
+        client.post(
+            "/permissions/apply",
+            json={
+                "workspace": "global",
+                "values": {},
+                "revision": "0" * 64,
+                "confirmed": 1,
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/skills/configure",
+            json={
+                "workspace": "global",
+                "path": "/unknown",
+                "enabled": False,
+                "confirmed": 1,
+            },
+        ).status_code
+        == 422
+    )
     first_url = session.launch_url()
     second_url = session.launch_url()
     for url in (first_url, second_url):

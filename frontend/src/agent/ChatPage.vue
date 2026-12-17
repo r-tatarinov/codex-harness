@@ -39,6 +39,10 @@ import AgentApproval from "./AgentApproval.vue";
 import MetricsBar from "./MetricsBar.vue";
 const ReviewPanel = defineAsyncComponent(() => import("./ReviewPanel.vue"));
 const AgentSettings = defineAsyncComponent(() => import("./AgentSettings.vue"));
+const SkillsPanel = defineAsyncComponent(() => import("./SkillsPanel.vue"));
+const ChatPermissions = defineAsyncComponent(
+  () => import("./ChatPermissions.vue"),
+);
 const narrow = useMediaQuery("(max-width: 950px)");
 async function compose(): Promise<void> {
   pane.value = "";
@@ -106,6 +110,12 @@ const actions = [
   { value: "quality", label: "qualityChat", icon: "i-lucide-shield-check" },
   { value: "memory", label: "memoryChat", icon: "i-lucide-brain" },
   { value: "goal", label: "goalChat", icon: "i-lucide-target" },
+  { value: "skills", label: "skillsChat", icon: "i-lucide-sparkles" },
+  {
+    value: "permissions",
+    label: "permissionsChat",
+    icon: "i-lucide-lock-keyhole",
+  },
 ] as const;
 function selectLaunchChat(): void {
   const workspace = launchChat.get("workspace");
@@ -359,6 +369,17 @@ watch(
         v-if="pane === 'memory' || pane === 'goal'"
         :key="pane + thread + target"
         :name="projectName"
+      />
+      <SkillsPanel
+        v-else-if="pane === 'skills'"
+        :key="target + thread"
+        :workspace="target"
+        :thread="thread"
+        selectable
+      />
+      <ChatPermissions
+        v-else-if="pane === 'permissions'"
+        :key="target + thread"
       />
       <ReviewPanel v-else-if="thread" :key="thread" />
       <div v-else class="space-y-4 text-sm">

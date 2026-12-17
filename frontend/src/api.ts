@@ -1,4 +1,10 @@
 import type { AgentRoutes, AgentPayloads } from "./agent/types";
+import type { Skill } from "./agent/skillTypes";
+import type {
+  PermissionScope,
+  PermissionValues,
+  PermissionView,
+} from "./agent/permissionTypes";
 import type { UsageRoutes, UsagePayloads } from "./usage/types";
 import { ref } from "vue";
 import type {
@@ -25,6 +31,14 @@ interface Session {
 }
 
 interface Routes extends AgentRoutes, UsageRoutes {
+  "/skills/list": {
+    skills: Skill[];
+    errors: { path: string; message: string }[];
+  };
+  "/skills/configure": { enabled: boolean };
+  "/permissions/read": PermissionView;
+  "/permissions/preview": PermissionView;
+  "/permissions/apply": PermissionView;
   "/application/window": { opened: boolean };
   "/application/startup": { enabled: boolean };
   "/application/stop": { status: "stopped" };
@@ -50,6 +64,19 @@ interface Routes extends AgentRoutes, UsageRoutes {
 }
 
 interface Payloads extends AgentPayloads, UsagePayloads {
+  "/skills/list": PermissionScope & { refresh?: boolean };
+  "/skills/configure": PermissionScope & {
+    path: string;
+    enabled: boolean;
+    confirmed: true;
+  };
+  "/permissions/read": PermissionScope;
+  "/permissions/preview": PermissionScope & { values: PermissionValues };
+  "/permissions/apply": PermissionScope & {
+    values: PermissionValues;
+    revision: string;
+    confirmed: true;
+  };
   "/application/window": { workspace: string; thread: string };
   "/application/startup": { enabled: boolean; confirmed: true } | undefined;
   "/application/stop": { confirmed: true };

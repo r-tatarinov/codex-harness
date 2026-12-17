@@ -56,7 +56,9 @@ class AgentRouter(Controller):
         data: JSONBody[Reply],
     ) -> dict:
         chat = await agent.thread(project, data.thread)
-        agent.approvals.respond(chat, data.key, data.accept, data.answers)
+        agent.approvals.respond(
+            chat, data.key, data.accept, data.answers, data.decision
+        )
         agent.events.approvals(chat)
         return {}
 
@@ -140,6 +142,7 @@ class TurnsRouter(Controller):
             [(f.name, f.value) for f in data.files],
             data.plan,
             client_id=data.client_id,
+            skills=data.skills,
         )
 
     @post("/steer", status_code=200)
@@ -156,6 +159,7 @@ class TurnsRouter(Controller):
             data.text,
             [(f.name, f.value) for f in data.files],
             client_id=data.client_id,
+            skills=data.skills,
         )
 
     @post("/answer", status_code=200)

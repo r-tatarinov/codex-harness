@@ -34,12 +34,14 @@ from .installation import (
     InstallationPreviewRouter,
     InstallationStatusRouter,
 )
+from .permissions.router import PermissionsRouter
 from .policy import PolicyRouter
 from .projects import CurrentProjectRouter, ProjectsRouter, SelectProjectRouter
 from .resources.router import ResourcesRouter
 from .review.router import ReviewRouter
 from .rules import ProfilesRouter, RulesRouter
 from .session import SessionRouter
+from .skills.router import SkillsRouter
 from .usage.router import UsageRouter
 
 
@@ -53,6 +55,8 @@ def includes_routes(local: LocalRequests) -> Router:
             ReviewRouter,
             SessionRouter,
             AgentRouter,
+            PermissionsRouter,
+            SkillsRouter,
             ThreadsRouter,
             TurnsRouter,
             MemoryRouter,
