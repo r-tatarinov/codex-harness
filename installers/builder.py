@@ -136,6 +136,7 @@ class InstallerBuilder:
 
     def _windows(self, root: Path) -> Path:
         shutil.copyfile(self.sources / "windows.iss", root / "windows.iss")
+        shutil.copyfile(self.sources / "wsl-setup.ps1", root / "wsl-setup.ps1")
         compiler = shutil.which("iscc")
         if compiler is None:
             compiler = str(

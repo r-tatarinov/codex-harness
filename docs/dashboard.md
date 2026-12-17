@@ -11,6 +11,8 @@ icon: i-lucide-monitor
 
 Choose Linux `.run`, Windows `.exe` or macOS `.dmg` in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python 3.12+ environment, port and optional shared tools. Shared tools use existing Node.js and npm without changing project dependencies. Open the address shown after setup or your existing PWA icon and choose **Global → Settings**.
 
+For Codex inside WSL and a Windows browser, choose **WSL** in the Windows installer. It updates the Linux environment and registers activation at Windows login for the selected distribution. Keep the existing PWA port. Windows interoperability must be enabled. A pip or uv upgrade alone cannot register Windows startup.
+
 For a manual installation from PyPI, run
 
 ```sh
@@ -41,7 +43,7 @@ When hook updates are available, choose **Review changes** to preview missing re
 
 ## Work with Codex
 
-Install Codex CLI on PATH, run `codex login` if needed and open **Chat**. Tested with Codex 0.177.4. The local App Server uses the CLI account, model access, sandbox, tools and hooks. Codex still needs its provider connection. Experimental goals, memory and thread operations depend on the CLI version and account. A missing CLI does not prevent dashboard use.
+Install Codex CLI on PATH, run `codex login` if needed and open **Chat**. Tested with Codex 0.178.0. The local App Server uses the CLI account, model access, sandbox, tools and hooks. Codex still needs its provider connection. Experimental goals, memory and thread operations depend on the CLI version and account. A missing CLI does not prevent dashboard use.
 
 In **Global**, expand a workspace or start a general chat in its own empty directory under `~/.codex/harness/chats/`. General chats use a restricted workspace sandbox. Selecting a project narrows history to that workspace. Search, rename, archive, restore or confirm permanent deletion in the chat menu. Codex owns the history. Deleting a conversation does not remove its working directory.
 
@@ -49,11 +51,15 @@ Click **Add project** below **New chat**. Use **Choose folder** to pick the root
 
 The dialog runs on the computer running Harness. On Linux it uses Zenity or KDialog. If there is no graphical desktop or picker, enter the path manually. Use a directory you own, without symbolic links. Home, system roots and Codex data are excluded. If Harness cannot verify the local browser user, run `codex-harness ui --cwd PATH` on the host.
 
-Choose a model and reasoning effort. Attach up to eight text files or images (640 KiB total), use Plan for planning or set a Goal and token budget when supported. Review command and tool requests before approving. Switching chats leaves the task running. When you return, the panel restores the text already received and continues showing the live reply. Stop interrupts the selected turn. This panel allows one concurrent turn per project. Separate CLI clients can still edit the same files.
+Choose a model and reasoning effort. Attach up to eight text files or images (640 KiB total), use Plan for planning or set a Goal and token budget when supported. Review command and tool requests before approving. Switching chats leaves the task running. When you return, the panel restores the text already received and continues showing the live reply. Stop interrupts the selected turn. Chats can run concurrently, including in the same workspace. A warning identifies another running chat in that workspace; changes in the shared working tree may overlap.
 
-Chat opens at the latest messages. Switching chats keeps unsent text and attachments in this tab, including one new chat draft per workspace. Reloading the page or changing the workspace in the top bar clears drafts. Scroll up to load earlier history. Codex supplies up to 40 items per page in paginated chats and one complete turn per page in legacy chats. Expand a command to read its output. When reading earlier messages, use **New messages** to return to the latest reply.
+Chat opens at the latest messages and loads earlier history as you scroll up. The browser keeps a bounded window instead of the whole conversation. Commands and large messages have paginated output. **New messages** returns to the live reply. Restoring a minimized window follows the reply if you were at the bottom, or keeps your place in history.
 
-For a question with options, choose one or enter your own answer where offered. Answer every question in a group before sending. **Questions** opens pending questions in this chat. **Send answers** replies during a turn. If Codex finishes before you reply to an asynchronous question, **Reply and continue** starts a new turn with the selected model and mode. Each command approval is a separate decision.
+Your message appears immediately with its delivery status. **Open in app window** opens the selected chat in a separate Chrome, Chromium or Edge window without browser tabs. Other chats keep running.
+
+Unsent text, attachments and question choices survive chat and workspace switches in the same tab. Reloading clears unsent drafts. Questions and options appear above the composer. **Send answers** replies during a turn; **Reply and continue** starts a new turn if Codex has finished. Command approvals remain separate decisions.
+
+You can send another message while Codex is working. It steers the active turn; **Stop task** interrupts it separately. If the turn ends before delivery, the message stays in the composer for you to send again. A completed proposed plan offers **Implement plan** and **Do not implement**. Implementation starts a normal turn; declining leaves the chat in planning mode.
 
 - **Changes** shows recorded patches from the last turn or session in chronological pages. Select a line and add a comment to the next prompt. Source shows the current file. Working tree includes terminal edits, user edits and other sessions without assigning authorship. Git is required for this view. Symbolic links, sensitive paths, binary and large files are restricted.
 - **Quality** shows observed hook runs and available baseline or comparison results for the latest turn. Open a finding to inspect the line or add it to the prompt. Missing reports do not mean success. Check trust with `/hooks`.

@@ -354,10 +354,6 @@ const messages = {
     "Harness could not verify the local browser. Open the project on the machine running Harness.",
     "Harness не смог подтвердить локальный браузер. Откройте проект на компьютере, где запущен Harness.",
   ],
-  discardChatInput: [
-    "Discard unsent messages, answers and attachments in this workspace?",
-    "Удалить неотправленные сообщения, ответы и вложения в этом рабочем пространстве?",
-  ],
   interface: ["Interface", "Интерфейс"],
   theme: ["Theme", "Тема"],
   pwaHint: [

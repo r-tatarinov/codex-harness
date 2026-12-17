@@ -111,9 +111,16 @@ class Agent:
         effort: str,
         mode: str,
         files: list[tuple[str, str]],
+        plan: str | None = None,
+        *,
+        client_id: str | None = None,
     ) -> dict:
-        if self._occupied(chat):
-            raise ValueError("A task is already running in this workspace")
+        if chat.turn or chat.starting:
+            raise ValueError("A task is already running in this chat")
+        if plan is not None and (plan != chat.proposal or mode != "default"):
+            raise ValueError(
+                "The proposed plan has changed. Review it before starting."
+            )
         chat.starting = True
         try:
             await self._load_models()
@@ -133,7 +140,11 @@ class Agent:
                 )
             chat.started.clear()
             result = await self.server.call(
-                "turn/start", threadId=chat.id, input=content, **settings
+                "turn/start",
+                threadId=chat.id,
+                input=content,
+                clientUserMessageId=client_id,
+                **settings,
             )
             turn = result["turn"]
             if turn["status"] == "inProgress":
@@ -166,13 +177,25 @@ class Agent:
                 await self.start(chat, text, model, effort, mode, [])
         self.events.emit(chat.id, "state", {"questions": chat.questions.pending})
 
-    def _occupied(self, chat: Conversation) -> bool:
-        if chat.workspace == "global":
-            return bool(chat.turn or chat.starting)
-        return any(
-            (other.turn or other.starting) and other.workspace == chat.workspace
-            for other in self.events.threads.values()
+    async def steer(
+        self,
+        chat: Conversation,
+        turn: str,
+        text: str,
+        files: list[tuple[str, str]],
+        *,
+        client_id: str | None = None,
+    ) -> dict:
+        if turn != chat.turn or chat.starting:
+            raise ValueError("Turn has changed. Your message has not been sent.")
+        result = await self.server.call(
+            "turn/steer",
+            threadId=chat.id,
+            expectedTurnId=turn,
+            input=self._content(text, files),
+            clientUserMessageId=client_id,
         )
+        return {"id": result["turnId"]}
 
     def _settings(self, model: str, effort: str, mode: str) -> dict:
         if model not in self.models:
@@ -265,8 +288,8 @@ class Agent:
     ) -> dict:
         if not objective:
             return await self.server.call("thread/goal/clear", threadId=chat.id)
-        if self._occupied(chat):
-            raise ValueError("A task is already running in this workspace")
+        if chat.turn or chat.starting:
+            raise ValueError("A task is already running in this chat")
         chat.starting = True
         try:
             await self.history.resume(chat)

@@ -16,6 +16,7 @@ from .schemas import (
     Prompt,
     QuestionReply,
     Reply,
+    Steering,
     Thread,
     WorkspaceMemory,
     WorkspaceScope,
@@ -94,7 +95,7 @@ class ThreadsRouter(Controller):
         data: JSONBody[HistoryPage],
     ) -> dict:
         chat = await agent.thread(project, data.thread)
-        page = await agent.history.turns(chat, data.cursor)
+        page = await agent.history.turns(chat, data.cursor, data.direction)
         return page | chat.state() | {"workspace": chat.workspace}
 
     @post("/output", status_code=200)
@@ -137,6 +138,24 @@ class TurnsRouter(Controller):
             data.effort,
             data.mode,
             [(f.name, f.value) for f in data.files],
+            data.plan,
+            client_id=data.client_id,
+        )
+
+    @post("/steer", status_code=200)
+    async def steer(
+        self,
+        agent: NamedDependency[Agent],
+        project: NamedDependency[ProjectContext],
+        data: JSONBody[Steering],
+    ) -> dict:
+        chat = await agent.thread(project, data.thread)
+        return await agent.steer(
+            chat,
+            data.turn,
+            data.text,
+            [(f.name, f.value) for f in data.files],
+            client_id=data.client_id,
         )
 
     @post("/answer", status_code=200)

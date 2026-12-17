@@ -25,6 +25,7 @@ interface Session {
 }
 
 interface Routes extends AgentRoutes, UsageRoutes {
+  "/application/window": { opened: boolean };
   "/application/startup": { enabled: boolean };
   "/application/stop": { status: "stopped" };
   "/application/launcher": { installed: boolean; path: string };
@@ -49,6 +50,7 @@ interface Routes extends AgentRoutes, UsageRoutes {
 }
 
 interface Payloads extends AgentPayloads, UsagePayloads {
+  "/application/window": { workspace: string; thread: string };
   "/application/startup": { enabled: boolean; confirmed: true } | undefined;
   "/application/stop": { confirmed: true };
   "/application/launcher":
@@ -87,6 +89,7 @@ type Connection =
 export const connection = ref<Connection>("connecting");
 export const reconnecting = ref(false);
 let currentProject = "";
+export const launchChat = new URLSearchParams(location.search);
 
 function launchToken(): string | null {
   const part = location.hash;

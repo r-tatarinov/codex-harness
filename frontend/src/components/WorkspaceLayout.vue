@@ -15,13 +15,7 @@ import {
 import { locale, t } from "../i18n";
 import { menu, pages } from "../navigation";
 import { updateApp, updateAvailable } from "../pwa";
-import {
-  attempt,
-  confirmChatReset,
-  info,
-  list,
-  resetChat,
-} from "../agent/chat";
+import { attempt, info, list, resetChat } from "../agent/chat";
 import ConnectProject from "./ConnectProject.vue";
 import ChatHistory from "../agent/ChatHistory.vue";
 import WorkspacePicker from "./WorkspacePicker.vue";
@@ -238,7 +232,7 @@ async function discard(): Promise<void> {
           /></template>
           <template #right>
             <WorkspacePicker
-              @select="confirmChatReset() && select($event)"
+              @select="select($event)"
               @connect="adding = 'workspace'"
             />
             <UButton

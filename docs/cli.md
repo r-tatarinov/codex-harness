@@ -11,7 +11,7 @@ Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactiv
 
 ## Local interface
 
-For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `sh codex-harness-0.4.2-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
+For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `sh codex-harness-0.4.3-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
 
 For a manual pip installation use the commands below.
 

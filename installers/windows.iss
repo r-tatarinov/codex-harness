@@ -21,9 +21,12 @@ WizardStyle=modern
 
 [Files]
 Source: "setup.pyz"; DestDir: "{tmp}"; Flags: dontcopy
+Source: "wsl-setup.ps1"; DestDir: "{tmp}"; Flags: dontcopy
 
 [Code]
 var
+  PlatformPage: TInputOptionWizardPage;
+  WslPage: TInputQueryWizardPage;
   PythonPage: TInputFileWizardPage;
   OptionsPage: TInputOptionWizardPage;
   PortPage: TInputQueryWizardPage;
@@ -45,6 +48,11 @@ end;
 
 function FindPython(): Boolean;
 begin
+  if PlatformPage.Values[1] then begin
+    PythonExecutable := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    Result := FileExists(PythonExecutable);
+    exit;
+  end;
   PythonPrefix := '';
   PythonExecutable := PythonPage.Values[0];
   if PythonExecutable <> '' then begin
@@ -65,6 +73,17 @@ end;
 
 function Arguments(Preview: Boolean): String;
 begin
+  if PlatformPage.Values[1] then begin
+    Result := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ' + AddQuotes(ExpandConstant('{tmp}\wsl-setup.ps1')) + ' -Payload ' + AddQuotes(ExpandConstant('{tmp}\setup.pyz')) + ' -Plan ' + AddQuotes(ExpandConstant('{tmp}\harness-install-plan.json'));
+    if WslPage.Values[0] <> '' then
+      Result := Result + ' -Distribution ' + AddQuotes(WslPage.Values[0]);
+    if WslPage.Values[1] <> '' then
+      Result := Result + ' -Python ' + AddQuotes(WslPage.Values[1]);
+    if OptionsPage.Values[0] then Result := Result + ' -Frontend';
+    if PortPage.Values[0] <> '' then Result := Result + ' -Port ' + PortPage.Values[0];
+    if Preview then Result := Result + ' -Preview';
+    exit;
+  end;
   Result := PythonPrefix + '-I ' + AddQuotes(ExpandConstant('{tmp}\setup.pyz'));
   if PythonPage.Values[0] <> '' then
     Result := Result + ' --python ' + AddQuotes(PythonPage.Values[0]);
@@ -89,6 +108,7 @@ begin
     exit;
   end;
   ExtractTemporaryFile('setup.pyz');
+  ExtractTemporaryFile('wsl-setup.ps1');
   if not Exec(PythonExecutable, Arguments(True), '', SW_HIDE, ewWaitUntilTerminated, Status) or (Status <> 0) then begin
     SuppressibleMsgBox('The update preview failed. Verify the selected Python environment. No update was applied.', mbError, MB_OK, IDOK);
     exit;
@@ -104,15 +124,30 @@ end;
 
 procedure InitializeWizard();
 begin
-  PythonPage := CreateInputFilePage(wpWelcome, 'Existing Python environment', 'Select Python or leave blank for automatic discovery.', 'Harness updates the detected installation. It will not modify an OS-managed Python environment.');
+  PlatformPage := CreateInputOptionPage(wpWelcome, 'Harness environment', 'Where are Codex and Harness installed?', 'Choose WSL when Codex runs inside Linux and the PWA runs in your Windows browser.', True, False);
+  PlatformPage.Add('Windows');
+  PlatformPage.Add('Windows Subsystem for Linux (WSL)');
+  PlatformPage.Values[0] := ExpandConstant('{param:WSL|0}') <> '1';
+  PlatformPage.Values[1] := not PlatformPage.Values[0];
+  PythonPage := CreateInputFilePage(PlatformPage.ID, 'Existing Python environment', 'Select Python or leave blank for automatic discovery.', 'Harness updates the detected installation. It will not modify an OS-managed Python environment.');
   PythonPage.Add('Python interpreter (optional):', 'Python executable|python.exe', '.exe');
   PythonPage.Values[0] := ExpandConstant('{param:PYTHON|}');
-  OptionsPage := CreateInputOptionPage(PythonPage.ID, 'Shared frontend tools', 'Frontend tool downloads require approval.', 'Downloads upstream npm packages under their own licenses, including Sonar Source-Available terms. Existing Node.js and npm are required. Project dependencies remain unchanged.', False, False);
+  WslPage := CreateInputQueryPage(PythonPage.ID, 'WSL environment', 'Use the distribution where Codex is installed.', 'Leave blank for the default distribution and python3. Existing hook registrations select the Harness environment to update. Windows interoperability must be enabled.');
+  WslPage.Add('Distribution (optional):', False);
+  WslPage.Add('Linux Python interpreter (optional):', False);
+  WslPage.Values[0] := ExpandConstant('{param:DISTRO|}');
+  WslPage.Values[1] := ExpandConstant('{param:WSLPYTHON|}');
+  OptionsPage := CreateInputOptionPage(WslPage.ID, 'Shared frontend tools', 'Frontend tool downloads require approval.', 'Downloads upstream npm packages under their own licenses, including Sonar Source-Available terms. Existing Node.js and npm are required. Project dependencies remain unchanged.', False, False);
   OptionsPage.Add('Install or update the shared ESLint, SonarJS, Prettier, TypeScript and Vue tools');
   OptionsPage.Values[0] := ExpandConstant('{param:FRONTEND|0}') = '1';
   PortPage := CreateInputQueryPage(OptionsPage.ID, 'Existing PWA origin', 'Preserve the original port.', 'Leave blank to use the registered port. Change only when the old PWA used a different port; no new browser shortcut is created.');
   PortPage.Add('Port (optional):', False);
   PortPage.Values[0] := ExpandConstant('{param:PORT|}');
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := ((PageID = PythonPage.ID) and PlatformPage.Values[1]) or ((PageID = WslPage.ID) and not PlatformPage.Values[1]);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

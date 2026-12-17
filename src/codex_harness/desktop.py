@@ -151,7 +151,7 @@ class DesktopLauncher:
         ]
 
     def _write(self, command: list[str]) -> None:
-        with tempfile.TemporaryDirectory(dir=self.directory) as temporary:
+        with tempfile.TemporaryDirectory(dir=self._paths[-1].parent) as temporary:
             staged = tuple(Path(temporary) / path.name for path in self._paths)
             self._prepare(command, staged)
             if self.receipt.path.exists():

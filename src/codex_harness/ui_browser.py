@@ -5,26 +5,42 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .wsl import WindowsSubsystem
+
 
 class PanelBrowser:
+    WSL = WindowsSubsystem
+
+    def __init__(self) -> None:
+        self.wsl = self.WSL() if os.environ.get("WSL_DISTRO_NAME") else None
+
     def open(self, url: str, *, app_window: bool = False) -> bool:
         try:
-            if app_window:
-                command = self._app_command(url)
-                if command:
-                    subprocess.Popen(
-                        command,
-                        stdin=subprocess.DEVNULL,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        start_new_session=os.name != "nt",
-                    )
-                    return True
+            if app_window and self.open_app(url):
+                return True
             return webbrowser.open(url)
         except (OSError, webbrowser.Error):
             return False
 
+    def open_app(self, url: str) -> bool:
+        command = self._app_command(url)
+        if not command:
+            return False
+        try:
+            subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=os.name != "nt",
+            )
+            return True
+        except OSError:
+            return False
+
     def _app_command(self, url: str) -> list[str]:
+        if self.wsl is not None:
+            return self.wsl.app_command(url)
         for binary in (
             "chromium",
             "chromium-browser",

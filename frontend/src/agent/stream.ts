@@ -13,6 +13,7 @@ import {
   revision,
   sync,
   thread,
+  refreshStream,
 } from "./chat";
 import { appendDelta, updateItem } from "./transcript";
 import type { Item } from "./types";
@@ -113,7 +114,7 @@ async function listen(
     if (signal.aborted || thread.value !== id) return;
     switch (event.method) {
       case "sync":
-        await sync(false, event.data.items);
+        await sync("refresh", event.data.items);
         online.value = thread.value === id;
         break;
       case "stopped":
@@ -137,8 +138,8 @@ async function listen(
 export function useStream(): Ref<boolean> {
   const online = ref(false);
   watch(
-    thread,
-    async (id) => {
+    () => [thread.value, refreshStream.value] as const,
+    async ([id]) => {
       online.value = false;
       if (!id) return;
       const controller = new AbortController();

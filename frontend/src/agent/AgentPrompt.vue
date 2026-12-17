@@ -13,7 +13,11 @@ import {
   mode,
   model,
   effort,
+  conversation,
+  refreshStream,
 } from "./chat";
+import { following, historyAhead } from "./transcript";
+import type { AgentPayloads } from "./types";
 const models = computed(() => info.value?.models ?? []);
 const selected = computed(() =>
   models.value.find((m) => m.model === model.value),
@@ -63,32 +67,74 @@ async function attachment(file: File) {
 async function send(): Promise<void> {
   const draft = prompt.value;
   const { text, files } = draft;
-  if (files.length > 8 || files.reduce((sum, f) => sum + f.size, 0) > 655360)
-    throw new Error(t("attachLimit"));
   const workspace = target.value;
   const current = thread.value;
-  const attachments = await Promise.all(files.map(attachment));
+  const turn = conversation.value?.active;
+  const attachments = await prepareFiles(files);
   if (draft !== prompt.value) return;
   const id = current || (await request("/threads/new", { workspace })).id;
   if (draft !== prompt.value) return;
   const message = text.trim() || t("fileComment");
   if (!current) beginThread(id, message);
-  await request("/turns/start", {
+  const content = {
     thread: id,
     text: message,
-    mode: mode.value,
-    model: model.value,
-    effort: effort.value,
     files: attachments,
-  });
+    client_id: draft.outgoing?.id ?? null,
+  };
+  await deliver(content, turn);
+  finishDelivery(draft, id, text, files);
+}
+function finishDelivery(
+  draft: typeof prompt.value,
+  id: string,
+  text: string,
+  files: File[],
+): void {
+  if (draft.outgoing) draft.outgoing.accepted = true;
+  if (thread.value === id) {
+    following.value = true;
+    historyAhead.value = false;
+    refreshStream.value++;
+  }
   if (text === draft.text) draft.text = "";
   if (files === draft.files) draft.files = [];
 }
+async function deliver(
+  content: Omit<AgentPayloads["/turns/steer"], "turn">,
+  turn: string | undefined,
+): Promise<void> {
+  if (turn) await request("/turns/steer", { ...content, turn });
+  else
+    await request("/turns/start", {
+      ...content,
+      mode: mode.value,
+      model: model.value,
+      effort: effort.value,
+    });
+}
+async function prepareFiles(files: File[]) {
+  if (
+    files.length > 8 ||
+    files.reduce((sum, file) => sum + file.size, 0) > 655360
+  )
+    throw new Error(t("attachLimit"));
+  return await Promise.all(files.map(attachment));
+}
 async function submit(): Promise<void> {
   const draft = prompt.value;
-  if (draft.sending || active.value) return;
+  if (draft.sending) return;
   draft.sending = true;
+  const outgoing = {
+    id: crypto.randomUUID(),
+    text: (
+      draft.text.trim() || draft.files.map((file) => file.name).join(", ")
+    ).slice(0, 16384),
+    accepted: false,
+  };
+  draft.outgoing = outgoing;
   await attempt(send);
+  if (!outgoing.accepted) delete draft.outgoing;
   draft.sending = false;
 }
 async function stop(): Promise<void> {
@@ -103,7 +149,7 @@ async function stop(): Promise<void> {
     :files="prompt.files"
     :maxrows="6"
     :placeholder="t('placeholder')"
-    :status="active ? 'streaming' : 'ready'"
+    status="ready"
     :disabled="!model || !info?.account || prompt.sending"
     accept="image/png,image/jpeg,image/webp,text/*,.ts,.vue,.py,.json,.md,.js"
     @update:files="prompt.files = $event ?? []"
@@ -127,6 +173,7 @@ async function stop(): Promise<void> {
           variant="ghost"
           class="max-w-40"
           :aria-label="t('modelChat')"
+          :disabled="active"
         />
         <USelect
           v-if="levels.length"
@@ -135,27 +182,37 @@ async function stop(): Promise<void> {
           size="xs"
           variant="ghost"
           :aria-label="t('reasoning')"
+          :disabled="active"
         />
         <UButton
           v-if="info?.modes.includes('plan')"
           size="xs"
           :variant="mode === 'plan' ? 'soft' : 'ghost'"
           icon="i-lucide-list-checks"
+          :disabled="active"
           @click="mode = mode === 'plan' ? 'default' : 'plan'"
           >{{ t("planChat") }}</UButton
         >
       </div>
+      <UButton
+        v-if="active"
+        icon="i-lucide-square"
+        color="neutral"
+        variant="outline"
+        :aria-label="t('stopChat')"
+        :title="t('stopChat')"
+        loading-auto
+        @click="stop"
+      />
       <UChatPromptSubmit
-        :status="active ? 'streaming' : 'ready'"
+        status="ready"
         :loading="prompt.sending"
         :disabled="
-          !active &&
-          (!info?.account ||
-            !model ||
-            (!prompt.files.length && !prompt.text.trim()))
+          !info?.account ||
+          !model ||
+          (!prompt.files.length && !prompt.text.trim())
         "
-        :aria-label="t(active ? 'stopChat' : 'sendChat')"
-        @stop="stop"
+        :aria-label="t('sendChat')"
       />
     </template>
   </UChatPrompt>

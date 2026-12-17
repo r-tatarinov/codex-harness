@@ -1,0 +1,32 @@
+$ErrorActionPreference = 'Stop'
+$payload = (Get-ChildItem native-dist/*.pyz | Select-Object -First 1).FullName
+$plan = Join-Path $env:TEMP 'harness-install-plan-wsl.json'
+$python = (Get-Content wsl-python.txt -Raw).Trim()
+$options = @{ Payload=$payload; Plan=$plan; Python=$python; Port=17865 }
+try {
+    & ./installers/wsl-setup.ps1 @options -Preview
+    & ./installers/wsl-setup.ps1 @options
+    $script = (wsl.exe --exec wslpath -u (Join-Path $PWD '.github/scripts/wsl.py')).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot locate WSL smoke script' }
+    $state = wsl.exe --exec $python -I $script
+    if ($LASTEXITCODE -ne 0) { throw 'WSL activation preparation failed' }
+    $state = ($state -join "`n") | ConvertFrom-Json
+    wsl.exe --terminate $state.distribution
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot stop WSL for the cold-start check' }
+    Start-Process -FilePath $state.shortcut
+    $deadline = (Get-Date).AddSeconds(60)
+    $ready = $false
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $page = Invoke-WebRequest 'http://127.0.0.1:17865/' -UseBasicParsing -TimeoutSec 3
+            if ($page.StatusCode -eq 200 -and $page.Content.Contains('Codex Harness')) { $ready=$true; break }
+        } catch { Start-Sleep -Milliseconds 500 }
+    }
+    if (!$ready) { throw 'Windows could not open the original PWA origin after cold WSL startup' }
+    $manifest = Invoke-RestMethod 'http://127.0.0.1:17865/manifest.webmanifest'
+    if ($manifest.name -ne 'Codex Harness') { throw 'Unexpected PWA manifest' }
+    Write-Output 'WSL installer, pip-free upgrade, Windows startup shortcut and original cold PWA origin passed'
+} finally {
+    if ($script) { wsl.exe --exec $python -I $script --cleanup }
+    Remove-Item -LiteralPath $plan -ErrorAction SilentlyContinue
+}

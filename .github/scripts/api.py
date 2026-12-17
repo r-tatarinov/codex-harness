@@ -1,9 +1,11 @@
 from pathlib import Path
+from unittest.mock import patch
 
 from litestar.testing import TestClient
 
 from codex_harness.api import application
 from codex_harness.api.access import BrowserSession
+from codex_harness.ui_browser import PanelBrowser
 
 root = Path.home() / "project"
 root.mkdir()
@@ -26,8 +28,29 @@ with TestClient(app, base_url=origin) as client:
     assert client.post("/projects/connect", json=directory).status_code == 401
     assert client.post("/usage/report", json={}).status_code == 401
     assert client.post("/resources", json={}).status_code == 401
+    assert (
+        client.post("/application/window", json={"workspace": "global"}).status_code
+        == 401
+    )
     login = client.post("/session", json={"token": session.token})
     client.headers["X-Project"] = login.json()["project_id"]
+    first_url = session.launch_url()
+    second_url = session.launch_url()
+    for url in (first_url, second_url):
+        token = url.partition("token=")[2]
+        assert client.post("/session", json={"token": token}).status_code == 200
+        assert client.post("/session", json={"token": token}).status_code == 401
+    with patch.object(PanelBrowser, "open_app", return_value=True) as opened:
+        scope_id = client.headers["X-Project"]
+        assert client.post(
+            "/application/window", json={"workspace": scope_id}
+        ).json() == {"opened": True}
+        assert "workspace=" + scope_id in opened.call_args.args[0]
+        assert (
+            client.post("/application/window", json={"workspace": "global"}).status_code
+            == 422
+        )
+        assert opened.call_count == 1
     assert client.post("/projects/pick-directory", json={}).status_code == 403
     assert client.post("/projects/connect", json=directory).status_code == 403
     assert client.get("/account").status_code == 403

@@ -23,6 +23,7 @@ class Thread(Input):
 
 class HistoryPage(Thread):
     cursor: str | None = None
+    direction: Literal["asc", "desc"] = "desc"
 
 
 class ItemOutput(Thread):
@@ -51,6 +52,15 @@ class TurnOptions(Thread):
 class Prompt(TurnOptions):
     text: str = Field(min_length=1, max_length=150000)
     files: list[Attachment] = Field(default_factory=list, max_length=8)
+    plan: str | None = None
+    client_id: str | None = Field(default=None, pattern="^[a-zA-Z0-9_-]{1,128}$")
+
+
+class Steering(Thread):
+    turn: str = Field(min_length=1, max_length=128)
+    text: str = Field(min_length=1, max_length=150000)
+    files: list[Attachment] = Field(default_factory=list, max_length=8)
+    client_id: str | None = Field(default=None, pattern="^[a-zA-Z0-9_-]{1,128}$")
 
 
 Answers = dict[str, Annotated[str, Field(max_length=16384)]]

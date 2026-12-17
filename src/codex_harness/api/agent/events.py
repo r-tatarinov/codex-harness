@@ -2,7 +2,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 
-from .schema import Conversation, StreamingItem
+from .schema import OUTPUT_LIMIT, Conversation, StreamingItem
 
 
 class AgentEvents:
@@ -67,6 +67,7 @@ class AgentEvents:
             chat.started.set()
             chat.requests.clear()
             chat.streaming.clear()
+            chat.parallel = False
         self.emit("", "disconnected", {})
 
     def approvals(self, chat: Conversation) -> None:
@@ -75,14 +76,23 @@ class AgentEvents:
     def _delta(self, chat: Conversation, method: str, data: dict) -> None:
         key = data["itemId"]
         current = chat.streaming.get(key)
-        if current and (delta := current.append(data["delta"])):
+        if not current:
+            return
+        deferred = current.item.get("deferred")
+        delta = current.append(data["delta"])
+        if delta:
             self.emit(chat.id, method, {"itemId": key, "delta": delta})
+        if not deferred and current.item.get("deferred"):
+            self.emit(chat.id, "item/started", current.snapshot())
 
     def _item_event(self, chat: Conversation, method: str, data: dict) -> None:
         item = self.item(data["item"], data["turnId"], defer_output=chat.paginated)
         key = item["id"]
         if method == "item/completed":
             chat.streaming.pop(key, None)
+            if item["type"] == "plan":
+                chat.proposal = key
+                self.emit(chat.id, "state", {"proposal": key})
         elif item["type"] in {"agentMessage", "plan", "commandExecution"}:
             chat.streaming[key] = StreamingItem(item)
         if chat.questions.observe(item):
@@ -96,15 +106,20 @@ class AgentEvents:
                 chat.started.set()
                 chat.streaming.clear()
                 chat.plan = []
+                chat.proposal = ""
                 chat.hooks = []
+                self._workspace_activity(chat)
                 self.emit(
-                    chat.id, "state", {"active": chat.turn, "plan": [], "hooks": []}
+                    chat.id,
+                    "state",
+                    {"active": chat.turn, "plan": [], "proposal": "", "hooks": []},
                 )
             case "turn/completed":
                 if chat.turn == data["turn"]["id"]:
                     chat.turn = ""
                     chat.requests.clear()
                     chat.streaming.clear()
+                    self._workspace_activity(chat)
                     self.emit(chat.id, "state", {"active": "", "approvals": []})
                 if data["turn"].get("error"):
                     self.emit(chat.id, "error", data["turn"]["error"])
@@ -119,6 +134,21 @@ class AgentEvents:
                     self.approvals(chat)
             case "hook/started" | "hook/completed":
                 self._hook(chat, data["run"])
+
+    def _workspace_activity(self, chat: Conversation) -> None:
+        if chat.workspace == "global":
+            return
+        neighbors = [
+            other
+            for other in self.threads.values()
+            if other.workspace == chat.workspace
+        ]
+        running = sum(bool(other.turn) for other in neighbors)
+        for other in neighbors:
+            parallel = running > bool(other.turn)
+            if other.parallel != parallel:
+                other.parallel = parallel
+                self.emit(other.id, "state", {"parallel": parallel})
 
     def _hook(self, chat: Conversation, run: dict) -> None:
         chat.hooks = [h for h in chat.hooks[-39:] if h["id"] != run["id"]]
@@ -144,6 +174,7 @@ class AgentEvents:
             for k in (
                 "type",
                 "id",
+                "clientId",
                 "text",
                 "command",
                 "delivery",
@@ -165,6 +196,8 @@ class AgentEvents:
             result["text"] = "\n".join(
                 part.get("text", "[" + part["type"] + "]") for part in item["content"]
             )
+        if kind == "reasoning":
+            result["text"] = "\n".join(result.pop("summary", []))
         if kind in {"commandExecution", "mcpToolCall"}:
             if defer_output and item.get("status") != "inProgress":
                 result["deferred"] = bool(
@@ -174,6 +207,11 @@ class AgentEvents:
                 )
             else:
                 result["aggregatedOutput"] = self.output(item)
+        for field in ("text", "aggregatedOutput"):
+            value = result.get(field, "")
+            if len(value) > OUTPUT_LIMIT and kind != "userMessage":
+                result[field] = value[:OUTPUT_LIMIT]
+                result["deferred"] = True
         return result
 
     def close(self, stopped: bool) -> None:
@@ -223,6 +261,12 @@ class AgentEvents:
 
     @staticmethod
     def output(item: dict) -> str:
+        if item["type"] in {"agentMessage", "plan"}:
+            return item["text"]
+        if item["type"] == "reasoning":
+            return "\n".join(item.get("summary", []))
+        if item["type"] == "userMessage":
+            return "\n".join(part.get("text", "") for part in item["content"])
         if item["type"] == "commandExecution":
             return item.get("aggregatedOutput") or ""
         if item["type"] == "mcpToolCall":

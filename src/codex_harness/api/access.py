@@ -28,20 +28,26 @@ class BrowserSession:
         self.host = f"127.0.0.1:{port}" if port != 80 else "127.0.0.1"
         self.cookie = f"harness_{port}"
         self.token = secrets.token_urlsafe(32)
+        self._tokens = {self.token: None}
         self._lock = threading.Lock()
 
     def login(self, token: str, response: Response) -> None:
         with self._lock:
-            if not self.token or not secrets.compare_digest(self.token, token):
+            if token not in self._tokens:
                 raise NotAuthorizedException(
                     detail="Reopen the link printed by Harness"
                 )
-            self.token = ""
+            del self._tokens[token]
+            if token == self.token:
+                self.token = ""
         self.renew(response)
 
     def launch_url(self) -> str:
         with self._lock:
             self.token = secrets.token_urlsafe(32)
+            self._tokens[self.token] = None
+            while len(self._tokens) > 8:
+                del self._tokens[next(iter(self._tokens))]
             return f"http://{self.host}/index.html#/?token={self.token}"
 
     def renew(self, response: Response) -> None:

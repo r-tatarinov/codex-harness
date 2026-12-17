@@ -37,6 +37,7 @@ export interface InputQuestion {
   options?: { label: string; description?: string }[] | null;
 }
 export interface Item {
+  clientId?: string | null;
   turnId: string;
   delivery?: "async" | null;
   questions?: Question[] | null;
@@ -78,6 +79,8 @@ export interface HookRun {
   entries: { text: string }[];
 }
 export interface Conversation {
+  proposal: string;
+  parallel: boolean;
   questions: Record<string, Record<string, Question>>;
   active: string;
   usage: {
@@ -176,11 +179,13 @@ export interface AgentRoutes {
     workspace: string;
     turns: Turn[];
     cursor: string | null;
+    backwards: string | null;
   };
   "/threads/output": { text: string; more: boolean };
   "/turns/answer": object;
   "/threads/manage": object;
   "/turns/start": { id: string };
+  "/turns/steer": { id: string };
   "/turns/stop": object;
   "/turns/goal": { goal?: Goal | null };
   "/approvals/respond": object;
@@ -201,7 +206,11 @@ export interface AgentPayloads {
   "/agent/hooks": { workspace: string };
   "/threads/list": { archived: boolean; search: string; cursor: string | null };
   "/threads/new": { workspace: string };
-  "/threads/read": { thread: string; cursor?: string | null };
+  "/threads/read": {
+    thread: string;
+    cursor?: string | null;
+    direction?: "asc" | "desc";
+  };
   "/threads/output": {
     thread: string;
     turn: string;
@@ -222,6 +231,15 @@ export interface AgentPayloads {
   "/turns/start": TurnOptions & {
     text: string;
     files: { name: string; value: string }[];
+    plan?: string;
+    client_id?: string | null;
+  };
+  "/turns/steer": {
+    thread: string;
+    turn: string;
+    text: string;
+    files: { name: string; value: string }[];
+    client_id?: string | null;
   };
   "/turns/stop": { thread: string };
   "/turns/goal": { thread: string; objective?: string; budget?: number | null };

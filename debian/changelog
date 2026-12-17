@@ -1,3 +1,13 @@
+codex-harness (0.4.3-1) UNRELEASED; urgency=medium
+
+  * Show pending questions inline and preserve chat and workspace drafts.
+  * Bound chat history and streaming previews; stabilize scroll restoration.
+  * Add plan decisions, in-turn messages and parallel workspace chats.
+  * Show outgoing messages immediately and open chats in separate app windows.
+  * Add Windows startup activation and installer support for WSL environments.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Thu, 17 Dec 2026 14:27:00 +0300
+
 codex-harness (0.4.2-1) UNRELEASED; urgency=medium
 
   * Reuse complete verified findings across unchanged project requests.

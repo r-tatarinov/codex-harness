@@ -16,6 +16,7 @@ import {
   list,
   manage,
   info,
+  openWindow,
 } from "./chat";
 const emit = defineEmits<{ select: []; connect: [] }>();
 const project = state.project;
@@ -39,6 +40,11 @@ function choose(id: string, key = ""): void {
 }
 function actions(entry: Thread) {
   return [
+    {
+      label: t("appWindow"),
+      icon: "i-lucide-panels-top-left",
+      onSelect: () => openWindow(entry.workspace, entry.id),
+    },
     {
       label: t("renameChat"),
       icon: "i-lucide-pencil",
@@ -86,6 +92,14 @@ watch(archived, () => attempt(() => list()));
         state.busy || state.checking || state.operation.status === 'running'
       "
       @click="emit('connect')"
+    />
+    <UButton
+      icon="i-lucide-panels-top-left"
+      :label="t('appWindow')"
+      color="neutral"
+      variant="ghost"
+      loading-auto
+      @click="openWindow(target || project.id, thread)"
     />
     <UInput
       v-model="search"

@@ -77,6 +77,28 @@ jobs:
       - name: Exercise user launchers and panel lifecycle
         run: python .github/scripts/desktop.py
 
+  wsl:
+    needs: native-installers
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: desktop-installer-windows
+          path: native-dist/
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 1
+          additional-packages: python3-venv
+      - name: Prepare an older installation without pip
+        shell: wsl-bash {0}
+        run: bash .github/scripts/wsl-prepare.sh
+      - name: Upgrade through Windows and open the original PWA origin with WSL stopped
+        shell: powershell
+        run: ./.github/scripts/wsl.ps1
+
   native-installers:
     needs: distribution
     runs-on: ${{ matrix.os }}

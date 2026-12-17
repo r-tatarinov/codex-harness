@@ -4,4 +4,5 @@ npm ci
 npm run build
 npm run lint
 npm run typecheck
+node ../.github/scripts/chat-window.mjs
 npm run format:check

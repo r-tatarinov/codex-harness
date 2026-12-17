@@ -81,6 +81,8 @@ Mixed projects use the same regression policy. Harness does not implement its ow
 
 Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
 
+Questions appear above the composer. Send follow-up messages while Codex works, or choose **Implement plan** after planning. Chats can run in parallel; tasks in the same workspace share files.
+
 Chat opens at the latest messages. Switch chats and come back to see the reply as it streams. Scroll up for earlier history. Choose an option or type an answer to a Codex question. If the turn has ended, **Reply and continue** sends your answers in a new turn.
 
 Codex memory is off by default. You can enable it for all Harness chats in a project. It can include information from other projects. Project notes stay separate.
@@ -275,6 +277,8 @@ Use `codex-harness doctor --fix --cwd /path/to/project` to review missing fronte
 ## Updating an existing installation
 
 Run the [latest installer](https://github.com/r-tatarinov/codex-harness/releases/latest) to update the desktop application.
+
+For Codex in WSL with a Windows browser, choose **WSL** in the Windows installer. It updates the Linux installation and prepares Windows login activation for the existing PWA address.
 
 For an existing Python environment:
 

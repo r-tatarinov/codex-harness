@@ -14,8 +14,13 @@ class StreamingItem:
     text: StringIO = field(default_factory=StringIO, init=False)
 
     def append(self, delta: str) -> str:
-        if self.item["type"] == "commandExecution":
-            delta = delta[: OUTPUT_LIMIT - self.text.tell()]
+        key = "aggregatedOutput" if self.item["type"] == "commandExecution" else "text"
+        remaining = max(
+            0, OUTPUT_LIMIT - len(self.item.get(key, "")) - self.text.tell()
+        )
+        if len(delta) > remaining:
+            self.item["deferred"] = True
+        delta = delta[:remaining]
         self.text.write(delta)
         return delta
 
@@ -36,6 +41,8 @@ class Conversation:
     turn: str = ""
     usage: dict = field(default_factory=dict)
     plan: list = field(default_factory=list)
+    proposal: str = ""
+    parallel: bool = False
     requests: dict[str, dict] = field(default_factory=dict)
     streaming: dict[str, StreamingItem] = field(default_factory=dict)
     questions: ChatQuestions = field(default_factory=ChatQuestions)
@@ -49,6 +56,8 @@ class Conversation:
             "active": self.turn,
             "usage": self.usage,
             "plan": self.plan,
+            "proposal": self.proposal,
+            "parallel": self.parallel,
             "approvals": list(self.requests.values()),
             "questions": self.questions.pending,
             "hooks": self.hooks,

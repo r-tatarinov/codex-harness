@@ -1,0 +1,155 @@
+import base64
+import getpass
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from .desktop import DesktopLauncher
+
+
+class WindowsSubsystem:
+    def __init__(self) -> None:
+        executable = shutil.which("powershell.exe")
+        if executable is None:
+            raise RuntimeError(
+                "WSL PWA activation needs Windows interoperability and powershell.exe on PATH"
+            )
+        self.powershell = executable
+        self.distribution = os.environ["WSL_DISTRO_NAME"]
+        script = (
+            '$browser=@("$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe",'
+            '"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe",'
+            '"$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe",'
+            '"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe")'
+            " | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; "
+            "@{startup=[Environment]::GetFolderPath('Startup');"
+            'local=$env:LOCALAPPDATA;powershell="$PSHOME\\powershell.exe";'
+            'wsl="$env:SystemRoot\\System32\\wsl.exe";browser=$browser}'
+            " | ConvertTo-Json -Compress"
+        )
+        info = json.loads(
+            self.run_encoded(
+                base64.b64encode(script.encode("utf-16le")).decode("ascii")
+            )
+        )
+        if not all(
+            isinstance(info.get(key), str) and info[key]
+            for key in ("startup", "local", "powershell", "wsl")
+        ):
+            raise ValueError("Invalid Windows environment returned to WSL")
+        if info.get("browser") is not None and not isinstance(info["browser"], str):
+            raise ValueError("Invalid Windows browser path")
+        self.info = info
+        self.startup = self.linux_path(info["startup"])
+        self.local = self.linux_path(info["local"]) / "codex-harness"
+
+    def run_encoded(self, script: str) -> str:
+        prefix = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); "
+        script = base64.b64encode(
+            prefix.encode("utf-16le") + base64.b64decode(script)
+        ).decode("ascii")
+        result = subprocess.run(
+            [
+                self.powershell,
+                "-NoProfile",
+                "-NonInteractive",
+                "-EncodedCommand",
+                script,
+            ],
+            capture_output=True,
+            check=True,
+            timeout=20,
+        )
+        return result.stdout.decode("utf-8-sig").strip()
+
+    def linux_path(self, path: str) -> Path:
+        result = subprocess.run(
+            ["wslpath", "-u", path],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=5,
+        )
+        return Path(result.stdout.strip())
+
+    def windows_path(self, path: Path) -> str:
+        result = subprocess.run(
+            ["wslpath", "-w", str(path)],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=5,
+        )
+        return result.stdout.strip()
+
+    def activation_command(self, port: int) -> list[str]:
+        return [
+            self.info["wsl"],
+            "--distribution",
+            self.distribution,
+            "--user",
+            getpass.getuser(),
+            "--cd",
+            str(Path.home()),
+            "--exec",
+            sys.executable,
+            "-I",
+            "-c",
+            "from codex_harness.cli import main; raise SystemExit(main())",
+            "ui",
+            "--activation-listener",
+            "--port",
+            str(port),
+        ]
+
+    def app_command(self, url: str) -> list[str]:
+        browser = self.info["browser"]
+        if not browser:
+            return []
+        return [str(self.linux_path(browser)), "--app=" + url]
+
+
+class WslLauncher(DesktopLauncher):
+    HOST = WindowsSubsystem
+
+    def __init__(self, port: int) -> None:
+        self.host = self.HOST()
+        self.activation = self.ASSETS(self.host.activation_command(port))
+        self.shortcut = self.ASSETS(
+            self.activation.windows_hidden(self.host.info["powershell"])
+        )
+        self.legacy = DesktopLauncher(port, startup=True)
+        super().__init__(port, startup=True)
+        self.receipt = self.FILE(self.directory / "wsl-startup.json")
+
+    def install(self) -> Path:
+        target = super().install()
+        if self.legacy.receipt.path.exists() and self.legacy.status()["installed"]:
+            self.legacy.uninstall()
+        return target
+
+    def _destinations(self) -> tuple[Path, ...]:
+        identity = hashlib.sha256(
+            (self.host.distribution + getpass.getuser()).encode()
+        ).hexdigest()[:12]
+        return (
+            self.host.startup / f"Codex Harness WSL {identity}.lnk",
+            self.host.local / f"wsl-{identity}.ico",
+        )
+
+    def _command(self) -> list[str]:
+        return self.activation.command
+
+    def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
+        staged[1].write_bytes(
+            self.shortcut.windows_icon((self._static / "icon-192.png").read_bytes())
+        )
+        script = self.shortcut.windows_shortcut(
+            Path(self.host.windows_path(staged[0])),
+            Path(self.host.windows_path(self._paths[1])),
+        )
+        self.host.run_encoded(script)

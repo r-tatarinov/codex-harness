@@ -1,15 +1,21 @@
+import os
 import re
 
 from .checks.config import HARNESS_ROOT
 from .checks.storage import AtomicFile
 from .desktop import DesktopLauncher
+from .wsl import WslLauncher
 
 
 class PanelStartup:
     def __init__(self, port: int | None = None) -> None:
         self.disabled = AtomicFile(HARNESS_ROOT / "ui/startup-disabled")
         self.port = port if port is not None else self._configured_port()
-        self.launcher = DesktopLauncher(self.port, startup=True)
+        self.launcher = (
+            WslLauncher(self.port)
+            if os.environ.get("WSL_DISTRO_NAME")
+            else DesktopLauncher(self.port, startup=True)
+        )
 
     @property
     def enabled(self) -> bool:
@@ -29,7 +35,7 @@ class PanelStartup:
         self.disabled.write_text("disabled\n")
 
     def _configured_port(self) -> int:
-        for name in ("startup.json", "desktop.json"):
+        for name in ("wsl-startup.json", "startup.json", "desktop.json"):
             record = AtomicFile(self.disabled.path.parent / name)
             if not record.path.is_file():
                 continue

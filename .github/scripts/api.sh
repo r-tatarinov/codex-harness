@@ -5,3 +5,4 @@ trap 'rm -rf -- "$home"' EXIT
 export HOME="$home"
 export CODEX_HOME="$HOME/.codex"
 python -I .github/scripts/api.py
+python -I .github/scripts/chat.py

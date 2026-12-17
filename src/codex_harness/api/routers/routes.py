@@ -8,6 +8,7 @@ from ..dependencies import (
     current,
     desktop_launcher,
     exclusive,
+    panel_browser,
     panel_control,
     panel_startup,
     workspace,
@@ -24,6 +25,7 @@ from .application import (
     StartupRouter,
     StopApplicationRouter,
 )
+from .application.router import AppWindowRouter
 from .diagnostics import CheckFilesRouter, DiagnosticsRouter, RunDiagnosticsRouter
 from .hooks import HooksRouter
 from .installation import (
@@ -55,6 +57,7 @@ def includes_routes(local: LocalRequests) -> Router:
             TurnsRouter,
             MemoryRouter,
             ApplicationRouter,
+            AppWindowRouter,
             OpenApplicationRouter,
             StopApplicationRouter,
             StartupRouter,
@@ -80,6 +83,7 @@ def includes_routes(local: LocalRequests) -> Router:
             "agent": Provide(agent, sync_to_thread=False),
             "browser": Provide(browser_session, sync_to_thread=False),
             "panel": Provide(panel_control, sync_to_thread=False),
+            "panel_browser": Provide(panel_browser, sync_to_thread=True),
             "launcher": Provide(desktop_launcher, sync_to_thread=False),
             "startup": Provide(panel_startup, sync_to_thread=False),
             "space": Provide(workspace, sync_to_thread=False),

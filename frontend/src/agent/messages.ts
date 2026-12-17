@@ -1,4 +1,21 @@
 export const agentMessages = {
+  appWindow: ["Open in app window", "Открыть в окне приложения"],
+  sendingChat: ["Sending…", "Отправляется…"],
+  sentChat: ["Sent", "Отправлено"],
+  thinkingChat: ["Codex is working…", "Codex работает…"],
+  parallelChat: [
+    "Another chat is working in this workspace. Changes may overlap.",
+    "В этом Workspace работает другой чат. Изменения файлов могут пересекаться.",
+  ],
+  planReady: ["Plan ready", "План готов"],
+  implementPlan: ["Implement plan", "Выполнить план"],
+  declinePlan: ["Do not implement", "Не выполнять"],
+  implementPlanPrompt: [
+    "Implement the approved plan.",
+    "Реализуй согласованный план.",
+  ],
+  readMessage: ["Read full message", "Открыть полное сообщение"],
+  newerMessages: ["Later messages", "Следующие сообщения"],
   projectMemory: [
     "Use Codex memory in this project",
     "Использовать память Codex в этом проекте",

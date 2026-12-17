@@ -1,0 +1,34 @@
+import json
+import os
+import sys
+
+from codex_harness.ui_client import PanelClient
+from codex_harness.wsl import WslLauncher
+
+
+def main() -> None:
+    client = PanelClient(17865)
+    if "--cleanup" in sys.argv:
+        client.startup.set_enabled(False)
+        client.process.activation.path.unlink(missing_ok=True)
+        client.stop()
+        return
+    assert client.startup.launcher.status()["installed"]
+    assert isinstance(client.startup.launcher, WslLauncher)
+    assert client.process.listener_running()
+    client.stop()
+    command = client.startup.launcher._command()
+    assert "--distribution" in command and "--activation-listener" in command
+    host = client.startup.launcher.host
+    print(
+        json.dumps(
+            {
+                "distribution": os.environ["WSL_DISTRO_NAME"],
+                "shortcut": host.windows_path(client.startup.launcher.target),
+            }
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

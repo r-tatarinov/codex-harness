@@ -1,4 +1,6 @@
+import asyncio
 from pathlib import Path
+from urllib.parse import urlencode
 
 from litestar import Controller, Request, Response, get, post
 from litestar.background_tasks import BackgroundTask
@@ -8,11 +10,20 @@ from litestar.params import JSONBody
 
 from ....desktop import DesktopLauncher
 from ....startup import PanelStartup
+from ....ui_browser import PanelBrowser
 from ....ui_schema import LauncherStatus, PanelStatus
+from ...access import BrowserSession
 from ...agent.service import Agent
+from ...context import ProjectContext
 from ...panel_control import PanelControl
 from ...workspace import Workspace
-from .schemas import ApplicationAction, LauncherAction, OpenApplication, StartupAction
+from .schemas import (
+    ApplicationAction,
+    AppWindow,
+    LauncherAction,
+    OpenApplication,
+    StartupAction,
+)
 
 
 class ApplicationRouter(Controller):
@@ -66,6 +77,36 @@ class StopApplicationRouter(Controller):
             status_code=202,
             background=BackgroundTask(panel.finish_stop),
         )
+
+
+class AppWindowRouter(Controller):
+    path = "/application/window"
+
+    @post(status_code=200)
+    async def post(
+        self,
+        data: JSONBody[AppWindow],
+        agent: NamedDependency[Agent],
+        project: NamedDependency[ProjectContext],
+        browser: NamedDependency[BrowserSession],
+        panel_browser: NamedDependency[PanelBrowser],
+    ) -> dict[str, bool]:
+        if data.thread:
+            chat = await agent.thread(project, data.thread)
+            if chat.workspace != data.workspace:
+                raise ValueError("Chat belongs to a different workspace")
+        else:
+            await asyncio.to_thread(
+                agent.history.workspace_root, project, data.workspace
+            )
+        address, fragment = browser.launch_url().split("#", 1)
+        query = urlencode({"workspace": data.workspace, "thread": data.thread})
+        url = f"{address}?{query}#{fragment}"
+        if not await asyncio.to_thread(panel_browser.open_app, url):
+            raise ValueError(
+                "Install Chrome, Chromium or Microsoft Edge to open an app window"
+            )
+        return {"opened": True}
 
 
 class LauncherRouter(Controller):

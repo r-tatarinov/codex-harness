@@ -7,6 +7,7 @@ from litestar.exceptions import HTTPException
 
 from ..desktop import DesktopLauncher
 from ..startup import PanelStartup
+from ..ui_browser import PanelBrowser
 from .access import BrowserSession
 from .agent.service import Agent
 from .context import ProjectContext
@@ -33,6 +34,10 @@ def desktop_launcher(panel: NamedDependency[PanelControl]) -> DesktopLauncher:
 
 def panel_startup(panel: NamedDependency[PanelControl]) -> PanelStartup:
     return PanelStartup(panel.instance.port)
+
+
+def panel_browser() -> PanelBrowser:
+    return PanelBrowser()
 
 
 def workspace(state: State) -> Workspace:

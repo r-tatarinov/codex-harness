@@ -10,7 +10,7 @@ import {
 import { useMediaQuery } from "@vueuse/core";
 import { loadWorkspaces, state, workspaces } from "../app";
 import { t } from "../i18n";
-import { request } from "../api";
+import { launchChat, request } from "../api";
 import {
   thread,
   info,
@@ -25,6 +25,10 @@ import {
   target,
   archived,
   threads,
+  prompt,
+  mode,
+  model,
+  effort,
 } from "./chat";
 import { useStream } from "./stream";
 import ChatFeed from "./ChatFeed.vue";
@@ -42,7 +46,6 @@ async function compose(): Promise<void> {
   document.querySelector<HTMLTextAreaElement>("main textarea")?.focus();
 }
 const online = useStream();
-const showQuestions = ref(false);
 const pending = computed(() =>
   Object.keys(conversation.value?.questions ?? {}),
 );
@@ -52,21 +55,78 @@ const questionCount = computed(() =>
     0,
   ),
 );
-watch(pending, (ids) => {
-  if (!ids.length) showQuestions.value = false;
+watch(pending, (ids, previous) => {
+  if (narrow.value && ids.some((id) => !previous.includes(id))) pane.value = "";
 });
+const dismissedPlans = ref(new Map<string, string>());
+const proposed = computed(() => conversation.value?.proposal ?? "");
+const decision = computed(
+  () =>
+    proposed.value &&
+    !active.value &&
+    dismissedPlans.value.get(thread.value) !== proposed.value,
+);
+const shared = computed(
+  () =>
+    conversation.value?.parallel ??
+    (target.value !== "global" &&
+      threads.value.some(
+        (chat) =>
+          chat.workspace === target.value &&
+          chat.id !== thread.value &&
+          chat.active,
+      )),
+);
+async function declinePlan(): Promise<void> {
+  dismissedPlans.value.set(thread.value, proposed.value);
+  mode.value = "plan";
+  await compose();
+}
+async function implementPlan(): Promise<void> {
+  const current = thread.value;
+  const draft = prompt.value;
+  if (draft.sending || !decision.value) return;
+  draft.sending = true;
+  await attempt(async () => {
+    await request("/turns/start", {
+      thread: current,
+      plan: proposed.value,
+      text: t("implementPlanPrompt"),
+      model: model.value,
+      effort: effort.value,
+      mode: "default",
+      files: [],
+    });
+    if (thread.value === current) mode.value = "default";
+  });
+  draft.sending = false;
+}
 const actions = [
   { value: "changes", label: "changesChat", icon: "i-lucide-git-compare" },
   { value: "quality", label: "qualityChat", icon: "i-lucide-shield-check" },
   { value: "memory", label: "memoryChat", icon: "i-lucide-brain" },
   { value: "goal", label: "goalChat", icon: "i-lucide-target" },
 ] as const;
+function selectLaunchChat(): void {
+  const workspace = launchChat.get("workspace");
+  if (
+    workspace &&
+    (workspace === state.project.id ||
+      (state.project.id === "global" &&
+        workspaces.value.some((entry) => entry.id === workspace)))
+  ) {
+    select(workspace, launchChat.get("thread") ?? "");
+  }
+  launchChat.delete("workspace");
+  launchChat.delete("thread");
+}
 onMounted(async () => {
   if (state.project.id !== "global" && target.value !== state.project.id)
     select(state.project.id);
   if (!target.value) select(state.project.id);
   if (state.project.id === "global") await attempt(loadWorkspaces);
-  if (!thread.value && !info.value) await initialize();
+  selectLaunchChat();
+  if (!info.value) await initialize();
 });
 const title = computed(() => currentTitle.value ?? t("newChat"));
 const projectName = computed(() => {
@@ -103,32 +163,9 @@ watch(
             >
           </p>
         </div>
-        <USlideover
-          v-if="pending.length"
-          v-model:open="showQuestions"
-          :title="t('questionsChat')"
-        >
-          <UButton
-            icon="i-lucide-message-circle-question-mark"
-            :aria-label="t('questionsChat')"
-            variant="subtle"
-            size="xs"
-          >
-            <span v-if="!narrow && !pane">{{ t("questionsChat") }}</span>{{
-              questionCount
-            }}
-          </UButton>
-          <template #body>
-            <div class="divide-y divide-default">
-              <ChatQuestions
-                v-for="key in pending"
-                :key="key"
-                class="py-4"
-                :item="key"
-              />
-            </div>
-          </template>
-        </USlideover>
+        <UBadge v-if="pending.length" color="warning" variant="subtle">{{
+          t("questionsChat") + " · " + questionCount
+        }}</UBadge>
         <UTooltip
           v-for="action in actions"
           :key="action.value"
@@ -175,6 +212,12 @@ watch(
         variant="subtle"
         :title="t('checkHookTrust')"
       />
+      <UAlert
+        v-if="shared"
+        color="warning"
+        variant="subtle"
+        :title="t('parallelChat')"
+      />
       <UProgress
         v-if="!issue && (!info || (thread && !conversation))"
         size="xs"
@@ -195,6 +238,76 @@ watch(
       <ChatFeed v-else-if="conversation" :key="thread" />
       <div v-else class="flex-1" />
       <div class="mx-auto w-full max-w-3xl">
+        <div
+          v-if="prompt.outgoing"
+          class="flex flex-col items-end mb-2"
+          aria-live="polite"
+        >
+          <div
+            class="rounded-lg bg-elevated px-3 py-2 max-h-32 overflow-auto text-sm whitespace-pre-wrap max-w-full"
+          >
+            {{ prompt.outgoing.text }}
+          </div>
+          <span class="text-xs text-muted flex items-center gap-1 mt-1"
+            ><UIcon
+              v-if="!prompt.outgoing.accepted"
+              name="i-lucide-loader-circle"
+              class="animate-spin"
+            />{{
+              t(prompt.outgoing.accepted ? "sentChat" : "sendingChat")
+            }}</span
+          >
+        </div>
+        <div
+          v-if="active"
+          role="status"
+          class="flex gap-2 items-center text-sm text-muted py-2"
+        >
+          <UIcon name="i-lucide-loader-circle" class="animate-spin" />{{
+            t("thinkingChat")
+          }}
+        </div>
+        <div
+          v-if="pending.length || conversation?.approvals.length"
+          class="max-h-[38dvh] overflow-auto space-y-3 mb-2"
+        >
+          <section
+            v-if="pending.length"
+            class="rounded-lg ring ring-warning/50 p-3 divide-y divide-default"
+            :aria-label="t('questionsChat')"
+          >
+            <ChatQuestions
+              v-for="key in pending"
+              :key="thread + key"
+              class="py-2"
+              :item="key"
+            />
+          </section>
+          <AgentApproval
+            v-for="approval in conversation?.approvals"
+            :key="thread + approval.key"
+            :approval="approval"
+          />
+        </div>
+        <div
+          v-if="decision"
+          class="flex flex-wrap gap-2 items-center rounded-lg border border-default p-3 mb-2"
+        >
+          <span class="text-sm grow">{{ t("planReady") }}</span>
+          <UButton
+            :loading="prompt.sending"
+            :disabled="!model || !info?.account"
+            @click="implementPlan"
+            >{{ t("implementPlan") }}</UButton
+          >
+          <UButton
+            color="neutral"
+            variant="outline"
+            :disabled="prompt.sending"
+            @click="declinePlan"
+            >{{ t("declinePlan") }}</UButton
+          >
+        </div>
         <div v-if="conversation?.plan.length" class="max-h-24 overflow-auto">
           <div
             v-for="step in conversation?.plan"
@@ -210,16 +323,6 @@ watch(
               class="text-primary shrink-0"
             />{{ step.step }}
           </div>
-        </div>
-        <div
-          v-if="conversation?.approvals.length"
-          class="max-h-[38dvh] overflow-auto"
-        >
-          <AgentApproval
-            v-for="approval in conversation?.approvals"
-            :key="approval.data.itemId ?? approval.key"
-            :approval="approval"
-          />
         </div>
         <AgentPrompt
           v-if="!archived || !threads.some((s) => s.id === thread)"

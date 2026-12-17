@@ -24,7 +24,7 @@ class Review:
         tree = WorkingTree(chat.root)
         if mode == "tree":
             return {"files": await asyncio.to_thread(tree.summary), "cursor": None}
-        turns, next_cursor = await self.history.page(
+        turns, next_cursor, _ = await self.history.page(
             chat, cursor, review=mode, turn=turn_id if mode == "turn" else None
         )
         files = []

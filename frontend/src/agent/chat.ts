@@ -2,7 +2,16 @@ import { computed, ref, shallowRef, watch } from "vue";
 import { request } from "../api";
 import { state } from "../app";
 import { t } from "../i18n";
-import { clearTranscript, mergePage, overlaps, updateItem } from "./transcript";
+import {
+  clearTranscript,
+  following,
+  historyAhead,
+  items,
+  mergePage,
+  overflow,
+  unread,
+  updateItem,
+} from "./transcript";
 import type {
   AgentInfo,
   AgentRoutes,
@@ -24,6 +33,7 @@ interface PromptDraft {
   text: string;
   files: File[];
   sending: boolean;
+  outgoing?: { id: string; text: string; accepted: boolean };
 }
 function emptyPrompt(): PromptDraft {
   return { text: "", files: [], sending: false };
@@ -31,7 +41,7 @@ function emptyPrompt(): PromptDraft {
 const drafts = new Map<string, PromptDraft>();
 export const prompt = ref(emptyPrompt());
 function hasInput(draft: PromptDraft): boolean {
-  return !!draft.text || !!draft.files.length;
+  return !!draft.text || !!draft.files.length || !!draft.outgoing;
 }
 export const currentTitle = computed(
   () => threads.value.find((s) => s.id === thread.value)?.title,
@@ -39,10 +49,12 @@ export const currentTitle = computed(
 export const active = computed(() => Boolean(conversation.value?.active));
 export const pane = ref("");
 export const revision = ref(0);
+export const refreshStream = ref(0);
 export const model = ref("");
 export const mode = ref("default");
 export const effort = ref("");
 export const historyCursor = ref<string | null>(null);
+export const newerCursor = ref<string | null>(null);
 export const loadingHistory = ref(false);
 export interface AnswerDraft {
   fields: Map<string, { option?: string; text?: string }>;
@@ -51,6 +63,13 @@ export interface AnswerDraft {
 export const answerDrafts = new Map<string, AnswerDraft>();
 let listing: AbortController | undefined;
 let reading: AbortController | undefined;
+watch(
+  () => items.map((item) => item.clientId),
+  (ids) => {
+    const outgoing = prompt.value.outgoing;
+    if (outgoing && ids.includes(outgoing.id)) delete prompt.value.outgoing;
+  },
+);
 
 watch(
   () => {
@@ -70,23 +89,12 @@ watch(
   },
 );
 
-export function confirmChatReset(): boolean {
-  const unsent =
-    hasInput(prompt.value) ||
-    [...drafts.values()].some(hasInput) ||
-    [...answerDrafts.values()].some((draft) => draft.fields.size);
-  return !unsent || window.confirm(t("discardChatInput"));
-}
-
 export function resetChat(workspace: string): void {
   listing?.abort();
-  answerDrafts.clear();
   threads.value = [];
   cursor.value = null;
   search.value = "";
   archived.value = false;
-  drafts.clear();
-  prompt.value = emptyPrompt();
   select(workspace);
 }
 
@@ -142,6 +150,10 @@ export function select(workspace: string, id = ""): void {
     reading?.abort();
     clearTranscript();
     historyCursor.value = null;
+    newerCursor.value = null;
+    following.value = true;
+    historyAhead.value = false;
+    unread.value = false;
     loadingHistory.value = false;
     conversation.value = undefined;
     const from = thread.value || `new:${target.value}`;
@@ -186,8 +198,13 @@ export async function manage(entry: Thread, action: string): Promise<void> {
     await list();
   });
 }
+export async function openWindow(workspace: string, id = ""): Promise<void> {
+  await attempt(async () => {
+    await request("/application/window", { workspace, thread: id });
+  });
+}
 export async function sync(
-  older = false,
+  direction: "refresh" | "latest" | "older" | "newer" = "refresh",
   streaming: Item[] = [],
 ): Promise<void> {
   const id = thread.value;
@@ -197,40 +214,32 @@ export async function sync(
   const { signal } = reading;
   loadingHistory.value = true;
   try {
+    let cursor = null;
+    if (direction === "older") cursor = historyCursor.value;
+    if (direction === "newer") cursor = newerCursor.value;
     const page = await request(
       "/threads/read",
       {
         thread: id,
-        cursor: older ? historyCursor.value : null,
+        cursor,
+        direction: direction === "newer" ? "asc" : "desc",
       },
       signal,
     );
-    if (!signal.aborted && id === thread.value)
-      applyHistory(page, older, streaming);
+    if (!signal.aborted) applyHistory(page, direction, streaming);
   } finally {
     if (!signal.aborted) loadingHistory.value = false;
   }
 }
 function applyHistory(
   page: AgentRoutes["/threads/read"],
-  older: boolean,
+  direction: "refresh" | "latest" | "older" | "newer",
   streaming: Item[],
 ): void {
-  const { turns, cursor: previous, workspace, ...snapshot } = page;
+  const { turns, workspace, ...snapshot } = page;
   if (workspace !== target.value) return;
-  if (older) historyCursor.value = previous;
-  else if (!overlaps(turns)) {
-    clearTranscript();
-    historyCursor.value = previous;
-  }
-  mergePage(turns, older);
-  if (older && conversation.value) {
-    conversation.value.questions = {
-      ...snapshot.questions,
-      ...conversation.value.questions,
-    };
-    return;
-  }
+  updateWindow(page, direction);
+  if (direction === "older" || direction === "newer") return;
   for (const item of streaming) {
     if (item.turnId === snapshot.active) updateItem(item);
   }
@@ -239,6 +248,33 @@ function applyHistory(
   if (error) issue.value = error;
   revision.value++;
 }
+function updateWindow(
+  page: AgentRoutes["/threads/read"],
+  direction: "refresh" | "latest" | "older" | "newer",
+): void {
+  if (
+    direction === "refresh" &&
+    items.length &&
+    (!following.value || historyAhead.value)
+  )
+    return;
+  const newest = direction === "refresh" || direction === "latest";
+  if (newest) clearTranscript();
+  let older = page.cursor;
+  let newer = page.backwards;
+  if (newest) newer = null;
+  if (direction === "newer") {
+    older = page.backwards;
+    newer = page.cursor;
+  }
+  const edges = mergePage(page.turns, older, newer, direction === "older");
+  historyCursor.value = edges.older;
+  newerCursor.value = edges.newer;
+  historyAhead.value = !!edges.newer;
+}
+watch([overflow, following, loadingHistory], ([full, follow, loading]) => {
+  if (full && follow && !loading && !historyAhead.value) refreshStream.value++;
+});
 export function addPrompt(value: string): void {
   prompt.value.text = [prompt.value.text, value].filter(Boolean).join("\n\n");
   if (window.innerWidth < 900) pane.value = "";

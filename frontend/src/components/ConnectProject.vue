@@ -3,7 +3,6 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
 import { launchCommand } from "../pwa";
-import { confirmChatReset } from "../agent/chat";
 
 defineProps<{ chat: boolean }>();
 const emit = defineEmits<{ close: []; connected: [id: string] }>();
@@ -29,7 +28,6 @@ function focusFolder(): void {
 
 async function connect(): Promise<void> {
   if (!path.value.trim()) return;
-  if (!confirmChatReset()) return;
   const project = await request("/projects/connect", {
     path: path.value,
     confirmed: true,
