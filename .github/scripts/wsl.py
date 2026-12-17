@@ -10,15 +10,15 @@ from codex_harness.wsl import WslLauncher
 
 def main() -> None:
     client = PanelClient(17865)
-    if "--verify" in sys.argv:
-        state = ActivationState(**client.process.activation.read_json())
-        environment = Path(f"/proc/{state.pid}/environ").read_bytes().split(b"\0")
-        assert b"HARNESS_WSL_LOGIN=ready" in environment
-        return
     if "--cleanup" in sys.argv:
         client.startup.set_enabled(False)
         client.process.activation.path.unlink(missing_ok=True)
         client.stop()
+        return
+    state = ActivationState(**client.process.activation.read_json())
+    environment = Path(f"/proc/{state.pid}/environ").read_bytes().split(b"\0")
+    assert b"HARNESS_WSL_LOGIN=ready" in environment
+    if "--verify" in sys.argv:
         return
     assert client.startup.launcher.status()["installed"]
     assert isinstance(client.startup.launcher, WslLauncher)

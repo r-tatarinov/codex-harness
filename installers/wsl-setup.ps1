@@ -16,8 +16,12 @@ if (Test-Path "$env:SystemRoot\Sysnative\wsl.exe") {
 $scope = @()
 if ($Distribution) { $scope += @('--distribution', $Distribution) }
 function Invoke-Linux([string[]]$Arguments) {
+    $ErrorActionPreference = 'Continue'
     $output = & $wsl @scope --exec @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "WSL command failed ($LASTEXITCODE): $($Arguments[0])" }
+    if ($LASTEXITCODE -ne 0) {
+        [Console]::Error.WriteLine(($output -join "`n"))
+        throw "WSL command failed ($LASTEXITCODE): $($Arguments[0])"
+    }
     return ($output -join "`n")
 }
 $linuxPayload = (Invoke-Linux -Arguments @('wslpath', '-u', $Payload)).Trim()
@@ -46,11 +50,16 @@ if ($Python -ne 'python3') { $arguments += @('--python', $Python) }
 if ($Frontend) { $arguments += '--frontend-tools' }
 if ($Port) { $arguments += @('--port', "$Port") }
 if ($Preview) {
-    Invoke-Linux -Arguments ($arguments + @('--preview', '--plan-output', $linuxPlan)) | Out-Null
+    $arguments += @('--preview', '--plan-output', $linuxPlan)
+} else {
+    $arguments += @('--yes', '--approve-plan', $linuxPlan)
+}
+$command = 'exec ' + (($arguments | ForEach-Object { "'" + $_.Replace("'", "'\''") + "'" }) -join ' ')
+Invoke-Linux -Arguments @('bash', '-lic', $command.Replace('"', '\"')) | Write-Output
+if ($Preview) {
     $content = Invoke-Linux -Arguments @('cat', '--', $linuxPlan)
     [IO.File]::WriteAllText($Plan, $content, [Text.UTF8Encoding]::new($false))
 } else {
-    Invoke-Linux -Arguments ($arguments + @('--yes', '--approve-plan', $linuxPlan)) | Write-Output
     Invoke-Linux -Arguments @('rm', '--', $linuxPlan) | Out-Null
     Remove-Item -LiteralPath $receipt
 }
