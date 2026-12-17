@@ -135,9 +135,17 @@ class WslLauncher(DesktopLauncher):
         self.errors = log + ".err.log"
         self.activation = self.ASSETS(self.host.activation_command(port))
         self.shortcut = self.ASSETS(
-            self.activation.windows_hidden(
-                self.host.info["powershell"], self.output, self.errors
-            )
+            [
+                self.host.info["powershell"],
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                log + ".ps1",
+            ]
         )
         self.legacy = DesktopLauncher(port, startup=True)
         super().__init__(port, startup=True)
@@ -153,12 +161,17 @@ class WslLauncher(DesktopLauncher):
         return (
             self.host.startup / f"Codex Harness WSL {self.identity}.lnk",
             self.host.local / f"wsl-{self.identity}.ico",
+            self.host.local / f"wsl-{self.identity}.ps1",
         )
 
     def _command(self) -> list[str]:
         return self.activation.command
 
     def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
+        staged[2].write_text(
+            self.activation.windows_background_script(self.output, self.errors),
+            encoding="utf-8-sig",
+        )
         staged[1].write_bytes(
             self.shortcut.windows_icon((self._static / "icon-192.png").read_bytes())
         )

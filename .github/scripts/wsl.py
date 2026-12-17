@@ -1,10 +1,12 @@
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 from codex_harness.checks.config import HARNESS_ROOT
 
+from codex_harness import __version__
 from codex_harness.ui_client import PanelClient
 from codex_harness.ui_schema import ActivationState
 from codex_harness.wsl import WslLauncher
@@ -41,6 +43,10 @@ def main() -> None:
                 "output": client.startup.launcher.output,
                 "errors": client.startup.launcher.errors,
                 "url": client.start(None),
+                "version": __version__,
+                "arguments": subprocess.list2cmdline(
+                    client.startup.launcher.shortcut.command[1:]
+                ),
             }
         )
     )
