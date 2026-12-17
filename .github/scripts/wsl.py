@@ -32,6 +32,8 @@ def main() -> None:
             {
                 "distribution": os.environ["WSL_DISTRO_NAME"],
                 "shortcut": host.windows_path(client.startup.launcher.target),
+                "output": client.startup.launcher.output,
+                "errors": client.startup.launcher.errors,
             }
         )
     )

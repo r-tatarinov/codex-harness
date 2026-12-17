@@ -127,9 +127,17 @@ class WslLauncher(DesktopLauncher):
 
     def __init__(self, port: int) -> None:
         self.host = self.HOST()
+        self.identity = hashlib.sha256(
+            (self.host.distribution + getpass.getuser()).encode()
+        ).hexdigest()[:12]
+        log = self.host.info["local"] + "\\codex-harness\\wsl-" + self.identity
+        self.output = log + ".out.log"
+        self.errors = log + ".err.log"
         self.activation = self.ASSETS(self.host.activation_command(port))
         self.shortcut = self.ASSETS(
-            self.activation.windows_hidden(self.host.info["powershell"])
+            self.activation.windows_hidden(
+                self.host.info["powershell"], self.output, self.errors
+            )
         )
         self.legacy = DesktopLauncher(port, startup=True)
         super().__init__(port, startup=True)
@@ -142,12 +150,9 @@ class WslLauncher(DesktopLauncher):
         return target
 
     def _destinations(self) -> tuple[Path, ...]:
-        identity = hashlib.sha256(
-            (self.host.distribution + getpass.getuser()).encode()
-        ).hexdigest()[:12]
         return (
-            self.host.startup / f"Codex Harness WSL {identity}.lnk",
-            self.host.local / f"wsl-{identity}.ico",
+            self.host.startup / f"Codex Harness WSL {self.identity}.lnk",
+            self.host.local / f"wsl-{self.identity}.ico",
         )
 
     def _command(self) -> list[str]:

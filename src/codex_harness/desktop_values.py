@@ -57,12 +57,14 @@ class LauncherAssets:
         script = f"$ErrorActionPreference='Stop'; $shell=New-Object -ComObject WScript.Shell; $link=$shell.CreateShortcut({filename}); $link.TargetPath={executable}; $link.Arguments={arguments}; $link.IconLocation={image}; $link.Description='Codex Harness desktop launcher'; $link.WindowStyle=7; $link.Save()"
         return base64.b64encode(script.encode("utf-16le")).decode("ascii")
 
-    def windows_hidden(self, powershell: str) -> list[str]:
+    def windows_hidden(self, powershell: str, stdout: str, stderr: str) -> list[str]:
         executable = "'" + self.command[0].replace("'", "''") + "'"
         arguments = (
             "'" + subprocess.list2cmdline(self.command[1:]).replace("'", "''") + "'"
         )
-        script = f"$ErrorActionPreference='Stop'; Start-Process -FilePath {executable} -ArgumentList {arguments} -WindowStyle Hidden"
+        output = "'" + stdout.replace("'", "''") + "'"
+        errors = "'" + stderr.replace("'", "''") + "'"
+        script = f"$ErrorActionPreference='Stop'; Start-Process -FilePath {executable} -ArgumentList {arguments} -WindowStyle Hidden -RedirectStandardOutput {output} -RedirectStandardError {errors}"
         return [
             powershell,
             "-NoProfile",

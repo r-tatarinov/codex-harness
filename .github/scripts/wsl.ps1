@@ -30,6 +30,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The activation listener did not load the Linux user environment' }
     Write-Output 'WSL installer, pip-free upgrade, Windows startup shortcut and original cold PWA origin passed'
 } finally {
+    if ($state) {
+        foreach ($log in @($state.output, $state.errors)) {
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 }
+        }
+    }
     if ($script) { wsl.exe --exec $python -I $script --cleanup }
     Remove-Item -LiteralPath $plan -ErrorAction SilentlyContinue
 }
