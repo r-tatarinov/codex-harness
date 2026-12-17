@@ -14,7 +14,8 @@ try {
     $state = ($state -join "`n") | ConvertFrom-Json
     wsl.exe --terminate $state.distribution
     if ($LASTEXITCODE -ne 0) { throw 'Cannot stop WSL for the cold-start check' }
-    Start-Process -FilePath $state.shortcut
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($state.shortcut)
+    Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments
     $deadline = (Get-Date).AddSeconds(60)
     $ready = $false
     while ((Get-Date) -lt $deadline) {

@@ -12,7 +12,11 @@ class PanelBrowser:
     WSL = WindowsSubsystem
 
     def __init__(self) -> None:
-        self.wsl = self.WSL() if os.environ.get("WSL_DISTRO_NAME") else None
+        self.wsl = (
+            self.WSL()
+            if sys.platform == "linux" and os.environ.get("WSL_DISTRO_NAME")
+            else None
+        )
 
     def open(self, url: str, *, app_window: bool = False) -> bool:
         try:

@@ -1,5 +1,6 @@
 import os
 import re
+import sys
 
 from .checks.config import HARNESS_ROOT
 from .checks.storage import AtomicFile
@@ -13,7 +14,7 @@ class PanelStartup:
         self.port = port if port is not None else self._configured_port()
         self.launcher = (
             WslLauncher(self.port)
-            if os.environ.get("WSL_DISTRO_NAME")
+            if sys.platform == "linux" and os.environ.get("WSL_DISTRO_NAME")
             else DesktopLauncher(self.port, startup=True)
         )
 
