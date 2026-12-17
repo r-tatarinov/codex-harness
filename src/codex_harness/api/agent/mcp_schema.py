@@ -65,6 +65,12 @@ class McpValues(BaseModel):
     disabled_tools: list[str] | None = None
     tools: dict[str, McpToolPolicy] | None = None
 
+    @model_validator(mode="after")
+    def transport(self) -> "McpValues":
+        if self.command is not None and self.url is not None:
+            raise ValueError("Choose either a stdio command or an HTTP URL")
+        return self
+
     @field_validator("url")
     @classmethod
     def endpoint(cls, value: str | None) -> str | None:
@@ -73,12 +79,6 @@ class McpValues(BaseModel):
             if parsed.scheme not in {"http", "https"} or not parsed.hostname:
                 raise ValueError("An MCP HTTP endpoint must be an HTTP or HTTPS URL")
         return value
-
-    @model_validator(mode="after")
-    def transport(self) -> "McpValues":
-        if self.command is not None and self.url is not None:
-            raise ValueError("Choose either a stdio command or an HTTP URL")
-        return self
 
 
 class McpOverride(BaseModel):
