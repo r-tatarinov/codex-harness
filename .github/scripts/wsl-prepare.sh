@@ -4,3 +4,4 @@ python3 -m venv "$root/env"
 "$root/env/bin/python" -m pip install 'codex-harness[pwa]==0.3.3'
 "$root/env/bin/python" -m pip uninstall -y pip
 printf '%s\n' "$root/env/bin/python" > wsl-python.txt
+printf '\nexport HARNESS_WSL_LOGIN=ready\n' >> ~/.bashrc

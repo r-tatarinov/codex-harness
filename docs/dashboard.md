@@ -11,7 +11,7 @@ icon: i-lucide-monitor
 
 Choose Linux `.run`, Windows `.exe` or macOS `.dmg` in [Releases](https://github.com/r-tatarinov/codex-harness/releases). Review the Python 3.12+ environment, port and optional shared tools. Shared tools use existing Node.js and npm without changing project dependencies. Open the address shown after setup or your existing PWA icon and choose **Global → Settings**.
 
-For Codex inside WSL and a Windows browser, choose **WSL** in the Windows installer. It updates the Linux environment and registers activation at Windows login for the selected distribution. Keep the existing PWA port. Windows interoperability must be enabled. A pip or uv upgrade alone cannot register Windows startup.
+For Codex inside WSL and a Windows browser, choose **WSL** in the Windows installer. It updates the Linux environment and registers activation at Windows login for the selected distribution. Keep the existing PWA port. Activation loads the Bash user environment; Bash and Windows interoperability are required. A pip or uv upgrade alone cannot register Windows startup.
 
 For a manual installation from PyPI, run
 

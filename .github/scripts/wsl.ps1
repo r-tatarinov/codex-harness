@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $payload = (Get-ChildItem native-dist/*.pyz | Select-Object -First 1).FullName
 $plan = Join-Path $env:TEMP 'harness-install-plan-wsl.json'
 $python = (Get-Content wsl-python.txt -Raw).Trim()
@@ -25,6 +26,8 @@ try {
     if (!$ready) { throw 'Windows could not open the original PWA origin after cold WSL startup' }
     $manifest = Invoke-RestMethod 'http://127.0.0.1:17865/manifest.webmanifest'
     if ($manifest.name -ne 'Codex Harness') { throw 'Unexpected PWA manifest' }
+    wsl.exe --exec $python -I $script --verify
+    if ($LASTEXITCODE -ne 0) { throw 'The activation listener did not load the Linux user environment' }
     Write-Output 'WSL installer, pip-free upgrade, Windows startup shortcut and original cold PWA origin passed'
 } finally {
     if ($script) { wsl.exe --exec $python -I $script --cleanup }

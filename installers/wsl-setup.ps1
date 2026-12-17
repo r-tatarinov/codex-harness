@@ -8,6 +8,7 @@ param(
     [int]$Port
 )
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $wsl = "$env:SystemRoot\System32\wsl.exe"
 if (Test-Path "$env:SystemRoot\Sysnative\wsl.exe") {
     $wsl = "$env:SystemRoot\Sysnative\wsl.exe"

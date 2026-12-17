@@ -87,6 +87,11 @@ class WindowsSubsystem:
         return result.stdout.strip()
 
     def activation_command(self, port: int) -> list[str]:
+        shell = shutil.which("bash")
+        if shell is None:
+            raise RuntimeError(
+                "WSL PWA activation requires Bash to load the user environment"
+            )
         return [
             self.info["wsl"],
             "--distribution",
@@ -96,6 +101,10 @@ class WindowsSubsystem:
             "--cd",
             str(Path.home()),
             "--exec",
+            shell,
+            "-lic",
+            'exec "$@"',
+            "codex-harness",
             sys.executable,
             "-I",
             "-c",

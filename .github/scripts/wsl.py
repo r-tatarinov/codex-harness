@@ -1,13 +1,20 @@
 import json
 import os
 import sys
+from pathlib import Path
 
 from codex_harness.ui_client import PanelClient
+from codex_harness.ui_schema import ActivationState
 from codex_harness.wsl import WslLauncher
 
 
 def main() -> None:
     client = PanelClient(17865)
+    if "--verify" in sys.argv:
+        state = ActivationState(**client.process.activation.read_json())
+        environment = Path(f"/proc/{state.pid}/environ").read_bytes().split(b"\0")
+        assert b"HARNESS_WSL_LOGIN=ready" in environment
+        return
     if "--cleanup" in sys.argv:
         client.startup.set_enabled(False)
         client.process.activation.path.unlink(missing_ok=True)
