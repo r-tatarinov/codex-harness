@@ -124,6 +124,7 @@ class WslLauncher(DesktopLauncher):
         self.output = log + ".out.log"
         self.errors = log + ".err.log"
         self.input = log + ".stdin"
+        self.input_file = self.FILE(self.host.local / f"wsl-{self.identity}.stdin")
         super().__init__(port, startup=True)
         self.receipt = self.FILE(self.directory / "wsl-startup.json")
         self.activation = self.ASSETS(self.host.activation_command(self._paths[2]))
@@ -154,11 +155,13 @@ class WslLauncher(DesktopLauncher):
             self.host.local / f"wsl-{self.identity}.ico",
             self.directory / "wsl-startup.sh",
             self.host.local / f"wsl-{self.identity}.ps1",
-            self.host.local / f"wsl-{self.identity}.stdin",
         )
 
     def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
-        staged[4].write_bytes(b"")
+        if not self.input_file.path.exists():
+            self.input_file.write_bytes(b"", exclusive=True)
+        if self.input_file.path.is_symlink() or self.input_file.path.stat().st_size:
+            raise ValueError("The WSL activation input must be an empty regular file")
         shell = self.ASSETS([command[0], "-I", *command[1:]])
         staged[2].write_text(shell.shell_launcher(), encoding="utf-8")
         staged[3].write_text(

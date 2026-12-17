@@ -65,7 +65,7 @@ class LauncherAssets:
         output = "'" + stdout.replace("'", "''") + "'"
         errors = "'" + stderr.replace("'", "''") + "'"
         source = "'" + stdin.replace("'", "''") + "'"
-        return f"$ErrorActionPreference='Stop'\nStart-Process -FilePath {executable} -ArgumentList {arguments} -NoNewWindow -RedirectStandardInput {source} -RedirectStandardOutput {output} -RedirectStandardError {errors}\n"
+        return f"$ErrorActionPreference='Stop'\nStart-Process -FilePath {executable} -ArgumentList {arguments} -NoNewWindow -Wait -RedirectStandardInput {source} -RedirectStandardOutput {output} -RedirectStandardError {errors}\n"
 
     @staticmethod
     def mac_metadata() -> bytes:
