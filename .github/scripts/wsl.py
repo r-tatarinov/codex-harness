@@ -40,6 +40,7 @@ def main() -> None:
                 "shortcut": host.windows_path(client.startup.launcher.target),
                 "output": client.startup.launcher.output,
                 "errors": client.startup.launcher.errors,
+                "url": client.start(None),
             }
         )
     )

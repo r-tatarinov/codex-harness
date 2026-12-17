@@ -12,6 +12,9 @@ try {
     $state = wsl.exe --exec $python -I $script
     if ($LASTEXITCODE -ne 0) { throw 'WSL activation preparation failed' }
     $state = ($state -join "`n") | ConvertFrom-Json
+    $token = ([uri]$state.url).Fragment.Split('=')[1]
+    $headers = @{ Origin='http://127.0.0.1:17865'; 'X-Harness'='1' }
+    Invoke-RestMethod 'http://127.0.0.1:17865/session' -Method Post -Headers $headers -ContentType 'application/json' -Body (@{token=$token} | ConvertTo-Json) -SessionVariable browser | Out-Null
     wsl.exe --terminate $state.distribution
     if ($LASTEXITCODE -ne 0) { throw 'Cannot stop WSL for the cold-start check' }
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($state.shortcut)
@@ -27,6 +30,8 @@ try {
     if (!$ready) { throw 'Windows could not open the original PWA origin after cold WSL startup' }
     $manifest = Invoke-RestMethod 'http://127.0.0.1:17865/manifest.webmanifest'
     if ($manifest.name -ne 'Codex Harness') { throw 'Unexpected PWA manifest' }
+    $session = Invoke-RestMethod 'http://127.0.0.1:17865/session' -Headers $headers -WebSession $browser
+    if ($session.version -ne '0.4.3') { throw 'The existing browser session did not reconnect to the updated backend' }
     wsl.exe --exec $python -I $script --verify
     if ($LASTEXITCODE -ne 0) { throw 'The activation listener did not load the Linux user environment' }
     Write-Output 'WSL installer, pip-free upgrade, Windows startup shortcut and original cold PWA origin passed'
