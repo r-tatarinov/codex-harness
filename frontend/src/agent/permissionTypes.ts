@@ -18,7 +18,15 @@ export interface PermissionScope {
   workspace: string;
   thread?: string | null;
 }
+export type AccessMode = "inherit" | "read-only" | "auto" | "full-access";
+export interface PermissionPreview {
+  revision: string;
+  configuration_revision: string;
+  diff: string;
+}
 export interface PermissionView {
+  mode: AccessMode | "custom";
+  modes: { id: AccessMode; values: PermissionValues; allowed: boolean }[];
   values: PermissionValues;
   effective: PermissionValues;
   sources: Record<string, string>;

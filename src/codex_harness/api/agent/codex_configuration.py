@@ -41,12 +41,29 @@ class CodexConfiguration:
             )
 
     def write(self, document: CodexDocument, previous: str, proposed: str) -> None:
+        self.write_many([(document, previous, proposed)])
+
+    def write_many(self, changes: list[tuple[CodexDocument, str, str]]) -> None:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.directory.resolve() != self.directory:
             raise ValueError("Invalid Codex configuration storage")
         lock = FileLock(self.directory / "codex-write.lock")
         with lock.held():
-            document.write(proposed, previous)
+            for document, previous, _ in changes:
+                if document.read() != previous:
+                    raise ValueError(
+                        "Codex configuration changed. Refresh the preview."
+                    )
+            committed = []
+            try:
+                for document, previous, proposed in changes:
+                    if previous != proposed:
+                        document.write(proposed, previous)
+                        committed.append((document, previous, proposed))
+            except (OSError, ValueError):
+                for document, previous, proposed in reversed(committed):
+                    document.write(previous, proposed)
+                raise
 
     async def _project(
         self, document: CodexDocument, root: Path, previous: str, proposed: str

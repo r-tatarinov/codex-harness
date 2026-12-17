@@ -83,6 +83,8 @@ Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your 
 
 New chats inherit the model and reasoning effort from Codex settings; existing chats restore their own selection. Changes beside the message field stay in that chat. Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
 
+Choose **Read only**, **Default** or **Full access** in Codex permissions. Full access also approves enabled MCP tools, including external writes. Use **Inherit** to follow shared settings. Idle chats are released when their last window closes, so they can be continued in CLI or IDE.
+
 Questions appear above the composer. Send follow-up messages while Codex works, or choose **Implement plan** after planning. Chats can run in parallel; tasks in the same workspace share files.
 
 Chat opens at the latest messages. Switch chats and come back to see the reply as it streams. Scroll up for earlier history. Choose an option or type an answer to a Codex question. If the turn has ended, **Reply and continue** sends your answers in a new turn.

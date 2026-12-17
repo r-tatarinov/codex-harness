@@ -1,10 +1,12 @@
 import asyncio
 import base64
+from collections.abc import AsyncGenerator
 from pathlib import Path
 
 from ...checks.locking import FileLock
 from ..context import ProjectContext
 from ..workspace import Workspace
+from .access import AccessModes
 from .account import Account
 from .account_schema import Meter
 from .approvals import Approvals
@@ -39,6 +41,7 @@ class Agent:
         self.history = History(
             space, self.server, self.events, self.memory, self.permissions, self.mcp
         )
+        self.access = AccessModes(self.permissions, self.mcp, self.history)
         self.usage = Usage(self.history, self.account)
         self.review = Review(self.history)
         self.storage = Storage()
@@ -46,6 +49,7 @@ class Agent:
 
         self.models: dict[str, dict] = {}
         self.modes: list[str] = []
+        self.releasing: set[asyncio.Task] = set()
 
     @property
     def busy(self) -> bool:
@@ -78,17 +82,7 @@ class Agent:
             "mcpServer/startupStatus/updated",
             "mcpServer/oauthLogin/completed",
         }:
-            self.events.emit(
-                message.get("params", {}).get("threadId") or "",
-                "catalogs/changed",
-                message.get("params", {}),
-            )
-            chat = self.events.threads.get(message.get("params", {}).get("threadId"))
-            if chat and method == "mcpServer/startupStatus/updated":
-                data = message["params"]
-                chat.mcp[data["name"]] = {
-                    key: data.get(key) for key in ("status", "error", "failureReason")
-                }
+            self._mcp_event(message)
             return
         if method == "account/rateLimits/updated":
             try:
@@ -100,6 +94,41 @@ class Agent:
             )
             return
         self.events.receive(message)
+        if method == "turn/completed":
+            chat = self.events.threads.get(message["params"]["threadId"])
+            if chat is not None:
+                self.release(chat)
+
+    def _mcp_event(self, message: dict) -> None:
+        data = message.get("params", {})
+        self.events.emit(data.get("threadId") or "", "catalogs/changed", data)
+        chat = self.events.threads.get(data.get("threadId"))
+        if chat and message["method"] == "mcpServer/startupStatus/updated":
+            chat.mcp[data["name"]] = {
+                key: data.get(key) for key in ("status", "error", "failureReason")
+            }
+
+    async def stream(self, chat: Conversation) -> AsyncGenerator[bytes, None]:
+        stream = self.events.stream(chat)
+        try:
+            async for event in stream:
+                yield event
+        finally:
+            await stream.aclose()
+            self.release(chat)
+
+    def release(self, chat: Conversation) -> None:
+        if self.events.closed:
+            return
+        task = asyncio.create_task(self._release(chat))
+        self.releasing.add(task)
+        task.add_done_callback(self.releasing.discard)
+
+    async def _release(self, chat: Conversation) -> None:
+        try:
+            await self.history.release(chat)
+        except (RuntimeError, OSError, TimeoutError) as exc:
+            self.events.emit(chat.id, "error", {"message": str(exc)})
 
     async def status(self) -> dict:
         status = await self.account.read(details=False)
@@ -234,6 +263,7 @@ class Agent:
             return {"id": turn["id"]}
         finally:
             chat.starting = False
+            self.release(chat)
 
     async def answer(
         self,
@@ -328,6 +358,13 @@ class Agent:
         if not chat.turn:
             raise ValueError("No active turn")
         await self.server.call("turn/interrupt", threadId=chat.id, turnId=chat.turn)
+
+    async def close(self) -> None:
+        self.events.closed = True
+        for task in tuple(self.releasing):
+            task.cancel()
+        await asyncio.gather(*self.releasing, return_exceptions=True)
+        await self.server.close()
 
     async def metrics(
         self, project: ProjectContext, thread: str | None, workspace: str | None

@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ...agent.mcp_schema import McpOverride
+from ...agent.permission_schema import AccessMode
 
 
 class Input(BaseModel):
@@ -21,6 +22,8 @@ class WorkspaceScope(Input):
 
 class NewThread(WorkspaceScope):
     mcp: list[McpOverride] = Field(default_factory=list, max_length=100)
+    access: AccessMode | None = None
+    confirmed: bool = False
 
 
 class Thread(Input):

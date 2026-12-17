@@ -3,6 +3,7 @@ import { request } from "../api";
 import { state } from "../app";
 import { t } from "../i18n";
 import type { McpOverride } from "./mcpTypes";
+import type { AccessMode } from "./permissionTypes";
 import {
   clearTranscript,
   following,
@@ -31,6 +32,7 @@ export const search = ref("");
 export const cursor = ref<string | null>(null);
 export const issue = ref("");
 interface PromptDraft {
+  access?: AccessMode;
   selection?: { model: string; effort: string };
   mcp: McpOverride[];
   skills: { name: string; path: string }[];
@@ -51,6 +53,7 @@ function hasInput(draft: PromptDraft): boolean {
     !!draft.skills.length ||
     !!draft.selection ||
     !!draft.mcp.length ||
+    draft.access !== undefined ||
     !!draft.outgoing
   );
 }

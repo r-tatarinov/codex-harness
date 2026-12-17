@@ -12,7 +12,14 @@ from pydantic import TypeAdapter
 
 from .codex_configuration import CodexConfiguration
 from .mcp_document import McpDocument
-from .mcp_schema import McpEdit, McpOverride, McpTarget, McpValues
+from .mcp_schema import (
+    McpEdit,
+    McpOverride,
+    McpTarget,
+    McpToolPolicy,
+    McpValues,
+    ToolApproval,
+)
 from .permissions import Permissions
 from .protocol import AppServer
 from .schema import Conversation
@@ -45,7 +52,7 @@ class Mcp:
         self.permissions = permissions
 
     async def read(self, root: Path | None, chat: Conversation | None) -> dict:
-        current, document, previous, revision = await self._snapshot(root, chat)
+        current, document, previous, revision = await self.snapshot(root, chat)
         config = current["config"]
         overrides = self._overrides(previous) if chat else []
         local = (
@@ -84,11 +91,11 @@ class Mcp:
     async def preview(
         self, root: Path | None, chat: Conversation | None, change: McpEdit
     ) -> dict:
-        current, document, previous, revision = await self._snapshot(root, chat)
+        current, document, previous, revision = await self.snapshot(root, chat)
         await self._validate(
             current["config"], document, change, scoped=chat is not None, chat=chat
         )
-        proposed = self._render(document, previous, chat, change)
+        proposed = self.render(document, previous, chat, change)
         diff = (
             json.dumps(
                 {
@@ -111,13 +118,13 @@ class Mcp:
         revision: str,
     ) -> dict:
         async with self.configuration.lock:
-            current, document, previous, expected = await self._snapshot(root, chat)
+            current, document, previous, expected = await self.snapshot(root, chat)
             if expected != revision:
                 raise ValueError("MCP settings changed. Refresh the preview.")
             await self._validate(
                 current["config"], document, change, scoped=chat is not None, chat=chat
             )
-            proposed = self._render(document, previous, chat, change)
+            proposed = self.render(document, previous, chat, change)
             if chat:
                 if (
                     proposed.strip() != previous.strip()
@@ -223,7 +230,7 @@ class Mcp:
         )
 
     async def initial(self, root: Path, values: list[McpOverride]) -> dict:
-        current, document, _, _ = await self._snapshot(root, None)
+        current, document, _, _ = await self.snapshot(root, None)
         for item in values:
             await self._validate(
                 current["config"],
@@ -232,6 +239,17 @@ class Mcp:
                 scoped=True,
             )
         return self._parameters(document, values)
+
+    async def initial_access(
+        self, config: dict, chat: Conversation, values: list[McpOverride], mode: str
+    ) -> tuple[dict, list[McpOverride]]:
+        document = self.DOCUMENT(self.directory / f"{chat.id}.json")
+        effective = deepcopy(config)
+        document.patch(effective, self._parameters(document, values))
+        changes = await self.approval_changes(effective, document, "", chat, mode)
+        for change in changes:
+            values = self._updated(document, values, change)
+        return self._parameters(document, values), values
 
     def save_initial(self, chat: Conversation, values: list[McpOverride]) -> None:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -245,6 +263,65 @@ class Mcp:
         document.read()
         document.path.unlink(missing_ok=True)
         document.path.with_suffix(".json.bak").unlink(missing_ok=True)
+
+    async def approval_changes(
+        self,
+        config: dict,
+        document: McpDocument,
+        previous: str,
+        chat: Conversation | None,
+        mode: str,
+    ) -> list[McpEdit]:
+        local = (
+            [item.target for item in self._overrides(previous)]
+            if chat
+            else document.targets(tomlkit.parse(previous).unwrap())
+        )
+        targets = document.targets(config) if mode != "inherit" else local
+        if mode != "inherit":
+            for server in (await self.catalog(chat))["servers"]:
+                targets.extend(self._catalog_targets(server))
+        changes: list[McpEdit] = []
+        overrides = self._overrides(previous) if chat else []
+        approval: ToolApproval | None = None
+        if mode != "inherit":
+            approval = "approve" if mode == "full-access" else "auto"
+        for selected in targets:
+            if any(change.target == selected for change in changes):
+                continue
+            effective = deepcopy(document.entry(config, selected))
+            for item in overrides:
+                if item.target == selected:
+                    document.patch(
+                        effective, item.values.model_dump(exclude_unset=True)
+                    )
+            if mode != "inherit" and effective.get("enabled") is False:
+                continue
+            values = McpValues(
+                default_tools_approval_mode=approval,
+                tools={
+                    name: McpToolPolicy(approval_mode=approval)
+                    for name in effective.get("tools") or {}
+                },
+            )
+            changes.append(McpEdit(target=selected, values=values))
+        return changes
+
+    def _catalog_targets(self, server: dict) -> list[McpTarget]:
+        apps = {
+            tool["connectorId"]
+            for tool in server["tools"].values()
+            if tool.get("connectorId")
+        }
+        if apps:
+            return [McpTarget(kind="app", name=app) for app in sorted(apps)]
+        if server.get("pluginId"):
+            return [
+                McpTarget(kind="plugin", name=server["name"], owner=server["pluginId"])
+            ]
+        if server["name"] == "codex_apps":
+            return []
+        return [McpTarget(name=server["name"])]
 
     def _tool(self, tool: dict) -> dict:
         result = {
@@ -261,7 +338,7 @@ class Mcp:
         if not any(item["name"] == name for item in catalog["servers"]):
             raise ValueError("Select a configured MCP server")
 
-    async def _snapshot(
+    async def snapshot(
         self, root: Path | None, chat: Conversation | None
     ) -> tuple[dict, McpDocument, str, str]:
         await self.server.connect()
@@ -297,7 +374,7 @@ class Mcp:
             )
         return result
 
-    def _render(
+    def render(
         self,
         document: McpDocument,
         previous: str,
@@ -308,14 +385,17 @@ class Mcp:
         if chat is None:
             return document.render(previous, target, values, action)
         entries = self._overrides(previous)
-        current = next(
-            (
-                item.values.model_dump(exclude_unset=True)
-                for item in entries
-                if item.target == target
-            ),
-            {},
-        )
+        entries = self._updated(document, entries, change)
+        return self.OVERRIDES.dump_json(entries, exclude_unset=True).decode() + "\n"
+
+    def _updated(
+        self, document: McpDocument, entries: list[McpOverride], change: McpEdit
+    ) -> list[McpOverride]:
+        target, values, action = change.target, change.values, change.action
+        current: dict = {}
+        for item in entries:
+            if item.target == target:
+                document.patch(current, item.values.model_dump(exclude_unset=True))
         entries = [item for item in entries if item.target != target]
         if action == "upsert":
             document.patch(current, values.model_dump(exclude_unset=True))
@@ -323,7 +403,7 @@ class Mcp:
                 entries.append(
                     McpOverride(target=target, values=McpValues.model_validate(current))
                 )
-        return self.OVERRIDES.dump_json(entries, exclude_unset=True).decode() + "\n"
+        return entries
 
     async def _validate(
         self,

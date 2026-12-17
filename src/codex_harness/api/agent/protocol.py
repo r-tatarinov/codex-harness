@@ -34,7 +34,14 @@ class AppServer:
                 raise RuntimeError("Codex CLI not found on PATH")
             self.process = await asyncio.to_thread(
                 subprocess.Popen,
-                [executable, "app-server", "--listen", "stdio://"],
+                [
+                    executable,
+                    "-c",
+                    "thread_unload_delay_secs=0",
+                    "app-server",
+                    "--listen",
+                    "stdio://",
+                ],
                 cwd=Path.home(),
                 env=os.environ | {"HARNESS_REPORT_CHECKS": "1"},
                 stdin=subprocess.PIPE,

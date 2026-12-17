@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { t } from "../i18n";
-import { request } from "../api";
-import { attempt, beginThread, target, thread } from "./chat";
+import { prompt, target, thread } from "./chat";
 import PermissionsEditor from "./PermissionsEditor.vue";
 
-const scope = ref(thread.value ? "chat" : "workspace");
+const scope = ref("chat");
 const workspace = computed(() =>
   scope.value === "global" ? "global" : target.value,
 );
@@ -19,13 +18,6 @@ const options = computed(() => [
     ? []
     : [{ value: "global", label: t("source_user") }]),
 ]);
-async function create(): Promise<void> {
-  await attempt(async () => {
-    const selected = target.value;
-    const result = await request("/threads/new", { workspace: selected });
-    if (selected === target.value) beginThread(result.id, t("newChat"));
-  });
-}
 </script>
 <template>
   <div class="space-y-4">
@@ -36,13 +28,12 @@ async function create(): Promise<void> {
       :aria-label="t('permissionScope')"
     />
     <PermissionsEditor
-      v-if="scope !== 'chat' || thread"
       :key="scope + thread + workspace"
       :workspace="workspace"
-      v-bind="scope === 'chat' ? { thread } : {}"
+      v-bind="scope === 'chat' && thread ? { thread } : {}"
+      :draft="scope === 'chat' && !thread"
+      :selection="prompt.access"
+      @save="prompt.access = $event"
     />
-    <UButton v-else loading-auto @click="create">{{
-      t("configureNewChat")
-    }}</UButton>
   </div>
 </template>

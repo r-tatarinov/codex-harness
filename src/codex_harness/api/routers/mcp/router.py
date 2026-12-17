@@ -50,7 +50,8 @@ class McpRouter(Controller):
         data: JSONBody[McpCatalog],
     ) -> dict:
         _, chat = await agent.scope(project, data.workspace, data.thread)
-        return await agent.mcp.catalog(chat, data.server)
+        async with agent.history.connection(chat):
+            return await agent.mcp.catalog(chat, data.server)
 
     @post("/reload", status_code=200)
     async def reload(
@@ -70,6 +71,7 @@ class McpRouter(Controller):
         data: JSONBody[McpAuth],
     ) -> dict:
         root, chat = await agent.scope(project, data.workspace, data.thread)
-        if data.operation == "logout":
-            return await agent.mcp.logout(root, chat, data.server)
-        return await agent.mcp.login(chat, data.server)
+        async with agent.history.connection(chat):
+            if data.operation == "logout":
+                return await agent.mcp.logout(root, chat, data.server)
+            return await agent.mcp.login(chat, data.server)

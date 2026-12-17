@@ -1,3 +1,12 @@
+codex-harness (0.4.6-1) UNRELEASED; urgency=medium
+
+  * Simplify inherited Codex access modes and approve enabled MCP tools consistently.
+  * Apply per-chat access settings when creating a conversation.
+  * Release idle sessions after the last window disconnects for CLI and IDE handoff.
+  * Show MCP failure details and guard combined permission previews against changes.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Fri, 18 Dec 2026 01:15:00 +0300
+
 codex-harness (0.4.5-1) UNRELEASED; urgency=medium
 
   * Restore inherited and session-specific Codex models and reasoning effort.

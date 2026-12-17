@@ -1,6 +1,6 @@
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 
 from .approvals import Approvals
 from .schema import OUTPUT_LIMIT, Conversation, StreamingItem
@@ -76,6 +76,7 @@ class AgentEvents:
     def _disconnect(self) -> None:
         for chat in self.threads.values():
             chat.loaded = False
+            chat.unloaded.set()
             chat.turn = ""
             chat.started.set()
             chat.requests.clear()
@@ -137,6 +138,9 @@ class AgentEvents:
 
     def _update(self, chat: Conversation, method: str, data: dict) -> None:
         match method:
+            case "thread/closed":
+                chat.loaded = False
+                chat.unloaded.set()
             case "turn/started":
                 chat.turn = data["turn"]["id"]
                 chat.started.set()
@@ -232,6 +236,8 @@ class AgentEvents:
         if kind == "reasoning":
             result["text"] = "\n".join(result.pop("summary", []))
         if kind in {"commandExecution", "mcpToolCall"}:
+            if kind == "mcpToolCall" and item.get("status") == "failed":
+                result["failure"] = self._tool_error(item)
             if defer_output and item.get("status") != "inProgress":
                 result["deferred"] = bool(
                     item.get("aggregatedOutput")
@@ -242,7 +248,7 @@ class AgentEvents:
                 result["aggregatedOutput"] = self.output(item)
             result["approvalBlocked"] = (
                 "MCP tool call requires approval, but approval policy is never"
-                in result.get("aggregatedOutput", "")
+                in (result.get("failure", "") + result.get("aggregatedOutput", ""))
             )
         for field in ("text", "aggregatedOutput"):
             value = result.get(field, "")
@@ -250,6 +256,18 @@ class AgentEvents:
                 result[field] = value[:OUTPUT_LIMIT]
                 result["deferred"] = True
         return result
+
+    def _tool_error(self, item: dict) -> str:
+        error = item.get("error")
+        if isinstance(error, dict) and isinstance(error.get("message"), str):
+            return error["message"][:500]
+        if isinstance(error, str):
+            return error[:500]
+        result = item.get("result") or {}
+        for block in result.get("content") or []:
+            if block.get("type") == "text" and isinstance(block.get("text"), str):
+                return block["text"][:500]
+        return ""
 
     def close(self, stopped: bool) -> None:
         self.closed = True
@@ -270,7 +288,7 @@ class AgentEvents:
                     continue
             queue.put_nowait(event)
 
-    async def stream(self, chat: Conversation) -> AsyncIterator[bytes]:
+    async def stream(self, chat: Conversation) -> AsyncGenerator[bytes, None]:
         if self.closed:
             return
         queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue(128)

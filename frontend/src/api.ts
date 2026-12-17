@@ -2,6 +2,7 @@ import type { AgentRoutes, AgentPayloads } from "./agent/types";
 import type { Skill } from "./agent/skillTypes";
 import type { McpView, McpRuntime, McpChange } from "./agent/mcpTypes";
 import type {
+  AccessMode,
   PermissionScope,
   PermissionValues,
   PermissionView,
@@ -48,7 +49,11 @@ interface Routes extends AgentRoutes, UsageRoutes {
   };
   "/skills/configure": { enabled: boolean };
   "/permissions/read": PermissionView;
-  "/permissions/preview": PermissionView;
+  "/permissions/preview": {
+    revision: string;
+    configuration_revision: string;
+    diff: string;
+  };
   "/permissions/apply": PermissionView;
   "/application/window": { opened: boolean };
   "/application/startup": { enabled: boolean };
@@ -92,10 +97,14 @@ interface Payloads extends AgentPayloads, UsagePayloads {
     enabled: boolean;
     confirmed: true;
   };
-  "/permissions/read": PermissionScope;
-  "/permissions/preview": PermissionScope & { values: PermissionValues };
+  "/permissions/read": PermissionScope & { draft?: boolean };
+  "/permissions/preview": PermissionScope & {
+    values: PermissionValues;
+    mode?: AccessMode | null;
+  };
   "/permissions/apply": PermissionScope & {
     values: PermissionValues;
+    mode?: AccessMode | null;
     revision: string;
     confirmed: true;
   };

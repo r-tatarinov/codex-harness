@@ -56,7 +56,7 @@ class AgentRouter(Controller):
         data: JSONBody[Thread],
     ) -> Stream:
         chat = await agent.thread(project, data.thread)
-        return Stream(agent.events.stream(chat), media_type="text/event-stream")
+        return Stream(agent.stream(chat), media_type="text/event-stream")
 
     @post("/approvals/respond", status_code=200)
     async def respond(
@@ -96,7 +96,9 @@ class ThreadsRouter(Controller):
         data: JSONBody[NewThread],
     ) -> dict:
         await agent.server.connect()
-        chat = await agent.history.create(project, data.workspace, data.mcp)
+        chat = await agent.history.create(
+            project, data.workspace, data.mcp, data.access, data.confirmed
+        )
         return {
             "id": chat.id,
             "workspace": chat.workspace,

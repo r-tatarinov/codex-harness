@@ -1,6 +1,7 @@
 import type { Meter } from "../usage/types";
 import type { Message } from "../i18n";
 import type { McpOverride } from "./mcpTypes";
+import type { AccessMode } from "./permissionTypes";
 
 export interface Model {
   model: string;
@@ -40,6 +41,7 @@ export interface InputQuestion {
 }
 export interface Item {
   approvalBlocked?: boolean;
+  failure?: string;
   clientId?: string | null;
   turnId: string;
   delivery?: "async" | null;
@@ -228,6 +230,8 @@ export interface AgentPayloads {
   "/threads/new": {
     workspace: string;
     mcp?: McpOverride[];
+    access?: AccessMode | null;
+    confirmed?: boolean;
   };
   "/threads/read": {
     thread: string;

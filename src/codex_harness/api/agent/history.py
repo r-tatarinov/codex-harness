@@ -2,6 +2,8 @@ import asyncio
 import base64
 import json
 import tempfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from ...checks.config import HARNESS_ROOT
@@ -11,6 +13,7 @@ from .events import AgentEvents
 from .mcp import Mcp
 from .mcp_schema import McpOverride
 from .memory import Memory
+from .permission_schema import ACCESS_MODES, AccessMode, PermissionValues
 from .permissions import Permissions
 from .protocol import AppServer
 from .schema import OUTPUT_LIMIT, Conversation
@@ -163,7 +166,11 @@ class History:
         project: ProjectContext,
         workspace: str,
         mcp: list[McpOverride] | None = None,
+        access: AccessMode | None = None,
+        confirmed: bool = False,
     ) -> Conversation:
+        if access is not None and not confirmed:
+            raise ValueError("Confirm the selected access mode")
         root = await asyncio.to_thread(self.workspace_root, project, workspace)
         if workspace == "global":
             self.GENERAL.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -176,16 +183,70 @@ class History:
         options = await self.options(workspace, enabled)
         if mcp:
             options["config"].update(await self.mcp.initial(root, mcp))
-        started = await self.server.call("thread/start", cwd=str(root), **options)
+        started, selected = await self._start(
+            root, workspace, options, mcp or [], access
+        )
         if Path(started["cwd"]) != root:
             raise ValueError("Unexpected Codex working directory")
         chat = self._register(started["thread"], workspace)
         chat.configure(started)
         chat.loaded = True
         chat.memory = enabled
-        if mcp:
-            await asyncio.to_thread(self.mcp.save_initial, chat, mcp)
+        values = ACCESS_MODES[access] if access not in (None, "inherit") else None
+        await self._save_initial(chat, values, selected)
         return chat
+
+    async def _start(
+        self,
+        root: Path,
+        workspace: str,
+        options: dict,
+        selected: list[McpOverride],
+        access: AccessMode | None,
+    ) -> tuple[dict, list[McpOverride]]:
+        if access in (None, "inherit"):
+            started = await self.server.call("thread/start", cwd=str(root), **options)
+            return started, selected
+        snapshot = await self.permissions.snapshot(root)
+        values = ACCESS_MODES[access]
+        self.permissions.validate(snapshot, values, None, general=workspace == "global")
+        requested = values.model_dump(exclude_none=True)
+        snapshot.values = requested
+        snapshot.effective.update(requested)
+        started = await self.server.call(
+            "thread/start", cwd=str(root), ephemeral=True, **options
+        )
+        probe = self._register(started["thread"], workspace)
+        probe.loaded = True
+        try:
+            mcp, selected = await self.mcp.initial_access(
+                snapshot.native, probe, selected, access
+            )
+            options["config"].update(mcp)
+            options.update(self.permissions.parameters(probe, snapshot).thread)
+            started = await self.server.call("thread/start", cwd=str(root), **options)
+            return started, selected
+        finally:
+            await self._unsubscribe(probe)
+            self.events.threads.pop(probe.id, None)
+
+    async def _save_initial(
+        self,
+        chat: Conversation,
+        values: PermissionValues | None,
+        selected: list[McpOverride],
+    ) -> None:
+        try:
+            if values is not None:
+                await asyncio.to_thread(self.permissions.save_initial, chat, values)
+            if selected:
+                await asyncio.to_thread(self.mcp.save_initial, chat, selected)
+        except (OSError, ValueError):
+            await self._unsubscribe(chat)
+            await asyncio.to_thread(self.permissions.forget, chat)
+            await asyncio.to_thread(self.mcp.forget, chat)
+            self.events.threads.pop(chat.id, None)
+            raise
 
     async def options(self, workspace: str, memory: bool) -> dict:
         config: dict[str, object] = {
@@ -239,7 +300,7 @@ class History:
         return self.events.threads.setdefault(chat.id, chat)
 
     async def refresh_settings(self, chat: Conversation) -> None:
-        if chat.loaded and not chat.rollout:
+        if chat.loaded and not chat.rollout and not chat.started.is_set():
             return
         response = await self.server.call(
             "thread/read", threadId=chat.id, includeTurns=False
@@ -438,7 +499,40 @@ class History:
                 return {"text": output[offset:end], "more": end < len(output)}
         raise ValueError("Output unavailable")
 
+    @asynccontextmanager
+    async def connection(self, chat: Conversation | None) -> AsyncIterator[None]:
+        if chat is not None and not chat.loaded:
+            await self.resume(chat)
+        try:
+            yield
+        finally:
+            if chat is not None:
+                await self.release(chat)
+
     async def resume(self, chat: Conversation) -> dict:
+        async with chat.lifecycle:
+            return await self._resume(chat)
+
+    async def release(self, chat: Conversation) -> None:
+        async with chat.lifecycle:
+            if chat.turn or chat.starting or chat in self.events.listeners.values():
+                return
+            if chat.loaded and chat.started.is_set() and not chat.rollout:
+                await self.refresh_settings(chat)
+                if chat.turn or chat.starting or chat in self.events.listeners.values():
+                    return
+            if chat.loaded and chat.rollout and chat.rollout.is_file():
+                await self._unsubscribe(chat)
+
+    async def _unsubscribe(self, chat: Conversation) -> None:
+        chat.unloaded.clear()
+        result = await self.server.call("thread/unsubscribe", threadId=chat.id)
+        if result.get("status") in {"notLoaded", "notSubscribed"}:
+            chat.loaded = False
+            return
+        await asyncio.wait_for(chat.unloaded.wait(), 10)
+
+    async def _resume(self, chat: Conversation) -> dict:
         enabled = self.memory.enabled(chat)
         permissions = await self.permissions.runtime(chat)
         mcp, mcp_revision = await asyncio.to_thread(self.mcp.overrides, chat)
@@ -457,18 +551,8 @@ class History:
             if chat.memory != enabled:
                 await self.memory.set_mode(chat, enabled)
             return permissions.turn
-        if chat.loaded and chat.mcp_revision == mcp_revision:
-            await self.server.call(
-                "thread/settings/update", threadId=chat.id, **permissions.turn
-            )
-            if chat.memory != enabled:
-                await self.memory.set_mode(chat, enabled)
-            chat.permission_revision = permissions.revision
-            chat.configure(permissions.thread)
-            return {}
         if chat.loaded:
-            await self.server.call("thread/unsubscribe", threadId=chat.id)
-            chat.loaded = False
+            await self._unsubscribe(chat)
         options = await self.options(chat.workspace, enabled)
         options["config"].update(mcp)
         options.update(permissions.thread)

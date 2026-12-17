@@ -50,7 +50,7 @@ def create_app(
     agent = Agent(state.workspace, session.directory)
     state.agent = agent
     return Litestar(
-        on_shutdown=[agent.server.close],
+        on_shutdown=[agent.close],
         route_handlers=[
             includes_routes(local),
             create_static_files_router(path="/", directories=[static], html_mode=True),

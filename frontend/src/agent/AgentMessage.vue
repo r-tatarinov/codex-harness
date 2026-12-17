@@ -136,6 +136,12 @@ async function copy(): Promise<void> {
     >
       <summary class="font-mono cursor-pointer">
         {{ item.command || item.tool || item.type }} · {{ item.status }}
+        <span
+          v-if="item.failure"
+          class="block mt-1 text-error whitespace-pre-wrap"
+        >
+          {{ item.failure }}
+        </span>
       </summary>
       <template v-if="open">
         <ItemOutput v-if="item.deferred" :item="item" />

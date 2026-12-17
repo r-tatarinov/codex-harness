@@ -24,6 +24,8 @@ class ChatProtocol(AppServer):
         await asyncio.sleep(0)
         if method == "config/read":
             return {"config": self.config, "origins": {}, "layers": []}
+        if method == "thread/read":
+            return {"thread": {"id": params["threadId"], "path": None}}
         if method == "turn/steer":
             return {"turnId": params["expectedTurnId"]}
         if method == "turn/start":
@@ -86,6 +88,7 @@ class ChatSmoke:
         self.streaming()
         self.legacy_history()
         await self.model_selection()
+        await asyncio.gather(*self.agent.releasing)
         print(
             "Chat smoke: parallel tasks, steering, plans, questions and bounded output passed"
         )
@@ -252,6 +255,16 @@ class ChatSmoke:
         assert preview["deferred"] and "summary" not in preview
         assert len(preview["text"]) == OUTPUT_LIMIT
         assert len(self.agent.events.output(reasoning)) == OUTPUT_LIMIT * 2
+        failed = {
+            "type": "mcpToolCall",
+            "id": "failed-tool",
+            "status": "failed",
+            "error": {"message": "HTTP 404: fixture not found"},
+        }
+        preview = self.agent.events.item(failed, "turn", defer_output=True)
+        assert preview["failure"] == "HTTP 404: fixture not found"
+        assert not preview["approvalBlocked"]
+        assert preview["deferred"] and "aggregatedOutput" not in preview
 
     def legacy_history(self) -> None:
         history = self.agent.history

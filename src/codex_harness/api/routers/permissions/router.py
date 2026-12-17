@@ -4,7 +4,7 @@ from litestar.params import JSONBody
 
 from ...agent.service import Agent
 from ...context import ProjectContext
-from .schemas import PermissionApply, PermissionPreview, PermissionScope
+from .schemas import PermissionApply, PermissionPreview, PermissionRead
 
 
 class PermissionsRouter(Controller):
@@ -15,10 +15,12 @@ class PermissionsRouter(Controller):
         self,
         agent: NamedDependency[Agent],
         project: NamedDependency[ProjectContext],
-        data: JSONBody[PermissionScope],
+        data: JSONBody[PermissionRead],
     ) -> dict:
         root, chat = await agent.scope(project, data.workspace, data.thread)
-        return await agent.permissions.read(root, chat)
+        return await agent.access.read(
+            root, chat, general=data.draft and data.workspace == "global"
+        )
 
     @post("/preview", status_code=200)
     async def preview(
@@ -28,7 +30,7 @@ class PermissionsRouter(Controller):
         data: JSONBody[PermissionPreview],
     ) -> dict:
         root, chat = await agent.scope(project, data.workspace, data.thread)
-        return await agent.permissions.preview(root, chat, data.values)
+        return await agent.access.preview(root, chat, data.values, data.mode)
 
     @post("/apply", status_code=200)
     async def apply(
@@ -39,4 +41,6 @@ class PermissionsRouter(Controller):
     ) -> dict:
         root, chat = await agent.scope(project, data.workspace, data.thread)
         agent.configuration_idle(root, chat)
-        return await agent.permissions.apply(root, chat, data.values, data.revision)
+        return await agent.access.apply(
+            root, chat, data.values, data.mode, data.revision
+        )

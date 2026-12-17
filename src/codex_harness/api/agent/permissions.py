@@ -33,17 +33,17 @@ class Permissions:
         self.lock = self.configuration.lock
 
     async def read(self, root: Path | None, chat: Conversation | None) -> dict:
-        snapshot = await self._snapshot(root, chat)
-        return self._view(snapshot)
+        snapshot = await self.snapshot(root, chat)
+        return self.view(snapshot)
 
     async def preview(
         self, root: Path | None, chat: Conversation | None, values: PermissionValues
     ) -> dict:
-        snapshot = await self._snapshot(root, chat)
-        self._validate(snapshot, values, chat)
+        snapshot = await self.snapshot(root, chat)
+        self.validate(snapshot, values, chat)
         document = self.DOCUMENT(snapshot.path, chat=chat is not None)
         proposed = document.render(snapshot.previous, values)
-        return self._view(snapshot) | {
+        return self.view(snapshot) | {
             "diff": document.diff(snapshot.previous, proposed),
             "migration": (
                 "sandbox_workspace_write"
@@ -64,12 +64,12 @@ class Permissions:
         revision: str,
     ) -> dict:
         async with self.lock:
-            snapshot = await self._snapshot(root, chat)
+            snapshot = await self.snapshot(root, chat)
             if snapshot.revision != revision:
                 raise ValueError(
                     "Permission configuration changed. Refresh the preview."
                 )
-            self._validate(snapshot, values, chat)
+            self.validate(snapshot, values, chat)
             document = self.DOCUMENT(snapshot.path, chat=chat is not None)
             proposed = document.render(snapshot.previous, values)
             if chat is not None:
@@ -84,6 +84,11 @@ class Permissions:
 
     async def runtime(self, chat: Conversation) -> PermissionRuntime:
         snapshot = await self._configuration(chat.root, chat)
+        return self.parameters(chat, snapshot)
+
+    def parameters(
+        self, chat: Conversation, snapshot: PermissionSnapshot
+    ) -> PermissionRuntime:
         values = snapshot.effective
         options = {}
         for source, target in (
@@ -111,13 +116,20 @@ class Permissions:
             snapshot.revision,
         )
 
+    def save_initial(self, chat: Conversation, values: PermissionValues) -> None:
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        document = self.DOCUMENT(self._path(chat.root, chat), chat=True)
+        self.configuration.write(
+            document, "", values.model_dump_json(exclude_none=True)
+        )
+
     def forget(self, chat: Conversation) -> None:
         document = self.DOCUMENT(self._path(chat.root, chat), chat=True)
         document.read()
         document.path.unlink(missing_ok=True)
         document.path.with_suffix(".json.bak").unlink(missing_ok=True)
 
-    async def _snapshot(
+    async def snapshot(
         self, root: Path | None, chat: Conversation | None = None
     ) -> PermissionSnapshot:
         snapshot = await self._configuration(root, chat)
@@ -211,11 +223,13 @@ class Permissions:
             return self.directory / f"{chat.id}.json"
         return root / ".codex/config.toml" if root else self.server.home / "config.toml"
 
-    def _validate(
+    def validate(
         self,
         snapshot: PermissionSnapshot,
         values: PermissionValues,
         chat: Conversation | None,
+        *,
+        general: bool = False,
     ) -> None:
         requested = values.model_dump(exclude_none=True)
         if (
@@ -234,10 +248,8 @@ class Permissions:
                 "This permission profile is unavailable or restricted by Codex"
             )
         if (
-            chat is not None
-            and chat.workspace == "global"
-            and profile not in (None, ":read-only", ":workspace")
-        ):
+            general or (chat is not None and chat.workspace == "global")
+        ) and profile not in (None, ":read-only", ":workspace"):
             raise ValueError("General chats cannot grant additional access")
 
     def _allowed(self, requirements: dict, values: dict) -> None:
@@ -254,7 +266,7 @@ class Permissions:
             ):
                 raise ValueError(f"Codex requirements restrict {field}")
 
-    def _view(self, snapshot: PermissionSnapshot) -> dict:
+    def view(self, snapshot: PermissionSnapshot) -> dict:
         return {
             "values": snapshot.values,
             "effective": snapshot.effective,

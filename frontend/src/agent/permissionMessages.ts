@@ -1,4 +1,11 @@
 export const permissionMessages = {
+  permissionMode: ["Access mode", "Режим доступа"],
+  permissionCustom: ["Configured in Codex", "Настроено в Codex"],
+  permissionDefault: ["Default", "Обычный"],
+  permissionFullMode: [
+    "Commands can access the whole system. All enabled MCP tools are approved, including changes in external services.",
+    "Команды получают доступ ко всей системе. Разрешены все включённые MCP-инструменты, включая изменения во внешних сервисах.",
+  ],
   noApprovalChoices: [
     "Codex did not offer an available decision for this request. You can stop the task.",
     "Codex не предложил доступных решений для этого запроса. Задачу можно остановить.",

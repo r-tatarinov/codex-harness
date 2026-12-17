@@ -35,6 +35,8 @@ class Conversation:
     root: Path
     workspace: str
     loaded: bool = False
+    lifecycle: asyncio.Lock = field(default_factory=asyncio.Lock)
+    unloaded: asyncio.Event = field(default_factory=asyncio.Event)
     model: str = ""
     effort: str = ""
     routing: dict | None = None

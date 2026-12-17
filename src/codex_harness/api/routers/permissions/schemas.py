@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from ...agent.permission_schema import PermissionValues
+from ...agent.permission_schema import AccessMode, PermissionValues
 from ...project_schema import ExplicitConsent
 from ..agent.schemas import WorkspaceScope
 
@@ -9,8 +9,13 @@ class PermissionScope(WorkspaceScope):
     thread: str | None = Field(default=None, pattern="^[a-zA-Z0-9_-]{1,128}$")
 
 
+class PermissionRead(PermissionScope):
+    draft: bool = False
+
+
 class PermissionPreview(PermissionScope):
     values: PermissionValues
+    mode: AccessMode | None = None
 
 
 class PermissionApply(PermissionPreview):

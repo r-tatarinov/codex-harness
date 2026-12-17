@@ -5,21 +5,31 @@ import shutil
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from codex_harness.checks.projects.policy import ProjectPolicy
 
+from codex_harness.api.agent.access import AccessModes
+from codex_harness.api.agent.approvals import Approvals
 from codex_harness.api.agent.codex_configuration import CodexConfiguration
+from codex_harness.api.agent.events import AgentEvents
+from codex_harness.api.agent.history import History
 from codex_harness.api.agent.mcp import Mcp
 from codex_harness.api.agent.mcp_schema import (
     McpEdit,
     McpOverride,
     McpTarget,
+    McpToolPolicy,
     McpValues,
 )
+from codex_harness.api.agent.memory import Memory
+from codex_harness.api.agent.permission_schema import AccessMode, PermissionValues
 from codex_harness.api.agent.permissions import Permissions
 from codex_harness.api.agent.protocol import AppServer
 from codex_harness.api.agent.schema import Conversation
+from codex_harness.api.context import ProjectContext
+from codex_harness.api.project_schema import ProjectRef
+from codex_harness.api.workspace import Workspace
 
 
 class McpSmoke:
@@ -31,9 +41,13 @@ class McpSmoke:
         (self.root / ".git").mkdir(parents=True)
         self.config = self.home / "config.toml"
         self.config.write_text(
-            f'approval_policy = "on-request"\n# Preserve instructions\n[projects.{json.dumps(str(self.root))}]\ntrust_level="trusted"\n'
+            '# Preserve instructions\napproval_policy = "on-request"\n'
+            'sandbox_mode="workspace-write"\n'
+            "[sandbox_workspace_write]\nnetwork_access=true\n"
+            f'[projects.{json.dumps(str(self.root))}]\ntrust_level="trusted"\n'
         )
-        self.server = AppServer(lambda message: None)
+        self.server = AppServer(self.receive)
+        self.events = AgentEvents(Approvals(self.server))
         self.writer = CodexConfiguration(
             self.server, directory / "panel", directory / "harness"
         )
@@ -41,6 +55,17 @@ class McpSmoke:
             self.server, directory / "panel", configuration=self.writer
         )
         self.mcp = Mcp(self.server, directory / "panel", self.writer, self.permissions)
+        memory = Memory(self.server)
+        memory.directory = directory / "notes"
+        self.history = History(
+            Mock(spec=Workspace),
+            self.server,
+            self.events,
+            memory,
+            self.permissions,
+            self.mcp,
+        )
+        self.access = AccessModes(self.permissions, self.mcp, self.history)
         self.target = McpTarget(name="fixture")
 
     async def run(self) -> None:
@@ -51,6 +76,9 @@ class McpSmoke:
             await self.configuration()
             await self.connections()
             await self.chat_overrides()
+            await self.access_modes()
+            await self.handoff()
+            await self.initial_modes()
             await self.project_settings()
             await self.conflicts()
             await self.authorization()
@@ -61,8 +89,11 @@ class McpSmoke:
             else:
                 os.environ["CODEX_HOME"] = original
         print(
-            "Native MCP config, redaction, chat overrides, catalog and stale-write checks passed"
+            "Native MCP access modes, handoff, redaction, overrides and stale-write checks passed"
         )
+
+    def receive(self, message: dict) -> None:
+        self.events.receive(message)
 
     async def configuration(self) -> None:
         fixture = Path(__file__).with_name("mcp_fixture.py").resolve()
@@ -72,6 +103,7 @@ class McpSmoke:
                 command=sys.executable,
                 args=[str(fixture)],
                 env={"FIXTURE_TOKEN": "fixture-sentinel"},
+                tools={"review_fixture": McpToolPolicy(approval_mode="prompt")},
             ),
         )
         before = self.config.read_bytes()
@@ -124,6 +156,7 @@ class McpSmoke:
         if header.get("path"):
             chat.rollout = Path(header["path"])
         self.chat = chat
+        self.events.threads[chat.id] = chat
 
     async def chat_overrides(self) -> None:
         assert self.chat.rollout and self.chat.rollout.is_file()
@@ -133,10 +166,7 @@ class McpSmoke:
         await self.mcp.apply(self.root, self.chat, change, preview["revision"])
         assert self.config.read_bytes() == before
         config, _ = self.mcp.overrides(self.chat)
-        await self.server.call("thread/unsubscribe", threadId=self.chat.id)
-        await self.server.call(
-            "thread/resume", threadId=self.chat.id, config=config, excludeTurns=True
-        )
+        await self.history.resume(self.chat)
         try:
             await self.server.call(
                 "mcpServer/tool/call",
@@ -154,10 +184,7 @@ class McpSmoke:
         await self.mcp.apply(self.root, self.chat, restore, preview["revision"])
         config, _ = self.mcp.overrides(self.chat)
         assert config == {}
-        await self.server.call("thread/unsubscribe", threadId=self.chat.id)
-        await self.server.call(
-            "thread/resume", threadId=self.chat.id, config=config, excludeTurns=True
-        )
+        await self.history.resume(self.chat)
         result = await self.server.call(
             "mcpServer/tool/call",
             threadId=self.chat.id,
@@ -167,6 +194,148 @@ class McpSmoke:
         )
         assert "fixture-ok" in json.dumps(result)
         assert self.config.read_bytes() == before
+
+    async def access_modes(self) -> None:
+        viewer: asyncio.Queue = asyncio.Queue()
+        self.events.listeners[viewer] = self.chat
+        values = PermissionValues()
+        before = self.config.read_bytes()
+        plan = await self.access.preview(None, None, values, "full-access")
+        assert self.config.read_bytes() == before
+        assert "fixture-sentinel" not in plan["diff"]
+        assert "network_access" in plan["diff"]
+        view = await self.access.apply(
+            None, None, values, "full-access", plan["revision"]
+        )
+        assert view["mode"] == "full-access"
+        assert view["effective"]["approval_policy"] == "never"
+        mcp = await self.mcp.read(None, None)
+        policy = mcp["servers"][0]["settings"]
+        assert policy["default_tools_approval_mode"] == "approve"
+        assert policy["tools"]["review_fixture"]["approval_mode"] == "approve"
+        assert "# Preserve instructions" in self.config.read_text()
+        assert "fixture-sentinel" in self.config.read_text()
+        assert "sandbox_workspace_write" not in self.config.read_text()
+        await self.history.resume(self.chat)
+        assert self.chat.approval == "never"
+        result = await self.server.call(
+            "mcpServer/tool/call",
+            threadId=self.chat.id,
+            server="fixture",
+            tool="review_fixture",
+            arguments={},
+        )
+        assert "fixture-ok" in json.dumps(result)
+        assert not self.chat.requests
+        plan = await self.access.preview(self.root, None, values, "auto")
+        await self.access.apply(self.root, None, values, "auto", plan["revision"])
+        await self.history.resume(self.chat)
+        assert self.chat.approval == "on-request"
+        before = self.config.read_bytes()
+        plan = await self.access.preview(self.root, self.chat, values, "full-access")
+        await self.access.apply(
+            self.root, self.chat, values, "full-access", plan["revision"]
+        )
+        assert self.config.read_bytes() == before
+        await self.history.resume(self.chat)
+        assert self.chat.approval == "never"
+        plan = await self.access.preview(self.root, self.chat, values, "inherit")
+        await self.access.apply(
+            self.root, self.chat, values, "inherit", plan["revision"]
+        )
+        await self.history.resume(self.chat)
+        assert self.chat.approval == "on-request"
+        await self.access_conflicts()
+        del self.events.listeners[viewer]
+
+    async def access_conflicts(self) -> None:
+        values = PermissionValues()
+        plan = await self.access.preview(self.root, self.chat, values, "full-access")
+        catalog = await self.mcp.catalog(self.chat)
+        catalog["servers"].append(
+            {
+                "name": "codex_apps",
+                "tools": {"fixture": {"connectorId": "fixture-app"}},
+            }
+        )
+        with patch.object(self.mcp, "catalog", AsyncMock(return_value=catalog)):
+            try:
+                await self.access.apply(
+                    self.root, self.chat, values, "full-access", plan["revision"]
+                )
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("A changed MCP inventory was not reviewed")
+        change = McpEdit(
+            target=self.target,
+            values=McpValues(
+                tools={"read_fixture": McpToolPolicy(approval_mode="prompt")}
+            ),
+        )
+        preview = await self.mcp.preview(self.root, self.chat, change)
+        await self.mcp.apply(self.root, self.chat, change, preview["revision"])
+        try:
+            await self.access.apply(
+                self.root, self.chat, values, "full-access", plan["revision"]
+            )
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("A stale combined access plan was accepted")
+        plan = await self.access.preview(self.root, self.chat, values, "full-access")
+        permission_file = self.permissions.directory / f"{self.chat.id}.json"
+        before = permission_file.read_text()
+        with patch.object(
+            self.mcp.DOCUMENT, "write", side_effect=OSError("fixture disk error")
+        ):
+            try:
+                await self.access.apply(
+                    self.root, self.chat, values, "full-access", plan["revision"]
+                )
+            except OSError:
+                pass
+            else:
+                raise AssertionError("A failed MCP write was reported as saved")
+        assert permission_file.read_text() == before
+
+    async def handoff(self) -> None:
+        first: asyncio.Queue = asyncio.Queue()
+        second: asyncio.Queue = asyncio.Queue()
+        self.events.listeners.update({first: self.chat, second: self.chat})
+        await self.history.release(self.chat)
+        assert self.chat.loaded
+        del self.events.listeners[first]
+        await self.history.release(self.chat)
+        assert self.chat.loaded
+        del self.events.listeners[second]
+        self.chat.turn = "synthetic-active-turn"
+        await self.history.release(self.chat)
+        assert self.chat.loaded
+        self.chat.turn = ""
+        self.chat.rollout = None
+        self.chat.started.set()
+        await self.history.release(self.chat)
+        assert not self.chat.loaded and self.chat.unloaded.is_set()
+        plan = await self.access.preview(
+            self.root, self.chat, PermissionValues(), "full-access"
+        )
+        assert plan["revision"] and not self.chat.loaded
+        other = AppServer(lambda message: None)
+        await other.connect()
+        try:
+            response = await other.call(
+                "thread/resume", threadId=self.chat.id, excludeTurns=True
+            )
+            assert Path(response["cwd"]) == self.root
+        finally:
+            await other.close()
+        await self.server.call("thread/read", threadId=self.chat.id, includeTurns=False)
+        assert not self.chat.loaded
+        await asyncio.gather(
+            self.history.resume(self.chat), self.history.resume(self.chat)
+        )
+        assert self.chat.loaded
 
     async def conflicts(self) -> None:
         change = McpEdit(target=self.target, values=McpValues(enabled=False))
@@ -179,8 +348,60 @@ class McpSmoke:
         else:
             raise AssertionError("Stale MCP configuration was accepted")
 
+    async def initial_modes(self) -> None:
+        project = Mock(
+            spec=ProjectContext, root=self.root, ref=ProjectRef.from_root(self.root)
+        )
+        before = self.config.read_bytes()
+        policies: dict[AccessMode, str] = {
+            "full-access": "never",
+            "auto": "on-request",
+            "read-only": "on-request",
+        }
+        for mode, policy in policies.items():
+            chat = await self.history.create(
+                project, project.ref.id, access=mode, confirmed=True
+            )
+            assert chat.approval == policy
+            assert self.config.read_bytes() == before
+            runtime = await self.permissions.runtime(chat)
+            assert runtime.thread["approvalPolicy"] == policy
+            assert (
+                runtime.thread["permissions"]
+                == {
+                    "full-access": ":danger-full-access",
+                    "auto": ":workspace",
+                    "read-only": ":read-only",
+                }[mode]
+            )
+            catalog = await self.mcp.read(self.root, chat)
+            assert catalog["servers"][0]["settings"]["default_tools_approval_mode"] == (
+                "approve" if mode == "full-access" else "auto"
+            )
+            await self.history._unsubscribe(chat)
+        try:
+            await self.history.create(project, project.ref.id, access="full-access")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("An unconfirmed initial access mode was accepted")
+        general = Mock(
+            spec=ProjectContext,
+            root=self.root,
+            ref=ProjectRef(id="global", name="Global", root=""),
+        )
+        with patch.object(self.history, "GENERAL", self.directory / "general"):
+            try:
+                await self.history.create(
+                    general, "global", access="full-access", confirmed=True
+                )
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("A general chat received full filesystem access")
+
     async def project_settings(self) -> None:
-        (self.root / ".codex").mkdir()
+        (self.root / ".codex").mkdir(exist_ok=True)
         (self.root / ".codex/harness.toml").write_text(
             'schema_version=1\nlanguages=["python"]\nanalyzers=["ruff"]\n'
         )

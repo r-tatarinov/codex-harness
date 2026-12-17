@@ -58,10 +58,21 @@ async function send(): Promise<void> {
   if (draft !== prompt.value) return;
   const id =
     current ||
-    (await request("/threads/new", { workspace, mcp: draft.mcp })).id;
+    (
+      await request("/threads/new", {
+        workspace,
+        mcp: draft.mcp,
+        access: draft.access ?? null,
+        confirmed: draft.access !== undefined,
+      })
+    ).id;
   if (draft !== prompt.value) return;
   const message = text.trim() || t("fileComment");
-  if (!current) beginThread(id, message);
+  if (!current) {
+    beginThread(id, message);
+    delete draft.access;
+    draft.mcp = [];
+  }
   const content = {
     thread: id,
     text: message,
