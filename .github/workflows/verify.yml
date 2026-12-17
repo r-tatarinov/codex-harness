@@ -81,6 +81,10 @@ jobs:
     needs: distribution
     runs-on: windows-2022
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [1, 2]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -98,7 +102,7 @@ jobs:
       - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4
         with:
           distribution: Ubuntu-24.04
-          wsl-version: 1
+          wsl-version: ${{ matrix.version }}
           additional-packages: python3-venv
       - name: Prepare an older installation without pip
         shell: wsl-bash {0}
