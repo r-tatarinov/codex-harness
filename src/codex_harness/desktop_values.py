@@ -57,14 +57,15 @@ class LauncherAssets:
         script = f"$ErrorActionPreference='Stop'; $shell=New-Object -ComObject WScript.Shell; $link=$shell.CreateShortcut({filename}); $link.TargetPath={executable}; $link.Arguments={arguments}; $link.IconLocation={image}; $link.Description='Codex Harness desktop launcher'; $link.WindowStyle=7; $link.Save()"
         return base64.b64encode(script.encode("utf-16le")).decode("ascii")
 
-    def windows_background_script(self, stdout: str, stderr: str) -> str:
+    def windows_background_script(self, stdin: str, stdout: str, stderr: str) -> str:
         executable = "'" + self.command[0].replace("'", "''") + "'"
         arguments = (
             "'" + subprocess.list2cmdline(self.command[1:]).replace("'", "''") + "'"
         )
         output = "'" + stdout.replace("'", "''") + "'"
         errors = "'" + stderr.replace("'", "''") + "'"
-        return f"$ErrorActionPreference='Stop'\nStart-Process -FilePath {executable} -ArgumentList {arguments} -WindowStyle Hidden -RedirectStandardOutput {output} -RedirectStandardError {errors}\n"
+        source = "'" + stdin.replace("'", "''") + "'"
+        return f"$ErrorActionPreference='Stop'\nStart-Process -FilePath {executable} -ArgumentList {arguments} -NoNewWindow -RedirectStandardInput {source} -RedirectStandardOutput {output} -RedirectStandardError {errors}\n"
 
     @staticmethod
     def mac_metadata() -> bytes:
