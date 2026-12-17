@@ -78,15 +78,23 @@ jobs:
         run: python .github/scripts/desktop.py
 
   wsl:
-    needs: native-installers
+    needs: distribution
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - uses: actions/download-artifact@v6
         with:
-          name: desktop-installer-windows
-          path: native-dist/
+          name: python-package-distributions
+          path: dist/
+      - name: Build the portable installer payload
+        shell: bash
+        env:
+          INSTALLER_PLATFORM: payload
+        run: bash .github/scripts/native.sh
       - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4
         with:
           distribution: Ubuntu-24.04
