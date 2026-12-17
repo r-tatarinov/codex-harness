@@ -1,5 +1,5 @@
 set -eu
-root=$(mktemp -d /tmp/harness-wsl.XXXXXXXX)
+root=$(mktemp -d "$HOME/harness-wsl.XXXXXXXX")
 python3 -m venv "$root/python environment"
 "$root/python environment/bin/python" -m pip install 'codex-harness[pwa]==0.3.3'
 "$root/python environment/bin/python" -m pip uninstall -y pip
