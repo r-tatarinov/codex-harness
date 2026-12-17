@@ -98,7 +98,7 @@ class WindowsSubsystem:
             "--user",
             getpass.getuser(),
             "--cd",
-            str(Path.home()),
+            "~",
             "--exec",
             shell,
             "-li",
