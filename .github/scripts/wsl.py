@@ -32,8 +32,8 @@ def main() -> None:
     assert isinstance(client.startup.launcher, WslLauncher)
     assert client.process.listener_running()
     client.stop()
-    command = client.startup.launcher._command()
-    assert "--distribution" in command and "--activation-listener" in command
+    assert "--distribution" in client.startup.launcher.activation.command
+    assert "--activation-listener" in client.startup.launcher._command()
     host = client.startup.launcher.host
     print(
         json.dumps(

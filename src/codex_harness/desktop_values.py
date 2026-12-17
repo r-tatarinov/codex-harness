@@ -34,7 +34,7 @@ class LauncherAssets:
             ]
         )
 
-    def mac_launcher(self) -> str:
+    def shell_launcher(self) -> str:
         return "#!/bin/sh\nexec " + shlex.join(self.command) + "\n"
 
     def startup_metadata(self, log: Path) -> bytes:

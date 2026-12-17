@@ -5,7 +5,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 from .desktop import DesktopLauncher
@@ -86,7 +85,7 @@ class WindowsSubsystem:
         )
         return result.stdout.strip() + "\\" + path.name
 
-    def activation_command(self, port: int) -> list[str]:
+    def activation_command(self, script: Path) -> list[str]:
         shell = shutil.which("bash")
         if shell is None:
             raise RuntimeError(
@@ -102,17 +101,8 @@ class WindowsSubsystem:
             str(Path.home()),
             "--exec",
             shell,
-            "-lic",
-            'exec "$@"',
-            "codex-harness",
-            sys.executable,
-            "-I",
-            "-c",
-            "from codex_harness.cli import main; raise SystemExit(main())",
-            "ui",
-            "--activation-listener",
-            "--port",
-            str(port),
+            "-li",
+            str(script),
         ]
 
     def app_command(self, url: str) -> list[str]:
@@ -133,7 +123,9 @@ class WslLauncher(DesktopLauncher):
         log = self.host.info["local"] + "\\codex-harness\\wsl-" + self.identity
         self.output = log + ".out.log"
         self.errors = log + ".err.log"
-        self.activation = self.ASSETS(self.host.activation_command(port))
+        super().__init__(port, startup=True)
+        self.receipt = self.FILE(self.directory / "wsl-startup.json")
+        self.activation = self.ASSETS(self.host.activation_command(self._paths[2]))
         self.shortcut = self.ASSETS(
             [
                 self.host.info["powershell"],
@@ -148,8 +140,6 @@ class WslLauncher(DesktopLauncher):
             ]
         )
         self.legacy = DesktopLauncher(port, startup=True)
-        super().__init__(port, startup=True)
-        self.receipt = self.FILE(self.directory / "wsl-startup.json")
 
     def install(self) -> Path:
         target = super().install()
@@ -161,14 +151,14 @@ class WslLauncher(DesktopLauncher):
         return (
             self.host.startup / f"Codex Harness WSL {self.identity}.lnk",
             self.host.local / f"wsl-{self.identity}.ico",
+            self.directory / "wsl-startup.sh",
             self.host.local / f"wsl-{self.identity}.ps1",
         )
 
-    def _command(self) -> list[str]:
-        return self.activation.command
-
     def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
-        staged[2].write_text(
+        shell = self.ASSETS([command[0], "-I", *command[1:]])
+        staged[2].write_text(shell.shell_launcher(), encoding="utf-8")
+        staged[3].write_text(
             self.activation.windows_background_script(self.output, self.errors),
             encoding="utf-8-sig",
         )

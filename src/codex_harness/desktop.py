@@ -174,7 +174,7 @@ class DesktopLauncher:
             )
             return
         if sys.platform == "darwin":
-            launcher.write_text(assets.mac_launcher())
+            launcher.write_text(assets.shell_launcher())
             staged[1].write_bytes(assets.mac_metadata())
             staged[2].write_bytes(
                 assets.mac_icon((self._static / "icon-512.png").read_bytes())
