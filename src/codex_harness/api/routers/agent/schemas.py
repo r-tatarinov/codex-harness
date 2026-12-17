@@ -2,6 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ...agent.mcp_schema import McpOverride
+
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -15,6 +17,10 @@ class Listing(Input):
 
 class WorkspaceScope(Input):
     workspace: str = Field(pattern="^(global|[0-9a-f]{64})$")
+
+
+class NewThread(WorkspaceScope):
+    mcp: list[McpOverride] = Field(default_factory=list, max_length=100)
 
 
 class Thread(Input):

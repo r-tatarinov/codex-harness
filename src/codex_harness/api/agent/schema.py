@@ -35,7 +35,13 @@ class Conversation:
     root: Path
     workspace: str
     loaded: bool = False
+    model: str = ""
+    effort: str = ""
+    routing: dict | None = None
+    approval: str | dict | None = None
     permission_revision: str = ""
+    mcp_revision: str = ""
+    mcp: dict = field(default_factory=dict)
     paginated: bool = False
     starting: bool = False
     started: asyncio.Event = field(default_factory=asyncio.Event)
@@ -54,6 +60,10 @@ class Conversation:
 
     def state(self) -> dict:
         return {
+            "model": self.model,
+            "effort": self.effort,
+            "routing": self.routing,
+            "approval": self.approval,
             "active": self.turn,
             "usage": self.usage,
             "plan": self.plan,
@@ -64,3 +74,13 @@ class Conversation:
             "hooks": self.hooks,
             "memory": self.memory,
         }
+
+    def configure(self, settings: dict) -> None:
+        if "approvalPolicy" in settings:
+            self.approval = settings["approvalPolicy"]
+        if settings.get("model") is not None:
+            self.model = settings["model"]
+        if "reasoningEffort" in settings or "effort" in settings:
+            self.effort = (
+                settings.get("reasoningEffort") or settings.get("effort") or ""
+            )

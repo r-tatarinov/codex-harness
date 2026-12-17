@@ -81,6 +81,8 @@ Mixed projects use the same regression policy. Harness does not implement its ow
 
 Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
 
+New chats inherit the model and reasoning effort from Codex settings; existing chats restore their own selection. Changes beside the message field stay in that chat. Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
+
 Questions appear above the composer. Send follow-up messages while Codex works, or choose **Implement plan** after planning. Chats can run in parallel; tasks in the same workspace share files.
 
 Chat opens at the latest messages. Switch chats and come back to see the reply as it streams. Scroll up for earlier history. Choose an option or type an answer to a Codex question. If the turn has ended, **Reply and continue** sends your answers in a new turn.

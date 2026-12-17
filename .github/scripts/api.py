@@ -27,6 +27,8 @@ with TestClient(app, base_url=origin) as client:
         == 401
     )
     assert client.post("/skills/list", json={"workspace": "global"}).status_code == 401
+    assert client.post("/mcp/read", json={"workspace": "global"}).status_code == 401
+    assert client.post("/mcp/catalog", json={"workspace": "global"}).status_code == 401
     assert client.get("/account").status_code == 401
     directory = {"path": str(root), "confirmed": True}
     assert client.post("/projects/pick-directory", json={}).status_code == 401
@@ -39,6 +41,11 @@ with TestClient(app, base_url=origin) as client:
     )
     login = client.post("/session", json={"token": session.token})
     client.headers["X-Project"] = login.json()["project_id"]
+    for path in ("/mcp/reload", "/mcp/auth"):
+        payload = {"workspace": "global", "confirmed": 1}
+        if path.endswith("auth"):
+            payload.update({"server": "fixture", "operation": "login"})
+        assert client.post(path, json=payload).status_code == 422
     assert (
         client.post(
             "/permissions/apply",

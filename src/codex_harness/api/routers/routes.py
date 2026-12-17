@@ -34,6 +34,7 @@ from .installation import (
     InstallationPreviewRouter,
     InstallationStatusRouter,
 )
+from .mcp.router import McpRouter
 from .permissions.router import PermissionsRouter
 from .policy import PolicyRouter
 from .projects import CurrentProjectRouter, ProjectsRouter, SelectProjectRouter
@@ -57,6 +58,7 @@ def includes_routes(local: LocalRequests) -> Router:
             AgentRouter,
             PermissionsRouter,
             SkillsRouter,
+            McpRouter,
             ThreadsRouter,
             TurnsRouter,
             MemoryRouter,

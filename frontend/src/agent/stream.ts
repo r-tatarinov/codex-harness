@@ -15,6 +15,7 @@ import {
   thread,
   refreshStream,
   skillRevision,
+  mcpRevision,
 } from "./chat";
 import { appendDelta, updateItem } from "./transcript";
 import type { Item } from "./types";
@@ -130,8 +131,9 @@ async function listen(
       case "account/updated":
         await initialize();
         break;
-      case "skills/changed":
+      case "catalogs/changed":
         skillRevision.value++;
+        mcpRevision.value++;
         break;
       default:
         dispatch(event);

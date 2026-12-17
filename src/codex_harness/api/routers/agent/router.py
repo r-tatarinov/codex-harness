@@ -12,6 +12,7 @@ from .schemas import (
     ItemOutput,
     Listing,
     MemoryChoice,
+    NewThread,
     Notes,
     Prompt,
     QuestionReply,
@@ -27,6 +28,15 @@ class AgentRouter(Controller):
     @get("/agent/status")
     async def status(self, agent: NamedDependency[Agent]) -> dict:
         return await agent.status()
+
+    @post("/agent/defaults", status_code=200)
+    async def defaults(
+        self,
+        agent: NamedDependency[Agent],
+        project: NamedDependency[ProjectContext],
+        data: JSONBody[WorkspaceScope],
+    ) -> dict:
+        return await agent.defaults(project, data.workspace)
 
     @post("/agent/hooks", status_code=200)
     async def hooks(
@@ -83,11 +93,16 @@ class ThreadsRouter(Controller):
         self,
         agent: NamedDependency[Agent],
         project: NamedDependency[ProjectContext],
-        data: JSONBody[WorkspaceScope],
+        data: JSONBody[NewThread],
     ) -> dict:
         await agent.server.connect()
-        chat = await agent.history.create(project, data.workspace)
-        return {"id": chat.id, "workspace": chat.workspace}
+        chat = await agent.history.create(project, data.workspace, data.mcp)
+        return {
+            "id": chat.id,
+            "workspace": chat.workspace,
+            "model": chat.model,
+            "effort": chat.effort,
+        }
 
     @post("/read", status_code=200)
     async def read(
@@ -97,6 +112,8 @@ class ThreadsRouter(Controller):
         data: JSONBody[HistoryPage],
     ) -> dict:
         chat = await agent.thread(project, data.thread)
+        if data.cursor is None:
+            await agent.history.refresh_settings(chat)
         page = await agent.history.turns(chat, data.cursor, data.direction)
         return page | chat.state() | {"workspace": chat.workspace}
 

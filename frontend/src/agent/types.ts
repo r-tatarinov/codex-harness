@@ -1,5 +1,6 @@
 import type { Meter } from "../usage/types";
 import type { Message } from "../i18n";
+import type { McpOverride } from "./mcpTypes";
 
 export interface Model {
   model: string;
@@ -38,6 +39,7 @@ export interface InputQuestion {
   options?: { label: string; description?: string }[] | null;
 }
 export interface Item {
+  approvalBlocked?: boolean;
   clientId?: string | null;
   turnId: string;
   delivery?: "async" | null;
@@ -81,6 +83,15 @@ export interface HookRun {
   entries: { text: string }[];
 }
 export interface Conversation {
+  approval: unknown;
+  model: string;
+  effort: string;
+  routing: {
+    turnId: string;
+    fromModel: string;
+    toModel: string;
+    reason: string;
+  } | null;
   proposal: string;
   parallel: boolean;
   questions: Record<string, Record<string, Question>>;
@@ -174,9 +185,15 @@ interface TurnOptions {
 }
 export interface AgentRoutes {
   "/agent/status": AgentInfo;
+  "/agent/defaults": { model: string; effort: string };
   "/agent/hooks": { review: boolean };
   "/threads/list": { threads: Thread[]; cursor: string | null };
-  "/threads/new": { id: string; workspace: string };
+  "/threads/new": {
+    id: string;
+    workspace: string;
+    model: string;
+    effort: string;
+  };
   "/threads/read": Conversation & {
     workspace: string;
     turns: Turn[];
@@ -205,9 +222,13 @@ export interface AgentRoutes {
   "/storage/remove": { removed: number; errors: string[] };
 }
 export interface AgentPayloads {
+  "/agent/defaults": { workspace: string };
   "/agent/hooks": { workspace: string };
   "/threads/list": { archived: boolean; search: string; cursor: string | null };
-  "/threads/new": { workspace: string };
+  "/threads/new": {
+    workspace: string;
+    mcp?: McpOverride[];
+  };
   "/threads/read": {
     thread: string;
     cursor?: string | null;

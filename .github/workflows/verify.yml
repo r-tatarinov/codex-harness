@@ -51,6 +51,8 @@ jobs:
         run: bash .github/scripts/permissions.sh
       - name: Exercise native configuration and approval decisions
         run: python -I .github/scripts/permissions.py
+      - name: Exercise native MCP settings and scoped connections
+        run: python -I .github/scripts/mcp.py
 
   quality-checks:
     needs: distribution

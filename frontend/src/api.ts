@@ -1,5 +1,6 @@
 import type { AgentRoutes, AgentPayloads } from "./agent/types";
 import type { Skill } from "./agent/skillTypes";
+import type { McpView, McpRuntime, McpChange } from "./agent/mcpTypes";
 import type {
   PermissionScope,
   PermissionValues,
@@ -31,6 +32,16 @@ interface Session {
 }
 
 interface Routes extends AgentRoutes, UsageRoutes {
+  "/mcp/read": McpView;
+  "/mcp/preview": { revision: string; diff: string };
+  "/mcp/apply": McpView;
+  "/mcp/catalog": { servers: McpRuntime[] };
+  "/mcp/reload": { queued: boolean };
+  "/mcp/auth": {
+    authorizationUrl?: string;
+    loginId?: string;
+    signed_out?: boolean;
+  };
   "/skills/list": {
     skills: Skill[];
     errors: { path: string; message: string }[];
@@ -64,6 +75,17 @@ interface Routes extends AgentRoutes, UsageRoutes {
 }
 
 interface Payloads extends AgentPayloads, UsagePayloads {
+  "/mcp/read": PermissionScope;
+  "/mcp/preview": PermissionScope & McpChange;
+  "/mcp/apply": PermissionScope &
+    McpChange & { revision: string; confirmed: true };
+  "/mcp/catalog": PermissionScope & { server?: string };
+  "/mcp/reload": PermissionScope & { confirmed: true };
+  "/mcp/auth": PermissionScope & {
+    server: string;
+    operation: "login" | "logout";
+    confirmed: true;
+  };
   "/skills/list": PermissionScope & { refresh?: boolean };
   "/skills/configure": PermissionScope & {
     path: string;

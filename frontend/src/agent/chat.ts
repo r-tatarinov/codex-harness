@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import { request } from "../api";
 import { state } from "../app";
 import { t } from "../i18n";
+import type { McpOverride } from "./mcpTypes";
 import {
   clearTranscript,
   following,
@@ -30,6 +31,8 @@ export const search = ref("");
 export const cursor = ref<string | null>(null);
 export const issue = ref("");
 interface PromptDraft {
+  selection?: { model: string; effort: string };
+  mcp: McpOverride[];
   skills: { name: string; path: string }[];
   text: string;
   files: File[];
@@ -37,7 +40,7 @@ interface PromptDraft {
   outgoing?: { id: string; text: string; accepted: boolean };
 }
 function emptyPrompt(): PromptDraft {
-  return { text: "", files: [], skills: [], sending: false };
+  return { text: "", files: [], skills: [], mcp: [], sending: false };
 }
 const drafts = new Map<string, PromptDraft>();
 export const prompt = ref(emptyPrompt());
@@ -46,6 +49,8 @@ function hasInput(draft: PromptDraft): boolean {
     !!draft.text ||
     !!draft.files.length ||
     !!draft.skills.length ||
+    !!draft.selection ||
+    !!draft.mcp.length ||
     !!draft.outgoing
   );
 }
@@ -56,10 +61,47 @@ export const active = computed(() => Boolean(conversation.value?.active));
 export const pane = ref("");
 export const revision = ref(0);
 export const skillRevision = ref(0);
+export const mcpRevision = ref(0);
 export const refreshStream = ref(0);
-export const model = ref("");
+const defaults = ref({ model: "", effort: "" });
+let defaultsReading = new AbortController();
+const selection = computed(
+  () => prompt.value.selection ?? conversation.value ?? defaults.value,
+);
+export const model = computed({
+  get: () => selection.value.model,
+  set: (value: string) => {
+    const entry = info.value?.models.find((item) => item.model === value);
+    prompt.value.selection = {
+      model: value,
+      effort: entry?.defaultReasoningEffort ?? "",
+    };
+  },
+});
 export const mode = ref("default");
-export const effort = ref("");
+export const effort = computed({
+  get: () => selection.value.effort,
+  set: (value: string) => {
+    prompt.value.selection = { model: model.value, effort: value };
+  },
+});
+export async function loadDefaults(): Promise<void> {
+  defaultsReading.abort();
+  defaultsReading = new AbortController();
+  const { signal } = defaultsReading;
+  const workspace = target.value;
+  const result = await request("/agent/defaults", { workspace }, signal);
+  if (!signal.aborted && workspace === target.value && !thread.value)
+    defaults.value = result;
+}
+export function acceptSelection(value: {
+  model: string;
+  effort: string;
+}): void {
+  defaults.value = value;
+  if (conversation.value) Object.assign(conversation.value, value);
+  delete prompt.value.selection;
+}
 export const historyCursor = ref<string | null>(null);
 export const newerCursor = ref<string | null>(null);
 export const loadingHistory = ref(false);
@@ -155,6 +197,7 @@ export function beginThread(id: string, title: string): void {
 export function select(workspace: string, id = ""): void {
   if (!id || thread.value !== id || workspace !== target.value) {
     reading?.abort();
+    defaultsReading.abort();
     clearTranscript();
     historyCursor.value = null;
     newerCursor.value = null;
@@ -163,6 +206,7 @@ export function select(workspace: string, id = ""): void {
     unread.value = false;
     loadingHistory.value = false;
     conversation.value = undefined;
+    defaults.value = { model: "", effort: "" };
     const from = thread.value || `new:${target.value}`;
     const to = id || `new:${workspace}`;
     if (hasInput(prompt.value)) drafts.set(from, prompt.value);
@@ -286,6 +330,10 @@ export function addPrompt(value: string): void {
   prompt.value.text = [prompt.value.text, value].filter(Boolean).join("\n\n");
   if (window.innerWidth < 900) pane.value = "";
 }
+watch([target, thread, info], async () => {
+  if (thread.value || !info.value) return;
+  await attempt(loadDefaults);
+});
 export function bytes(size: number): string {
   const unit = Math.max(0, Math.min(4, Math.floor(Math.log2(size || 1) / 10)));
   return (

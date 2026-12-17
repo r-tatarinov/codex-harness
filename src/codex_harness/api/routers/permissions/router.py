@@ -38,15 +38,5 @@ class PermissionsRouter(Controller):
         data: JSONBody[PermissionApply],
     ) -> dict:
         root, chat = await agent.scope(project, data.workspace, data.thread)
-        if (
-            chat is None
-            and root is not None
-            and any(
-                item.root == root and (item.turn or item.starting)
-                for item in agent.events.threads.values()
-            )
-        ):
-            raise ValueError(
-                "Finish active workspace tasks before changing the project configuration. Chat permission overrides can change now."
-            )
+        agent.configuration_idle(root, chat)
         return await agent.permissions.apply(root, chat, data.values, data.revision)

@@ -60,7 +60,7 @@ export const permissionMessages = {
   permissionReviewer: ["Approval reviewer", "Кто проверяет запросы"],
   permissionAccess: ["Access", "Доступ"],
   policy_on_request: ["Ask when needed", "Запрашивать при необходимости"],
-  policy_never: ["Do not ask", "Не запрашивать"],
+  policy_never: ["Reject approval requests", "Отклонять запросы подтверждения"],
   policy_granular: ["By category", "По категориям"],
   reviewer_user: ["User", "Пользователь"],
   reviewer_auto_review: ["Codex auto-review", "Автоматическая проверка Codex"],
@@ -73,8 +73,8 @@ export const permissionMessages = {
   source_managed: ["Managed policy", "Политика администратора"],
   source_codex: ["Codex", "Codex"],
   neverPermissions: [
-    "Do not ask keeps the selected sandbox. Operations outside it may be denied.",
-    "Режим без запросов сохраняет песочницу. Действия за её пределами могут быть отклонены.",
+    "Rejecting requests does not grant access. Commands and MCP tools that require approval are denied. Sandbox limits still apply.",
+    "Отклонение запросов не даёт разрешений. Команды и MCP-инструменты, требующие подтверждения, будут отклонены. Ограничения песочницы сохраняются.",
   ],
   fullPermissions: [
     "Full access allows commands outside the workspace with the permissions of your OS account.",

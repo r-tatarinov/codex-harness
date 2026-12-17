@@ -58,6 +58,12 @@ class AgentEvents:
             self._delta(chat, method, data)
         elif method in {"item/started", "item/completed"}:
             self._item_event(chat, method, data)
+        elif method in {
+            "thread/settings/updated",
+            "thread/tokenUsage/updated",
+            "model/rerouted",
+        }:
+            self._thread_state(chat, method, data)
         elif method == "turn/diff/updated":
             self.emit(chat.id, method, {})
         elif method == "error":
@@ -106,6 +112,29 @@ class AgentEvents:
             self.emit(chat.id, "state", {"questions": chat.questions.pending})
         self.emit(chat.id, method, item)
 
+    def _thread_state(self, chat: Conversation, method: str, data: dict) -> None:
+        match method:
+            case "thread/settings/updated":
+                chat.configure(data["threadSettings"])
+                self.emit(
+                    chat.id,
+                    "state",
+                    {
+                        "model": chat.model,
+                        "effort": chat.effort,
+                        "approval": chat.approval,
+                    },
+                )
+            case "model/rerouted":
+                chat.routing = {
+                    key: data[key]
+                    for key in ("turnId", "fromModel", "toModel", "reason")
+                }
+                self.emit(chat.id, "state", {"routing": chat.routing})
+            case "thread/tokenUsage/updated":
+                chat.usage = data["tokenUsage"]
+                self.emit(chat.id, "state", {"usage": chat.usage})
+
     def _update(self, chat: Conversation, method: str, data: dict) -> None:
         match method:
             case "turn/started":
@@ -133,9 +162,6 @@ class AgentEvents:
             case "turn/plan/updated":
                 chat.plan = data["plan"]
                 self.emit(chat.id, "state", {"plan": chat.plan})
-            case "thread/tokenUsage/updated":
-                chat.usage = data["tokenUsage"]
-                self.emit(chat.id, "state", {"usage": chat.usage})
             case "serverRequest/resolved":
                 if chat.requests.pop(str(data["requestId"]), None):
                     self.approvals(chat)
@@ -214,6 +240,10 @@ class AgentEvents:
                 )
             else:
                 result["aggregatedOutput"] = self.output(item)
+            result["approvalBlocked"] = (
+                "MCP tool call requires approval, but approval policy is never"
+                in result.get("aggregatedOutput", "")
+            )
         for field in ("text", "aggregatedOutput"):
             value = result.get(field, "")
             if len(value) > OUTPUT_LIMIT and kind != "userMessage":

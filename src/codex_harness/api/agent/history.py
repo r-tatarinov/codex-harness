@@ -8,6 +8,8 @@ from ...checks.config import HARNESS_ROOT
 from ..context import ProjectContext
 from ..workspace import Workspace
 from .events import AgentEvents
+from .mcp import Mcp
+from .mcp_schema import McpOverride
 from .memory import Memory
 from .permissions import Permissions
 from .protocol import AppServer
@@ -27,12 +29,14 @@ class History:
         events: AgentEvents,
         memory: Memory,
         permissions: Permissions,
+        mcp: Mcp,
     ) -> None:
         self.space = space
         self.server = server
         self.events = events
         self.memory = memory
         self.permissions = permissions
+        self.mcp = mcp
 
     def workspace_root(self, project: ProjectContext, key: str) -> Path:
         if key == project.ref.id:
@@ -154,7 +158,12 @@ class History:
             )
         }
 
-    async def create(self, project: ProjectContext, workspace: str) -> Conversation:
+    async def create(
+        self,
+        project: ProjectContext,
+        workspace: str,
+        mcp: list[McpOverride] | None = None,
+    ) -> Conversation:
         root = await asyncio.to_thread(self.workspace_root, project, workspace)
         if workspace == "global":
             self.GENERAL.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -164,14 +173,18 @@ class History:
         if root.resolve() != root or not root.is_dir():
             raise ValueError("Select an available workspace")
         enabled = workspace != "global" and self.memory.workspace(workspace)
-        started = await self.server.call(
-            "thread/start", cwd=str(root), **await self.options(workspace, enabled)
-        )
+        options = await self.options(workspace, enabled)
+        if mcp:
+            options["config"].update(await self.mcp.initial(root, mcp))
+        started = await self.server.call("thread/start", cwd=str(root), **options)
         if Path(started["cwd"]) != root:
             raise ValueError("Unexpected Codex working directory")
         chat = self._register(started["thread"], workspace)
+        chat.configure(started)
         chat.loaded = True
         chat.memory = enabled
+        if mcp:
+            await asyncio.to_thread(self.mcp.save_initial, chat, mcp)
         return chat
 
     async def options(self, workspace: str, memory: bool) -> dict:
@@ -222,7 +235,18 @@ class History:
         )
         if raw.get("path"):
             chat.rollout = Path(raw["path"])
+        chat.configure(raw)
         return self.events.threads.setdefault(chat.id, chat)
+
+    async def refresh_settings(self, chat: Conversation) -> None:
+        if chat.loaded and not chat.rollout:
+            return
+        response = await self.server.call(
+            "thread/read", threadId=chat.id, includeTurns=False
+        )
+        chat.configure(response["thread"])
+        if response["thread"].get("path"):
+            chat.rollout = Path(response["thread"]["path"])
 
     async def turns(
         self, chat: Conversation, cursor: str | None = None, direction: str = "desc"
@@ -417,17 +441,36 @@ class History:
     async def resume(self, chat: Conversation) -> dict:
         enabled = self.memory.enabled(chat)
         permissions = await self.permissions.runtime(chat)
+        mcp, mcp_revision = await asyncio.to_thread(self.mcp.overrides, chat)
         if (
             chat.loaded
             and chat.memory == enabled
             and chat.permission_revision == permissions.revision
+            and chat.mcp_revision == mcp_revision
         ):
             return {}
         if chat.loaded and (not chat.rollout or not chat.rollout.is_file()):
+            if chat.mcp_revision != mcp_revision:
+                raise ValueError(
+                    "Codex cannot reconfigure MCP in an empty session. Choose MCP servers before creating a new chat."
+                )
             if chat.memory != enabled:
                 await self.memory.set_mode(chat, enabled)
             return permissions.turn
+        if chat.loaded and chat.mcp_revision == mcp_revision:
+            await self.server.call(
+                "thread/settings/update", threadId=chat.id, **permissions.turn
+            )
+            if chat.memory != enabled:
+                await self.memory.set_mode(chat, enabled)
+            chat.permission_revision = permissions.revision
+            chat.configure(permissions.thread)
+            return {}
+        if chat.loaded:
+            await self.server.call("thread/unsubscribe", threadId=chat.id)
+            chat.loaded = False
         options = await self.options(chat.workspace, enabled)
+        options["config"].update(mcp)
         options.update(permissions.thread)
         response = await self.server.call(
             "thread/resume",
@@ -441,6 +484,8 @@ class History:
             await self.memory.set_mode(chat, enabled)
         chat.loaded = True
         chat.permission_revision = permissions.revision
+        chat.mcp_revision = mcp_revision
+        chat.configure(response)
         return {}
 
     async def manage(
@@ -465,4 +510,5 @@ class History:
         await self.server.call(method, threadId=chat.id)
         if action == "delete":
             await asyncio.to_thread(self.permissions.forget, chat)
+            await asyncio.to_thread(self.mcp.forget, chat)
         self.events.threads.pop(chat.id, None)

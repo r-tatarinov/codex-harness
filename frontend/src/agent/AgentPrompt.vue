@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
 import {
@@ -16,6 +16,7 @@ import {
   effort,
   conversation,
   refreshStream,
+  acceptSelection,
 } from "./chat";
 import { following, historyAhead } from "./transcript";
 import type { AgentPayloads } from "./types";
@@ -28,27 +29,6 @@ const levels = computed(
   () =>
     selected.value?.supportedReasoningEfforts.map((e) => e.reasoningEffort) ??
     [],
-);
-watch(
-  models,
-  (items) => {
-    if (items.some((m) => m.model === model.value)) return;
-    model.value =
-      items.find((m) => m.isDefault)?.model ?? items[0]?.model ?? "";
-  },
-  { immediate: true },
-);
-watch(
-  selected,
-  (m) => {
-    if (
-      !m?.supportedReasoningEfforts.some(
-        (level) => level.reasoningEffort === effort.value,
-      )
-    )
-      effort.value = m?.defaultReasoningEffort ?? "";
-  },
-  { immediate: true },
 );
 async function attachment(file: File) {
   if (!file.type.startsWith("image/"))
@@ -73,9 +53,12 @@ async function send(): Promise<void> {
   const workspace = target.value;
   const current = thread.value;
   const turn = conversation.value?.active;
+  const choice = { model: model.value, effort: effort.value };
   const attachments = await prepareFiles(files);
   if (draft !== prompt.value) return;
-  const id = current || (await request("/threads/new", { workspace })).id;
+  const id =
+    current ||
+    (await request("/threads/new", { workspace, mcp: draft.mcp })).id;
   if (draft !== prompt.value) return;
   const message = text.trim() || t("fileComment");
   if (!current) beginThread(id, message);
@@ -86,18 +69,23 @@ async function send(): Promise<void> {
     client_id: draft.outgoing?.id ?? null,
     skills: skills.map((skill) => skill.path),
   };
-  await deliver(content, turn);
-  finishDelivery(draft, id, text, files, skills);
+  await deliver(content, turn, choice);
+  finishDelivery(draft, id, { text, files, skills, choice });
 }
 function finishDelivery(
   draft: typeof prompt.value,
   id: string,
-  text: string,
-  files: File[],
-  skills: SkillChoice[],
+  sent: {
+    text: string;
+    files: File[];
+    skills: SkillChoice[];
+    choice: { model: string; effort: string };
+  },
 ): void {
+  const { text, files, skills, choice } = sent;
   if (draft.outgoing) draft.outgoing.accepted = true;
   if (thread.value === id) {
+    acceptSelection(choice);
     following.value = true;
     historyAhead.value = false;
     refreshStream.value++;
@@ -111,14 +99,14 @@ function finishDelivery(
 async function deliver(
   content: Omit<AgentPayloads["/turns/steer"], "turn">,
   turn: string | undefined,
+  choice: { model: string; effort: string },
 ): Promise<void> {
   if (turn) await request("/turns/steer", { ...content, turn });
   else
     await request("/turns/start", {
       ...content,
       mode: mode.value,
-      model: model.value,
-      effort: effort.value,
+      ...choice,
     });
 }
 async function prepareFiles(files: File[]) {
@@ -158,11 +146,31 @@ async function stop(): Promise<void> {
     :maxrows="6"
     :placeholder="t('placeholder')"
     status="ready"
-    :disabled="!model || !info?.account || prompt.sending"
+    :disabled="!model || !selected || !info?.account || prompt.sending"
     accept="image/png,image/jpeg,image/webp,text/*,.ts,.vue,.py,.json,.md,.js"
     @update:files="prompt.files = $event ?? []"
     @submit="submit"
   >
+    <template #header
+      ><UAlert
+        v-if="model && !selected"
+        color="warning"
+        variant="soft"
+        :title="t('modelUnavailable')"
+      />
+      <UAlert
+        v-if="conversation?.routing"
+        color="warning"
+        variant="soft"
+        :title="
+          t('modelRerouted') +
+          ': ' +
+          conversation.routing.fromModel +
+          ' → ' +
+          conversation.routing.toModel
+        "
+      />
+    </template>
     <template #footer="{ open }">
       <div class="flex flex-wrap gap-1 items-center flex-1 min-w-0">
         <UButton
@@ -214,6 +222,13 @@ async function stop(): Promise<void> {
           icon="i-lucide-lock-keyhole"
           @click="pane = pane === 'permissions' ? '' : 'permissions'"
           >{{ t("permissionsChat") }}</UButton
+        >
+        <UButton
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-plug"
+          @click="pane = pane === 'mcp' ? '' : 'mcp'"
+          >MCP</UButton
         >
         <UButton
           v-for="skill in prompt.skills"

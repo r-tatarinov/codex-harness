@@ -40,6 +40,7 @@ import MetricsBar from "./MetricsBar.vue";
 const ReviewPanel = defineAsyncComponent(() => import("./ReviewPanel.vue"));
 const AgentSettings = defineAsyncComponent(() => import("./AgentSettings.vue"));
 const SkillsPanel = defineAsyncComponent(() => import("./SkillsPanel.vue"));
+const ChatMcp = defineAsyncComponent(() => import("./ChatMcp.vue"));
 const ChatPermissions = defineAsyncComponent(
   () => import("./ChatPermissions.vue"),
 );
@@ -111,6 +112,7 @@ const actions = [
   { value: "memory", label: "memoryChat", icon: "i-lucide-brain" },
   { value: "goal", label: "goalChat", icon: "i-lucide-target" },
   { value: "skills", label: "skillsChat", icon: "i-lucide-sparkles" },
+  { value: "mcp", label: "mcpTitle", icon: "i-lucide-plug" },
   {
     value: "permissions",
     label: "permissionsChat",
@@ -381,6 +383,7 @@ watch(
         v-else-if="pane === 'permissions'"
         :key="target + thread"
       />
+      <ChatMcp v-else-if="pane === 'mcp'" :key="target + thread" />
       <ReviewPanel v-else-if="thread" :key="thread" />
       <div v-else class="space-y-4 text-sm">
         <p class="text-muted">

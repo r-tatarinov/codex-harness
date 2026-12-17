@@ -14,6 +14,7 @@ class ChatProtocol(AppServer):
     def __init__(self, notify: Callable[[dict], None]) -> None:
         super().__init__(notify)
         self.calls: list[tuple[str, dict]] = []
+        self.config: dict = {}
 
     async def connect(self) -> None:
         return
@@ -22,7 +23,7 @@ class ChatProtocol(AppServer):
         self.calls.append((method, params))
         await asyncio.sleep(0)
         if method == "config/read":
-            return {"config": {}, "origins": {}, "layers": []}
+            return {"config": self.config, "origins": {}, "layers": []}
         if method == "turn/steer":
             return {"turnId": params["expectedTurnId"]}
         if method == "turn/start":
@@ -50,6 +51,8 @@ class ChatSmoke:
         self.agent.history.server = self.server
         self.agent.permissions.server = self.server
         self.agent.skills.server = self.server
+        self.agent.configuration.server = self.server
+        self.agent.mcp.server = self.server
         self.agent.permissions.directory = directory / "permissions"
         self.agent.models = {"example": {"supportedReasoningEfforts": []}}
         self.agent.modes = ["default", "plan"]
@@ -82,6 +85,7 @@ class ChatSmoke:
         self.questions()
         self.streaming()
         self.legacy_history()
+        await self.model_selection()
         print(
             "Chat smoke: parallel tasks, steering, plans, questions and bounded output passed"
         )
@@ -105,6 +109,76 @@ class ChatSmoke:
                 pass
             else:
                 raise AssertionError("An invalid chat operation was accepted")
+
+    async def model_selection(self) -> None:
+        self.agent.models = {
+            "catalog-default": {
+                "model": "catalog-default",
+                "isDefault": True,
+                "defaultReasoningEffort": "low",
+                "supportedReasoningEfforts": [{"reasoningEffort": "low"}],
+            },
+            "configured": {
+                "model": "configured",
+                "isDefault": False,
+                "defaultReasoningEffort": "low",
+                "supportedReasoningEfforts": [{"reasoningEffort": "high"}],
+            },
+        }
+        self.server.config = {"model": "configured", "model_reasoning_effort": "high"}
+        project = self.agent.history.space.current
+        assert await self.agent.defaults(project, project.ref.id) == {
+            "model": "configured",
+            "effort": "high",
+        }
+        self.first.turn = ""
+        await self.agent.start(
+            self.first, "Synthetic model choice", "configured", "high", "plan", []
+        )
+        payload = self.server.calls[-1][1]
+        assert payload["collaborationMode"]["settings"]["model"] == "configured"
+        assert payload["collaborationMode"]["settings"]["reasoning_effort"] == "high"
+        self.agent.receive(
+            {
+                "method": "thread/settings/updated",
+                "params": {
+                    "threadId": "first",
+                    "threadSettings": {
+                        "model": "configured",
+                        "effort": "high",
+                        "approvalPolicy": "never",
+                    },
+                },
+            }
+        )
+        self.agent.receive(
+            {
+                "method": "model/rerouted",
+                "params": {
+                    "threadId": "first",
+                    "turnId": self.first.turn,
+                    "fromModel": "configured",
+                    "toModel": "catalog-default",
+                    "reason": "highRiskCyberActivity",
+                },
+            }
+        )
+        state = self.first.state()
+        assert state["model"] == "configured" and state["effort"] == "high"
+        assert state["routing"]["toModel"] == "catalog-default"
+        blocked = self.agent.events.item(
+            {
+                "id": "blocked",
+                "type": "mcpToolCall",
+                "status": "failed",
+                "error": {
+                    "message": "MCP tool call requires approval, but approval policy is never"
+                },
+            },
+            "turn",
+            defer_output=False,
+        )
+        assert blocked["approvalBlocked"]
 
     async def proposal(self) -> None:
         self.agent.receive(

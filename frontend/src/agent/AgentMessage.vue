@@ -68,6 +68,18 @@ async function copy(): Promise<void> {
 </script>
 <template>
   <div class="min-w-0 max-w-full wrap-anywhere">
+    <UAlert
+      v-if="item.approvalBlocked"
+      color="warning"
+      variant="soft"
+      :title="t('mcpNever')"
+      class="mb-2"
+      ><template #actions
+        ><UButton size="xs" @click="pane = 'permissions'">{{
+          t("permissionsChat")
+        }}</UButton></template
+      ></UAlert
+    >
     <div
       v-if="hasQuestions && conversation?.questions[item.id]"
       class="rounded-lg border border-accented p-3 sm:p-4"

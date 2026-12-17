@@ -1,3 +1,12 @@
+codex-harness (0.4.5-1) UNRELEASED; urgency=medium
+
+  * Restore inherited and session-specific Codex models and reasoning effort.
+  * Manage MCP servers, OAuth and tool policies across configuration scopes.
+  * Apply chat-only MCP overrides through native Codex session lifecycle.
+  * Preserve stored secrets and guard concurrent configuration changes.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Thu, 17 Dec 2026 21:00:00 +0300
+
 codex-harness (0.4.4-1) UNRELEASED; urgency=medium
 
   * Add native Codex skill discovery, availability controls and chat selection.

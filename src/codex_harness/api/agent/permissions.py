@@ -4,8 +4,7 @@ import json
 from pathlib import Path
 
 from ...checks.config import HARNESS_ROOT
-from ...checks.locking import FileLock
-from ...checks.projects.policy import ProjectPolicy
+from .codex_configuration import CodexConfiguration
 from .permission_document import PermissionDocument
 from .permission_schema import (
     PermissionRuntime,
@@ -18,15 +17,20 @@ from .schema import Conversation
 
 class Permissions:
     DOCUMENT = PermissionDocument
-    POLICY = ProjectPolicy
 
     def __init__(
-        self, server: AppServer, directory: Path, state_root: Path = HARNESS_ROOT
+        self,
+        server: AppServer,
+        directory: Path,
+        state_root: Path = HARNESS_ROOT,
+        configuration: CodexConfiguration | None = None,
     ) -> None:
         self.server = server
         self.directory = directory / "permissions"
-        self.lock = asyncio.Lock()
-        self.state_root = state_root
+        self.configuration = configuration or CodexConfiguration(
+            server, directory, state_root
+        )
+        self.lock = self.configuration.lock
 
     async def read(self, root: Path | None, chat: Conversation | None) -> dict:
         snapshot = await self._snapshot(root, chat)
@@ -70,12 +74,12 @@ class Permissions:
             proposed = document.render(snapshot.previous, values)
             if chat is not None:
                 await asyncio.to_thread(
-                    self._write, document, snapshot.previous, proposed
+                    self.configuration.write, document, snapshot.previous, proposed
                 )
-            elif root is None:
-                await self._write_user(document, snapshot, proposed)
             else:
-                await self._write_project(document, snapshot, proposed, root)
+                await self.configuration.apply(
+                    document, root, snapshot.previous, proposed, snapshot.version
+                )
         return await self.read(root, chat)
 
     async def runtime(self, chat: Conversation) -> PermissionRuntime:
@@ -271,59 +275,6 @@ class Permissions:
             "revision": snapshot.revision,
             "warnings": snapshot.warnings,
         }
-
-    async def _write_user(
-        self, document: PermissionDocument, snapshot: PermissionSnapshot, proposed: str
-    ) -> None:
-        edits = document.edits(snapshot.previous, proposed)
-        if edits:
-            await self.server.call(
-                "config/batchWrite",
-                edits=edits,
-                filePath=str(snapshot.path),
-                expectedVersion=snapshot.version,
-                reloadUserConfig=False,
-            )
-
-    async def _write_project(
-        self,
-        document: PermissionDocument,
-        snapshot: PermissionSnapshot,
-        proposed: str,
-        root: Path,
-    ) -> None:
-        policy = self.POLICY(root, self.state_root)
-        protected = policy.defaults.enabled or policy.project_config.is_file()
-        expected = (
-            await asyncio.to_thread(
-                self._policy_change, policy, document.path, proposed
-            )
-            if protected
-            else None
-        )
-        await asyncio.to_thread(self._write, document, snapshot.previous, proposed)
-        try:
-            await self.server.call("config/read", cwd=str(root), includeLayers=False)
-            if expected is not None:
-                await asyncio.to_thread(policy.approve, expected)
-        except (RuntimeError, ValueError, OSError):
-            await asyncio.to_thread(self._write, document, proposed, snapshot.previous)
-            raise
-
-    def _policy_change(self, policy: ProjectPolicy, path: Path, proposed: str) -> str:
-        settings = policy.load()
-        policy.verify(settings)
-        return policy.identity(settings, proposed={path: proposed.encode()})
-
-    def _write(
-        self, document: PermissionDocument, previous: str, proposed: str
-    ) -> None:
-        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if self.directory.resolve() != self.directory:
-            raise ValueError("Invalid permission storage")
-        lock = FileLock(self.directory / "write.lock")
-        with lock.held():
-            document.write(proposed, previous)
 
     def _turn_parameters(self, chat: Conversation, options: dict, native: dict) -> dict:
         if "sandbox" not in options:

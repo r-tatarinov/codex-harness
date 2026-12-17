@@ -8,8 +8,10 @@ from ..workspace import Workspace
 from .account import Account
 from .account_schema import Meter
 from .approvals import Approvals
+from .codex_configuration import CodexConfiguration
 from .events import AgentEvents
 from .history import History
+from .mcp import Mcp
 from .memory import Memory
 from .permissions import Permissions
 from .protocol import AppServer
@@ -28,10 +30,14 @@ class Agent:
         self.events = AgentEvents(self.approvals)
         self.account = Account(self.server, FileLock(directory / "account-reset.lock"))
         self.memory = Memory(self.server)
-        self.permissions = Permissions(self.server, directory)
+        self.configuration = CodexConfiguration(self.server, directory)
+        self.permissions = Permissions(
+            self.server, directory, configuration=self.configuration
+        )
+        self.mcp = Mcp(self.server, directory, self.configuration, self.permissions)
         self.skills = Skills(self.server)
         self.history = History(
-            space, self.server, self.events, self.memory, self.permissions
+            space, self.server, self.events, self.memory, self.permissions, self.mcp
         )
         self.usage = Usage(self.history, self.account)
         self.review = Review(self.history)
@@ -66,7 +72,23 @@ class Agent:
             self.events.emit("", method, {})
             return
         if method == "skills/changed":
-            self.events.emit("", method, {})
+            self.events.emit("", "catalogs/changed", {})
+            return
+        if method in {
+            "mcpServer/startupStatus/updated",
+            "mcpServer/oauthLogin/completed",
+        }:
+            self.events.emit(
+                message.get("params", {}).get("threadId") or "",
+                "catalogs/changed",
+                message.get("params", {}),
+            )
+            chat = self.events.threads.get(message.get("params", {}).get("threadId"))
+            if chat and method == "mcpServer/startupStatus/updated":
+                data = message["params"]
+                chat.mcp[data["name"]] = {
+                    key: data.get(key) for key in ("status", "error", "failureReason")
+                }
             return
         if method == "account/rateLimits/updated":
             try:
@@ -102,6 +124,26 @@ class Agent:
             m["mode"] for m in modes.get("data", []) if m["mode"] in ("default", "plan")
         ]
 
+    async def defaults(self, project: ProjectContext, workspace: str) -> dict:
+        root, _ = await self.scope(project, workspace)
+        await self._load_models()
+        result = await self.server.call(
+            "config/read", cwd=str(root) if root else None, includeLayers=False
+        )
+        config = result["config"]
+        model = config.get("model")
+        if not model:
+            model = next(
+                (item["model"] for item in self.models.values() if item["isDefault"]),
+                "",
+            )
+        available = self.models.get(model, {})
+        return {
+            "model": model,
+            "effort": config.get("model_reasoning_effort")
+            or available.get("defaultReasoningEffort", ""),
+        }
+
     async def optional(self, method: str, **params: object) -> dict:
         try:
             return await self.server.call(method, **params)
@@ -125,6 +167,19 @@ class Agent:
             return None, None
         root = await asyncio.to_thread(self.history.workspace_root, project, workspace)
         return root, None
+
+    def configuration_idle(self, root: Path | None, chat: Conversation | None) -> None:
+        if (
+            chat is None
+            and root is not None
+            and any(
+                item.root == root and (item.turn or item.starting)
+                for item in self.events.threads.values()
+            )
+        ):
+            raise ValueError(
+                "Finish active workspace tasks before changing the project configuration"
+            )
 
     async def start(
         self,
@@ -164,6 +219,7 @@ class Agent:
                     },
                 )
             chat.started.clear()
+            chat.routing = None
             result = await self.server.call(
                 "turn/start",
                 threadId=chat.id,
@@ -172,6 +228,7 @@ class Agent:
                 **settings,
             )
             turn = result["turn"]
+            chat.model, chat.effort = model, effort
             if turn["status"] == "inProgress":
                 await asyncio.wait_for(chat.started.wait(), 10)
             return {"id": turn["id"]}

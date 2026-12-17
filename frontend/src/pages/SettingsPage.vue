@@ -13,6 +13,7 @@ import ProjectFields from "../components/ProjectFields.vue";
 import ProjectMemory from "../agent/ProjectMemory.vue";
 import PermissionsEditor from "../agent/PermissionsEditor.vue";
 import SkillsPanel from "../agent/SkillsPanel.vue";
+import McpPanel from "../agent/McpPanel.vue";
 import { t } from "../i18n";
 
 const route = useRoute();
@@ -27,6 +28,7 @@ const tabs = computed(() => [
   { label: t("gates"), value: "gates", slot: "gates" },
   { label: t("permissionsChat"), value: "permissions", slot: "permissions" },
   { label: t("skillsChat"), value: "skills", slot: "skills" },
+  { label: t("mcpTitle"), value: "mcp", slot: "mcp" },
   ...(globalScope.value
     ? []
     : [{ label: t("memoryChat"), value: "memory", slot: "memory" }]),
@@ -108,6 +110,9 @@ async function select(value: string | number): Promise<void> {
             :key="state.project.id"
             :workspace="state.project.id"
         /></template>
+        <template #mcp
+          ><McpPanel :key="state.project.id" :workspace="state.project.id"
+        /></template>
         <template #memory
           ><p class="text-muted">{{ t("instant") }}</p>
           <ProjectMemory :workspace="state.project.id"
@@ -119,7 +124,7 @@ async function select(value: string | number): Promise<void> {
       </UTabs>
     </fieldset>
     <SettingsActions
-      v-if="!['permissions', 'skills'].includes(tab)"
+      v-if="!['permissions', 'skills', 'mcp'].includes(tab)"
       ref="actions"
     />
   </div>

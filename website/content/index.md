@@ -76,7 +76,7 @@ Agent Workspace
   Project chats
 
   #description
-  Continue CLI or IDE conversations. Choose skills and configure inherited permissions without leaving chat.
+  Continue CLI or IDE conversations. Choose models, skills and MCP tools with inherited permissions.
   :::
 
   :::u-page-feature

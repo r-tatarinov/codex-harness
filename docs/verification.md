@@ -47,7 +47,7 @@ Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict con
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.4.4-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.4.5-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
 python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
@@ -66,7 +66,7 @@ From the repository root, build the installer from a clean release wheel and the
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
-python installers/build.py --wheel dist/codex_harness-0.4.4-py3-none-any.whl \
+python installers/build.py --wheel dist/codex_harness-0.4.5-py3-none-any.whl \
   --pip-wheel installer-dependencies/pip-26.3.1-py3-none-any.whl \
   --platform linux --output native-dist
 ```
