@@ -3,12 +3,17 @@ import os
 import sys
 from pathlib import Path
 
+from codex_harness.checks.config import HARNESS_ROOT
 from codex_harness.ui_client import PanelClient
 from codex_harness.ui_schema import ActivationState
 from codex_harness.wsl import WslLauncher
 
 
 def main() -> None:
+    if "--logs" in sys.argv:
+        for log in (HARNESS_ROOT / "ui").glob("*.log"):
+            print(log.name, log.read_text(errors="replace")[-16000:])
+        return
     client = PanelClient(17865)
     if "--cleanup" in sys.argv:
         client.startup.set_enabled(False)

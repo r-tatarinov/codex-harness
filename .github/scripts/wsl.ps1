@@ -3,12 +3,12 @@ $ErrorActionPreference = 'Stop'
 $payload = (Get-ChildItem native-dist/*.pyz | Select-Object -First 1).FullName
 $plan = Join-Path $env:TEMP 'harness-install-plan-wsl.json'
 $python = (Get-Content wsl-python.txt -Raw).Trim()
+$script = (wsl.exe --exec wslpath -u (Join-Path $PWD '.github/scripts/wsl.py')).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Cannot locate WSL smoke script' }
 $options = @{ Payload=$payload; Plan=$plan; Python=$python; Port=17865 }
 try {
     & ./installers/wsl-setup.ps1 @options -Preview
     & ./installers/wsl-setup.ps1 @options
-    $script = (wsl.exe --exec wslpath -u (Join-Path $PWD '.github/scripts/wsl.py')).Trim()
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot locate WSL smoke script' }
     $state = wsl.exe --exec $python -I $script
     if ($LASTEXITCODE -ne 0) { throw 'WSL activation preparation failed' }
     $state = ($state -join "`n") | ConvertFrom-Json
@@ -35,6 +35,9 @@ try {
             if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 }
         }
     }
-    if ($script) { wsl.exe --exec $python -I $script --cleanup }
+    if ($script) {
+        wsl.exe --exec $python -I $script --logs
+        wsl.exe --exec $python -I $script --cleanup
+    }
     Remove-Item -LiteralPath $plan -ErrorAction SilentlyContinue
 }
