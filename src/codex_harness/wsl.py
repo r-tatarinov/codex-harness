@@ -78,13 +78,13 @@ class WindowsSubsystem:
 
     def windows_path(self, path: Path) -> str:
         result = subprocess.run(
-            ["wslpath", "-w", str(path)],
+            ["wslpath", "-w", str(path.parent)],
             capture_output=True,
             text=True,
             check=True,
             timeout=5,
         )
-        return result.stdout.strip()
+        return result.stdout.strip() + "\\" + path.name
 
     def activation_command(self, port: int) -> list[str]:
         shell = shutil.which("bash")
