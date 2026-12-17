@@ -34,8 +34,11 @@ class LauncherAssets:
             ]
         )
 
-    def shell_launcher(self) -> str:
-        return "#!/bin/sh\nexec " + shlex.join(self.command) + "\n"
+    def shell_launcher(self, directory: Path | None = None) -> str:
+        script = "#!/bin/sh\n"
+        if directory is not None:
+            script += "cd " + shlex.quote(str(directory)) + " || exit\n"
+        return script + "exec " + shlex.join(self.command) + "\n"
 
     def startup_metadata(self, log: Path) -> bytes:
         return plistlib.dumps(

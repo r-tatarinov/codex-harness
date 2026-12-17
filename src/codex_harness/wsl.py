@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
@@ -97,8 +98,6 @@ class WindowsSubsystem:
             self.distribution,
             "--user",
             getpass.getuser(),
-            "--cd",
-            "~",
             "--exec",
             shell,
             "-li",
@@ -114,6 +113,7 @@ class WindowsSubsystem:
 
 class WslLauncher(DesktopLauncher):
     HOST = WindowsSubsystem
+    LEGACY = DesktopLauncher
 
     def __init__(self, port: int) -> None:
         self.host = self.HOST()
@@ -141,7 +141,7 @@ class WslLauncher(DesktopLauncher):
                 log + ".ps1",
             ]
         )
-        self.legacy = DesktopLauncher(port, startup=True)
+        self.legacy = self.LEGACY(port, startup=True)
 
     def install(self) -> Path:
         target = super().install()
@@ -160,10 +160,11 @@ class WslLauncher(DesktopLauncher):
     def _prepare(self, command: list[str], staged: tuple[Path, ...]) -> None:
         if not self.input_file.path.exists():
             self.input_file.write_bytes(b"", exclusive=True)
-        if self.input_file.path.is_symlink() or self.input_file.path.stat().st_size:
+        state = self.input_file.path.lstat()
+        if not stat.S_ISREG(state.st_mode) or state.st_size:
             raise ValueError("The WSL activation input must be an empty regular file")
         shell = self.ASSETS([command[0], "-I", *command[1:]])
-        staged[2].write_text(shell.shell_launcher(), encoding="utf-8")
+        staged[2].write_text(shell.shell_launcher(Path.home()), encoding="utf-8")
         staged[3].write_text(
             self.activation.windows_background_script(
                 self.input, self.output, self.errors
