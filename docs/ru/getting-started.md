@@ -33,7 +33,7 @@ codex-harness init --non-interactive --dry-run
 codex-harness init
 ```
 
-Пробел меняет выбор, Enter сохраняет его в черновике. Подтвердите изменения через **Preview and apply changes**. Перезапустите Codex, проверьте четыре события в `/hooks` и начните новый запрос.
+Пробел меняет выбор, Enter сохраняет его в черновике. Подтвердите изменения через **Preview and apply changes**. Перезапустите Codex, проверьте события Harness в `/hooks` и начните новый запрос.
 
 ## Первая диагностика
 

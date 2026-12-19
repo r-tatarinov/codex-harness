@@ -6,24 +6,24 @@ from .response import HookResponse
 
 
 def pre_tool() -> int:
-    return _run("PreToolUse", "UserPromptSubmit")
+    return _run("PreToolUse", ("UserPromptSubmit", "SessionStart"))
 
 
 def post_tool() -> int:
-    return _run("PostToolUse", "Stop")
+    return _run("PostToolUse", ("Stop",))
 
 
-def _run(tool_event: str, request_event: str) -> int:
+def _run(tool_event: str, request_events: tuple[str, ...]) -> int:
     runner = None
     event_name = tool_event
     try:
         event = json.load(sys.stdin)
-        if isinstance(event, dict) and event.get("hook_event_name") == request_event:
-            event_name = request_event
+        if isinstance(event, dict) and event.get("hook_event_name") in request_events:
+            event_name = event["hook_event_name"]
         runtime = importlib.import_module("codex_harness.hooks.runtime")
         runner = runtime.HookRuntime()
         result = runner.execute(event, event_name)
-        output = json.dumps(HookResponse(event_name).render(result))
+        output = json.dumps(HookResponse(event_name).render(result, runner.context))
     except (Exception, SystemExit) as exc:
         reason = f"HARNESS_ERROR: Verification infrastructure failure ({type(exc).__name__}): {exc}"
         if runner is not None and event_name == tool_event:

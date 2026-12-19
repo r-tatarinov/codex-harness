@@ -11,10 +11,13 @@ icon: i-lucide-workflow
 
 | Codex event | What Harness does |
 | --- | --- |
-| `UserPromptSubmit` | Runs the selected project checks, freezes the request baseline and gives Codex [KISS guidance](cli.md#project-instructions). |
+| `UserPromptSubmit` | Runs the selected project checks, freezes the request baseline and supplies [KISS guidance](cli.md#project-instructions) when it is absent from the retained context. |
 | `PreToolUse` | Captures files about to change through `apply_patch` and checks the retry budget. |
 | `PostToolUse` | Compares changed files against their state immediately before this patch. |
 | `Stop` | Compares the project against the original request baseline, including unchanged consumers. |
+| `SessionStart` with `compact` | Restores engineering guidance after context compaction without running analyzers or replacing a baseline. |
+
+Successful file-check statuses remain available in hook diagnostics without adding model context. Regressions and unavailable checks still reach Codex. Guidance delivery uses a bounded incremental index of the native transcript; unreadable or unsupported history falls back to sending the instruction. Setup registers the compact lifecycle hook alongside the four quality gates; review its trust in Codex `/hooks`. Existing four-hook installations continue checking code.
 
 The file stage skips typed ESLint and compiler work. The project stage can detect changes made outside `apply_patch` if Codex delivers both boundary events with stable session, directory and turn identifiers. Deleted files need no file check.
 

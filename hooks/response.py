@@ -1,20 +1,19 @@
-import importlib
 import json
 
-from .schema import HookResult
+from .schema import HookResult, HookStatus
 
 
 class HookResponse:
     def __init__(self, event: str) -> None:
         self.event = event
 
-    def render(self, result: "HookResult") -> dict:
+    def render(self, result: HookResult, guidance: str = "") -> dict:
         reason = f"{result.status}: {result.reason}"
         if result.blocked:
             return self.blocked(reason, result.continue_agent)
-        if self.event == "UserPromptSubmit" and result.status == "PREPARED":
-            defaults = importlib.import_module("codex_harness.checks.config.defaults")
-            guidance = defaults.ENGINEERING_GUIDELINES.read_text("utf-8").strip()
+        if self.event == "Stop":
+            return {"systemMessage": reason}
+        if guidance:
             return {
                 "systemMessage": reason,
                 "hookSpecificOutput": {
@@ -22,8 +21,11 @@ class HookResponse:
                     "additionalContext": guidance,
                 },
             }
-        if self.event in {"Stop", "UserPromptSubmit"}:
-            return {"systemMessage": reason}
+        if result.status != HookStatus.CHECK_UNAVAILABLE:
+            return {
+                "systemMessage": reason,
+                "hookSpecificOutput": {"hookEventName": self.event},
+            }
         return {
             "hookSpecificOutput": {
                 "hookEventName": self.event,
@@ -36,7 +38,7 @@ class HookResponse:
             self.event == "Stop" and continue_agent
         ):
             return {"decision": "block", "reason": reason}
-        if self.event == "Stop":
+        if self.event in {"Stop", "SessionStart"}:
             return {"continue": False, "stopReason": reason, "systemMessage": reason}
         if self.event == "PostToolUse":
             return {
@@ -44,7 +46,6 @@ class HookResponse:
                 "reason": reason,
                 "hookSpecificOutput": {
                     "hookEventName": self.event,
-                    "additionalContext": reason,
                 },
             }
         return {
@@ -52,7 +53,6 @@ class HookResponse:
                 "hookEventName": self.event,
                 "permissionDecision": "deny",
                 "permissionDecisionReason": reason,
-                "additionalContext": reason,
             }
         }
 
@@ -63,7 +63,15 @@ class HookResponse:
         specific = raw.get("hookSpecificOutput", {})
         if (
             not isinstance(specific, dict)
-            or specific.get("hookEventName") != self.event
+            or specific.get(
+                "hookEventName",
+                (
+                    self.event
+                    if self.event in {"Stop", "UserPromptSubmit", "SessionStart"}
+                    else None
+                ),
+            )
+            != self.event
         ):
             raise ValueError("Incorrect hook response event")
         forbidden = {"suppressOutput", "updatedMCPToolOutput"}
@@ -71,13 +79,18 @@ class HookResponse:
             forbidden.update(("continue", "stopReason"))
         if forbidden.intersection(raw):
             raise ValueError("Unsupported hook response fields")
-        context = specific.get("additionalContext", "")
+        context = (
+            raw.get("systemMessage")
+            or raw.get("reason")
+            or specific.get("permissionDecisionReason")
+            or specific.get("additionalContext", "")
+        )
         if not isinstance(context, str) or ": " not in context:
             raise ValueError("No explicit Harness execution result")
         status = context.split(": ", 1)[0]
         blocked = (
             specific.get("permissionDecision") == "deny"
-            if self.event == "PreToolUse"
-            else raw.get("decision") == "block"
+            or raw.get("decision") == "block"
+            or raw.get("continue") is False
         )
         return (status, blocked)

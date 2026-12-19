@@ -33,7 +33,7 @@ Check the proposed analyzers, limits and hook commands. Run the interactive inst
 codex-harness init
 ```
 
-Use Space to select, Enter to keep a choice and **Preview and apply changes** to confirm. Restart Codex, review the four events in `/hooks` and start a new request.
+Use Space to select, Enter to keep a choice and **Preview and apply changes** to confirm. Restart Codex, review the Harness events in `/hooks` and start a new request.
 
 ## See a finding
 

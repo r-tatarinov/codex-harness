@@ -15,7 +15,11 @@ class HookDefinition:
         self.configuration = HookConfiguration()
 
     def hook_command(self, event: str) -> str:
-        stage = "pre" if event in {"PreToolUse", "UserPromptSubmit"} else "post"
+        stage = (
+            "pre"
+            if event in {"PreToolUse", "UserPromptSubmit", "SessionStart"}
+            else "post"
+        )
         suffix = ".exe" if os.name == "nt" else ""
         command = str(self.scripts / f"codex-harness-{stage}-tool{suffix}")
         return (
@@ -97,4 +101,6 @@ class HookDefinition:
         }
         if "ToolUse" in event:
             group["matcher"] = "^apply_patch$"
+        elif event == "SessionStart":
+            group["matcher"] = "^compact$"
         return group

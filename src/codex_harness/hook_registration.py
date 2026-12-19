@@ -93,6 +93,8 @@ class HookRegistration:
     def _status(
         self, sources: dict[Path, dict], settings: ProjectSettings, event: str
     ) -> HookStatus:
+        if event == "SessionStart":
+            return self.definition.hook_status(sources, 10, event, self.target)
         seconds = (
             settings.file_timeout if "ToolUse" in event else settings.project_timeout
         )

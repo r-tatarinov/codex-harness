@@ -1,3 +1,12 @@
+codex-harness (0.4.7-1) UNRELEASED; urgency=medium
+
+  * Reuse delivered engineering guidance across unchanged conversation context.
+  * Restore guidance through the native compact lifecycle without rerunning checks.
+  * Keep successful hook statuses out of model context and avoid duplicate diagnostics.
+  * Bound transcript indexing and preserve quality gates, baselines and retry limits.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Sat, 19 Dec 2026 17:00:00 +0300
+
 codex-harness (0.4.6-1) UNRELEASED; urgency=medium
 
   * Simplify inherited Codex access modes and approve enabled MCP tools consistently.

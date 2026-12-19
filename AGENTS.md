@@ -97,6 +97,7 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 - SnapshotChecker owns before/after verification and coordinates an injected AnalyzerOrchestrator, RegressionPolicy, and SnapshotStore.
 - SnapshotStore owns snapshot capture, persistence, changed-file filtering, claiming, and consumption. Keep snapshot schemas separate from persisted-document parsers. Deleted files do not introduce new findings and need no analyzer execution.
 - Keep PreToolHook and PostToolHook separate from console entry points and pure response formatting. Hooks must not contain analyzer-specific logic.
+- Keep successful hook statuses out of model context. Deliver engineering guidance after a prepared baseline, reuse confirmed context, and restore it through the native compact lifecycle. Context refresh must not rebuild baselines or rerun analyzers. Keep diagnostics and blocking decisions intact without repeating the same reason across model-visible fields.
 - RetryStore and RetryScope own turn-scoped retry persistence and locking. Preserve scope identity, retry limits, successful-check reset behavior, and snapshot redelivery handling.
 - Consume a claimed snapshot before committing its verification outcome. Infrastructure failures must not advance the retry counter or overwrite the last diagnostics. Replayed PostToolUse events must not count the same snapshot again.
 - Keep configuration loading, migration lifecycle, pure mapping transformations, schema validation, and environment policies in their respective components.
@@ -120,7 +121,7 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 - For runtime changes, verify existing and new debt, occurrence counts, equal/decreasing/increasing metrics, hook failure responses, snapshot redelivery, and retry limits as relevant.
 - For packaging changes, build a wheel from a clean source tree, install it in an isolated environment, and verify imports and console entry points. Do not let stale build artifacts reintroduce removed modules.
 - Report the checks actually run and any failures or limitations. Do not claim a check passed unless its result was observed.
-- Keep this repository's engineering methodology in sync with `src/codex_harness/defaults/engineering.txt`. Edit the resource first. Send it through UserPromptSubmit only after a project baseline is ready. Harness must never create, edit or remove user or project instruction files.
+- Keep this repository's engineering methodology in sync with `src/codex_harness/defaults/engineering.txt`. Edit the resource first. First deliver it through UserPromptSubmit after a project baseline is ready; the native compact lifecycle may restore it without a new analysis. Harness must never create, edit or remove user or project instruction files.
 
 ## Frontend integration
 

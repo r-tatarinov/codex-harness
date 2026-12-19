@@ -3,7 +3,7 @@ from pathlib import Path
 
 from .checks.projects.schema import ProjectSettings
 
-EVENTS = ("PreToolUse", "PostToolUse", "UserPromptSubmit", "Stop")
+EVENTS = ("PreToolUse", "PostToolUse", "UserPromptSubmit", "Stop", "SessionStart")
 
 
 @dataclass(frozen=True)

@@ -110,19 +110,21 @@ class HookConfiguration:
     @staticmethod
     def _matcher_errors(matcher: object, event: str) -> list[str]:
         errors = []
-        if event in {"UserPromptSubmit", "Stop"} and matcher not in ("", "*"):
+        if event in {"UserPromptSubmit", "Stop"} and matcher not in (
+            "",
+            "*",
+        ):
             errors.append("Request gates must not restrict events with a matcher")
         if not isinstance(matcher, str):
             errors.append("Hook matcher must be a string")
             return errors
         try:
-            matches = (
-                matcher in ("", "*") or re.search(matcher, "apply_patch") is not None
-            )
+            covered = "compact" if event == "SessionStart" else "apply_patch"
+            matches = matcher in ("", "*") or re.search(matcher, covered) is not None
         except re.error:
             matches = False
         if not matches:
-            errors.append("Matcher does not cover apply_patch; use ^apply_patch$")
+            errors.append(f"Matcher does not cover {covered}; use ^{covered}$")
         return errors
 
     @staticmethod

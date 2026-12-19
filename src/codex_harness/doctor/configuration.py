@@ -27,7 +27,7 @@ class HookConfigurationInspector:
             locator = ProjectLocator(HARNESS_ROOT)
             full_checks = locator.find(cwd) is not None
         if full_checks:
-            self._counts.update({"UserPromptSubmit": 0, "Stop": 0})
+            self._counts.update({"UserPromptSubmit": 0, "Stop": 0, "SessionStart": 0})
         self._errors: list[str] = []
         self._sources: list[str] = []
         self._states: dict[str, dict] = {}
@@ -38,7 +38,7 @@ class HookConfigurationInspector:
         for path in self.parser.source_paths(self._cwd, home):
             self._inspect_source(path)
         self._check_registrations()
-        return [
+        checks = [
             self._configuration_result(),
             Check(
                 "Trust",
@@ -46,6 +46,15 @@ class HookConfigurationInspector:
                 "Active-session layers, plugin/managed sources and current hook trust are not confirmed. Review both Harness definitions and project trust in Codex /hooks; restart after changes.",
             ),
         ]
+        if self._counts.get("SessionStart") == 0:
+            checks.append(
+                Check(
+                    "Context refresh",
+                    "UNKNOWN",
+                    "Add SessionStart with matcher ^compact$ through setup to restore engineering guidance immediately after compaction. Existing quality gates remain active.",
+                )
+            )
+        return checks
 
     def _inspect_source(self, path: Path) -> None:
         try:
@@ -86,7 +95,7 @@ class HookConfigurationInspector:
         tokens = self.parser.command_tokens(self.parser.effective_command(handler))
         expected = (
             self._installation.pre
-            if event in {"PreToolUse", "UserPromptSubmit"}
+            if event in {"PreToolUse", "UserPromptSubmit", "SessionStart"}
             else self._installation.post
         )
         resolved = shutil.which(tokens[0]) if len(tokens) == 1 else None
@@ -100,6 +109,8 @@ class HookConfigurationInspector:
             if self._states.get(key, {}).get("enabled") is False:
                 self._errors.append(f"Disabled Harness hook {key}; inspect /hooks")
         for event, count in self._counts.items():
+            if event == "SessionStart" and count == 0:
+                continue
             if count != 1:
                 self._errors.append(
                     f"{event}: expected one Harness handler, found {count}"

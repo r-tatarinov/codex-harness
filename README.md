@@ -155,7 +155,7 @@ The `[init]` extra adds Questionary and Rich. The wizard preselects **Strict** f
 
 ### Preview and non-interactive setup
 
-Once `UserPromptSubmit` has prepared the project baseline, it gives Codex [KISS, YAGNI and DRY guidance](https://codex-harness.net/cli/#project-instructions). The agent is asked to trace data contracts, look for counterexamples and review the whole solution before finishing. Splitting conditions into extra methods or reducing line counts alone does not count as simplification. Harness never creates, edits or removes your `AGENTS.md` or `AGENTS.override.md`. Project instructions take priority.
+Once `UserPromptSubmit` has prepared the project baseline, it gives Codex [KISS, YAGNI and DRY guidance](https://codex-harness.net/cli/#project-instructions) without adding another copy on each message. The compact lifecycle hook restores it after context compression. The agent is asked to trace data contracts, look for counterexamples and review the whole solution before finishing. Splitting conditions into extra methods or reducing line counts alone does not count as simplification. Harness never creates, edits or removes your `AGENTS.md` or `AGENTS.override.md`. Project instructions take priority.
 
 Preview the settings without writing files.
 
@@ -215,6 +215,7 @@ This authorizes preparation during full project checks and, if types are missing
 | `PreToolUse` | Capture the baseline for files in an `apply_patch` operation and enforce the file retry limit. |
 | `PostToolUse` | Check changed files and compare them with that operation's baseline. |
 | `Stop` | Compare full project results with the request baseline, including effects in unchanged consumers. |
+| `SessionStart` (`compact`) | Restore engineering guidance after context compression without repeating project checks. |
 
 File checks use untyped ESLint, SonarJS, Prettier and selected Python analyzers. Project checks use typed ESLint, the applicable TypeScript compiler, Prettier and selected Python analyzers. Type checking is kept out of each patch operation. Stop also detects regressions caused by changes made outside `apply_patch`, provided the request baseline and Stop events were delivered.
 
