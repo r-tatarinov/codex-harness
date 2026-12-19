@@ -1,0 +1,2 @@
+class WorkspaceBusyError(RuntimeError):
+    pass

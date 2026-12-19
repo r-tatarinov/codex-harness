@@ -5,9 +5,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from discovery import PythonInstallations
+from desktop_install import DesktopInstall
 from locking import FileLock
-from setup import DesktopInstall
+from python_installations import PythonInstallations
 from storage import AtomicFile
 
 

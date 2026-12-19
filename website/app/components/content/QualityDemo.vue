@@ -24,9 +24,9 @@ const events = [
   "PreToolUse",
   "PostToolUse",
   "Stop",
+  "SessionStart",
 ] as const;
 type Section = "dashboard" | "settings" | "hooks";
-type SettingsTab = "languages" | "profile" | "analyzers" | "checks";
 type Profile = "strict" | "recommended" | "custom";
 type Tool = (typeof tools)[number]["id"];
 interface Configuration {
@@ -52,7 +52,7 @@ const defaults: Configuration = {
 };
 const workspace = ref<"global" | "storefront">("storefront");
 const section = ref<Section>("settings");
-const tab = ref<SettingsTab>("languages");
+const tab = ref<string | number>("languages");
 const configurations = reactive({
   global: structuredClone(defaults),
   storefront: structuredClone(defaults),
@@ -65,7 +65,7 @@ const dirty = computed(
 );
 const notice = ref(false);
 const preview = ref(false);
-const previewTab = ref("configuration");
+const previewTab = ref<string | number>("configuration");
 const event = ref<(typeof events)[number]>("PreToolUse");
 const valid = computed(
   () => draft.value.languages.length > 0 && draft.value.analyzers.length > 0,
@@ -129,8 +129,16 @@ const sections = computed(() => [
   },
 ]);
 const workspaces = computed(() => [
-  { value: "global", label: words.value.global, icon: "i-lucide-globe" },
-  { value: "storefront", label: "storefront", icon: "i-lucide-folder-git-2" },
+  {
+    value: "global" as const,
+    label: words.value.global,
+    icon: "i-lucide-globe",
+  },
+  {
+    value: "storefront" as const,
+    label: "storefront",
+    icon: "i-lucide-folder-git-2",
+  },
 ]);
 const tabs = computed(() =>
   (["languages", "profile", "analyzers", "checks"] as const).map((value) => ({
@@ -162,18 +170,21 @@ const fields = computed(() => [
 ]);
 
 function registration(name: (typeof events)[number]) {
-  const before = name === "UserPromptSubmit" || name === "PreToolUse";
+  const compact = name === "SessionStart";
+  const before =
+    compact || name === "UserPromptSubmit" || name === "PreToolUse";
   const file = name.includes("ToolUse");
   const seconds = file ? draft.value.file_timeout : draft.value.project_timeout;
   const slots =
     workspace.value === "global" ? tools.length : draft.value.analyzers.length;
   return {
     ...(file ? { matcher: "^apply_patch$" } : {}),
+    ...(compact ? { matcher: "^compact$" } : {}),
     hooks: [
       {
         type: "command",
         command: "codex-harness-" + (before ? "pre" : "post") + "-tool",
-        timeout: seconds * slots + 30,
+        timeout: compact ? 10 : seconds * slots + 30,
       },
     ] as const,
   };
@@ -256,7 +267,7 @@ watch(
               v-for="item in sections"
               :key="item.value"
               :label="item.label"
-              :title="item.label"
+              v-bind="{ title: item.label }"
               :ui="{
                 label:
                   '@min-[600px]/demo:sr-only @min-[900px]/demo:not-sr-only',
@@ -504,7 +515,9 @@ watch(
                 </div>
                 <div>
                   <dt class="text-xs text-muted">{{ words.hooks }}</dt>
-                  <dd class="mt-1 text-sm font-medium text-primary">4 / 4</dd>
+                  <dd class="mt-1 text-sm font-medium text-primary">
+                    {{ events.length }} / {{ events.length }}
+                  </dd>
                 </div>
               </dl>
               <div class="flex flex-wrap gap-2">

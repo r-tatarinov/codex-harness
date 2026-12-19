@@ -50,9 +50,9 @@ jobs:
       - name: Prepare the Codex protocol verification
         run: bash .github/scripts/permissions.sh
       - name: Exercise native configuration and approval decisions
-        run: python -I .github/scripts/permissions.py
+        run: python -I .github/scripts/permission_smoke.py
       - name: Exercise native MCP settings and scoped connections
-        run: python -I .github/scripts/mcp.py
+        run: python -I .github/scripts/mcp_smoke.py
 
   quality-checks:
     needs: distribution
@@ -99,7 +99,7 @@ jobs:
       - name: Install the built application
         run: bash .github/scripts/install-wheel.sh pwa
       - name: Exercise user launchers and panel lifecycle
-        run: python .github/scripts/desktop.py
+        run: python .github/scripts/desktop_smoke.py
 
   wsl:
     needs: distribution
@@ -178,7 +178,7 @@ jobs:
       - name: Upgrade a stopped 0.3.3 installation and activate its original origin
         env:
           INSTALLER_PLATFORM: ${{ matrix.platform }}
-        run: python .github/scripts/upgrade.py
+        run: python .github/scripts/native_upgrade.py
       - uses: actions/upload-artifact@v5
         with:
           name: desktop-installer-${{ matrix.platform }}

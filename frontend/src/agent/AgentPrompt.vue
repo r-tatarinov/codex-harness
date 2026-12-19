@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
 import {
@@ -21,6 +21,10 @@ import {
 import { following, historyAhead } from "./transcript";
 import type { AgentPayloads } from "./types";
 import type { SkillChoice } from "./skillTypes";
+import PromptMenu from "./PromptMenu.vue";
+import { removeApp, removeSkill, syncMentions } from "./drafts";
+const menu = ref<InstanceType<typeof PromptMenu>>();
+const composer = ref<{ textareaRef?: HTMLTextAreaElement }>();
 const models = computed(() => info.value?.models ?? []);
 const selected = computed(() =>
   models.value.find((m) => m.model === model.value),
@@ -30,6 +34,15 @@ const levels = computed(
     selected.value?.supportedReasoningEfforts.map((e) => e.reasoningEffort) ??
     [],
 );
+function onBlur(event: FocusEvent): void {
+  if (
+    event.currentTarget instanceof Node &&
+    event.relatedTarget instanceof Node &&
+    event.currentTarget.contains(event.relatedTarget)
+  )
+    return;
+  menu.value?.close();
+}
 async function attachment(file: File) {
   if (!file.type.startsWith("image/"))
     return { name: file.name, value: await file.text() };
@@ -49,7 +62,9 @@ async function attachment(file: File) {
 async function send(): Promise<void> {
   const draft = prompt.value;
   const { text, files } = draft;
-  const skills = [...draft.skills];
+  syncMentions(text);
+  const skills = draft.skills;
+  const apps = draft.apps;
   const workspace = target.value;
   const current = thread.value;
   const turn = conversation.value?.active;
@@ -79,6 +94,7 @@ async function send(): Promise<void> {
     files: attachments,
     client_id: draft.outgoing?.id ?? null,
     skills: skills.map((skill) => skill.path),
+    apps: apps.map((app) => app.id),
   };
   await deliver(content, turn, choice);
   finishDelivery(draft, id, { text, files, skills, choice });
@@ -101,7 +117,10 @@ function finishDelivery(
     historyAhead.value = false;
     refreshStream.value++;
   }
-  if (text === draft.text) draft.text = "";
+  if (text === draft.text) {
+    draft.text = "";
+    draft.apps = [];
+  }
   if (files === draft.files) draft.files = [];
   draft.skills = draft.skills.filter(
     (skill) => !skills.some((sent) => sent.path === skill.path),
@@ -130,7 +149,7 @@ async function prepareFiles(files: File[]) {
 }
 async function submit(): Promise<void> {
   const draft = prompt.value;
-  if (draft.sending) return;
+  if (draft.sending || menu.value?.accept()) return;
   draft.sending = true;
   const outgoing = {
     id: crypto.randomUUID(),
@@ -151,130 +170,160 @@ async function stop(): Promise<void> {
 }
 </script>
 <template>
-  <UChatPrompt
-    v-model="prompt.text"
-    :files="prompt.files"
-    :maxrows="6"
-    :placeholder="t('placeholder')"
-    status="ready"
-    :disabled="!model || !selected || !info?.account || prompt.sending"
-    accept="image/png,image/jpeg,image/webp,text/*,.ts,.vue,.py,.json,.md,.js"
-    @update:files="prompt.files = $event ?? []"
-    @submit="submit"
+  <div
+    class="relative"
+    @keydown.capture="menu?.keydown($event)"
+    @input="menu?.inspect($event)"
+    @click="menu?.inspect($event)"
+    @focusout="onBlur"
   >
-    <template #header
-      ><UAlert
-        v-if="model && !selected"
-        color="warning"
-        variant="soft"
-        :title="t('modelUnavailable')"
-      />
-      <UAlert
-        v-if="conversation?.routing"
-        color="warning"
-        variant="soft"
-        :title="
-          t('modelRerouted') +
-          ': ' +
-          conversation.routing.fromModel +
-          ' → ' +
-          conversation.routing.toModel
-        "
-      />
-    </template>
-    <template #footer="{ open }">
-      <div class="flex flex-wrap gap-1 items-center flex-1 min-w-0">
-        <UButton
-          variant="ghost"
-          color="neutral"
-          icon="i-lucide-paperclip"
-          :aria-label="t('addFiles')"
-          @click="open()"
-        />
-        <USelect
-          v-model="model"
-          :items="models"
-          value-key="model"
-          label-key="displayName"
-          size="xs"
-          variant="ghost"
-          class="max-w-40"
-          :aria-label="t('modelChat')"
-          :disabled="active"
-        />
-        <USelect
-          v-if="levels.length"
-          v-model="effort"
-          :items="levels"
-          size="xs"
-          variant="ghost"
-          :aria-label="t('reasoning')"
-          :disabled="active"
-        />
-        <UButton
-          v-if="info?.modes.includes('plan')"
-          size="xs"
-          :variant="mode === 'plan' ? 'soft' : 'ghost'"
-          icon="i-lucide-list-checks"
-          :disabled="active"
-          @click="mode = mode === 'plan' ? 'default' : 'plan'"
-          >{{ t("planChat") }}</UButton
-        >
-        <UButton
-          size="xs"
-          variant="ghost"
-          icon="i-lucide-sparkles"
-          @click="pane = pane === 'skills' ? '' : 'skills'"
-          >{{ t("skillsChat") }}</UButton
-        >
-        <UButton
-          size="xs"
-          variant="ghost"
-          icon="i-lucide-lock-keyhole"
-          @click="pane = pane === 'permissions' ? '' : 'permissions'"
-          >{{ t("permissionsChat") }}</UButton
-        >
-        <UButton
-          size="xs"
-          variant="ghost"
-          icon="i-lucide-plug"
-          @click="pane = pane === 'mcp' ? '' : 'mcp'"
-          >MCP</UButton
-        >
-        <UButton
-          v-for="skill in prompt.skills"
-          :key="skill.path"
-          size="xs"
+    <PromptMenu ref="menu" :textarea="composer?.textareaRef" :levels="levels" />
+    <UChatPrompt
+      ref="composer"
+      v-model="prompt.text"
+      aria-autocomplete="list"
+      :aria-controls="menu?.option ? 'prompt-menu' : undefined"
+      :aria-activedescendant="menu?.option"
+      :files="prompt.files"
+      :maxrows="6"
+      :placeholder="t('placeholder')"
+      status="ready"
+      :disabled="
+        !model || !selected || !info?.account || prompt.sending || menu?.busy
+      "
+      accept="image/png,image/jpeg,image/webp,text/*,.ts,.vue,.py,.json,.md,.js"
+      @update:files="prompt.files = $event ?? []"
+      @submit="submit"
+    >
+      <template #header
+        ><UAlert
+          v-if="model && !selected"
+          color="warning"
           variant="soft"
-          trailing-icon="i-lucide-x"
-          @click="
-            prompt.skills = prompt.skills.filter(
-              (entry) => entry.path !== skill.path,
-            )
+          :title="t('modelUnavailable')"
+        />
+        <UAlert
+          v-if="conversation?.routing"
+          color="warning"
+          variant="soft"
+          :title="
+            t('modelRerouted') +
+            ': ' +
+            conversation.routing.fromModel +
+            ' → ' +
+            conversation.routing.toModel
           "
-          >${{ skill.name }}</UButton
-        >
-      </div>
-      <UButton
-        v-if="active"
-        icon="i-lucide-square"
-        color="neutral"
-        variant="outline"
-        :aria-label="t('stopChat')"
-        :title="t('stopChat')"
-        loading-auto
-        @click="stop"
-      />
-      <UChatPromptSubmit
-        status="ready"
-        :loading="prompt.sending"
-        :disabled="
-          !info?.account ||
-          !model ||
-          (!prompt.files.length && !prompt.text.trim())
-        "
-        :aria-label="t('sendChat')"
-      />
-    </template>
-  </UChatPrompt>
+        />
+      </template>
+      <template #footer="{ open }">
+        <div class="flex flex-wrap gap-1 items-center flex-1 min-w-0">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-paperclip"
+            :aria-label="t('addFiles')"
+            @click="open()"
+          />
+          <USelect
+            v-model="model"
+            :items="models"
+            value-key="model"
+            label-key="displayName"
+            size="xs"
+            variant="ghost"
+            class="max-w-40"
+            :aria-label="t('modelChat')"
+            :disabled="active"
+          />
+          <USelect
+            v-if="levels.length"
+            v-model="effort"
+            :items="levels"
+            size="xs"
+            variant="ghost"
+            :aria-label="t('reasoning')"
+            :disabled="active"
+          />
+          <UButton
+            v-if="info?.modes.includes('plan')"
+            size="xs"
+            :variant="mode === 'plan' ? 'soft' : 'ghost'"
+            icon="i-lucide-list-checks"
+            :disabled="active"
+            @click="mode = mode === 'plan' ? 'default' : 'plan'"
+            >{{ t("planChat") }}</UButton
+          >
+          <UButton
+            size="xs"
+            variant="ghost"
+            icon="i-lucide-sparkles"
+            @click="pane = pane === 'skills' ? '' : 'skills'"
+            >{{ t("skillsChat") }}</UButton
+          >
+          <UButton
+            size="xs"
+            variant="ghost"
+            icon="i-lucide-lock-keyhole"
+            @click="pane = pane === 'permissions' ? '' : 'permissions'"
+            >{{ t("permissionsChat") }}</UButton
+          >
+          <UButton
+            size="xs"
+            variant="ghost"
+            icon="i-lucide-plug"
+            @click="pane = pane === 'mcp' ? '' : 'mcp'"
+            >MCP</UButton
+          >
+          <UButton
+            v-if="thread"
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-history"
+            :aria-label="t('searchPrompts')"
+            :title="t('searchPrompts') + ' · Ctrl+R'"
+            @click="menu?.searchHistory()"
+          />
+          <UButton
+            v-for="app in prompt.apps"
+            :key="app.id"
+            size="xs"
+            variant="soft"
+            trailing-icon="i-lucide-x"
+            @click="removeApp(app)"
+            >{{ app.name }}</UButton
+          >
+          <UButton
+            v-for="skill in prompt.skills"
+            :key="skill.path"
+            size="xs"
+            variant="soft"
+            trailing-icon="i-lucide-x"
+            @click="removeSkill(skill.path)"
+            >${{ skill.name }}</UButton
+          >
+        </div>
+        <UButton
+          v-if="active"
+          icon="i-lucide-square"
+          color="neutral"
+          variant="outline"
+          :aria-label="t('stopChat')"
+          :title="t('stopChat')"
+          loading-auto
+          @click="stop"
+        />
+        <UChatPromptSubmit
+          status="ready"
+          :loading="prompt.sending"
+          :disabled="
+            !info?.account ||
+            !model ||
+            (!prompt.files.length && !prompt.text.trim())
+          "
+          :aria-label="t('sendChat')"
+        />
+      </template>
+    </UChatPrompt>
+  </div>
 </template>

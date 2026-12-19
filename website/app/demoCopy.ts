@@ -45,6 +45,7 @@ export const demoCopy = {
       PreToolUse: "Capture affected files before an edit.",
       PostToolUse:
         "Compare an edit with its baseline and report new violations.",
+      SessionStart: "Restore project guidance after context compaction.",
       Stop: "Check the project before the agent finishes its response.",
     },
     stack: {
@@ -112,6 +113,7 @@ export const demoCopy = {
       PreToolUse: "Сохранить исходное состояние файлов перед правкой.",
       PostToolUse:
         "Сравнить правку с исходным состоянием и сообщить о новых нарушениях.",
+      SessionStart: "Восстановить инструкции после сжатия контекста.",
       Stop: "Проверить проект перед завершением ответа агента.",
     },
     stack: {

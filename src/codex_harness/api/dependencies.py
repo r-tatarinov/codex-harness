@@ -5,15 +5,16 @@ from litestar.datastructures import State
 from litestar.di import NamedDependency
 from litestar.exceptions import HTTPException
 
-from ..desktop import DesktopLauncher
-from ..startup import PanelStartup
-from ..ui_browser import PanelBrowser
-from .access import BrowserSession
-from .agent.service import Agent
-from .context import ProjectContext
+from codex_harness.agent.conversations.agent import Agent
+from codex_harness.api.routers.rules.rule_catalog import RuleCatalog
+from codex_harness.desktop.desktop_launcher import DesktopLauncher
+from codex_harness.desktop.panel_browser import PanelBrowser
+from codex_harness.desktop.panel_startup import PanelStartup
+from codex_harness.workspace.project_context import ProjectContext
+from codex_harness.workspace.workspace import Workspace
+
+from .browser_session import BrowserSession
 from .panel_control import PanelControl
-from .routers.rules.catalog import RuleCatalog
-from .workspace import Workspace
 
 
 def agent(state: State) -> Agent:

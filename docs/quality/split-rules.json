@@ -1878,7 +1878,7 @@
       },
       "fastParserOptions": {
         "projectService": false,
-        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "tsconfigRootDir": "<project-root>",
         "extraFileExtensions": [
           ".vue"
         ],
@@ -3746,7 +3746,7 @@
       },
       "fastParserOptions": {
         "projectService": false,
-        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "tsconfigRootDir": "<project-root>",
         "extraFileExtensions": [
           ".vue"
         ],
@@ -4947,7 +4947,7 @@
       },
       "fastParserOptions": {
         "projectService": false,
-        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "tsconfigRootDir": "<project-root>",
         "extraFileExtensions": [
           ".vue"
         ],
@@ -6234,7 +6234,7 @@
       },
       "fastParserOptions": {
         "projectService": false,
-        "tsconfigRootDir": "/tmp/codex-harness-compat-mAdPm1/small",
+        "tsconfigRootDir": "<project-root>",
         "extraFileExtensions": [
           ".vue"
         ],

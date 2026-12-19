@@ -1,5 +1,34 @@
 # Runtime state
 state/
+.playwright-mcp/
+*.log
+
+# Local settings and credentials
+.codex/
+.agents/
+.aws/
+.ssh/
+.env
+.envrc
+.env.*
+!.env.example
+!.env.sample
+.npmrc
+.pypirc
+.netrc
+.git-credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+id_*.pub
+id_dsa
+id_rsa
+id_ed25519
+id_ecdsa
+id_ed25519_sk
+id_ecdsa_sk
 
 # Python
 __pycache__/
@@ -18,5 +47,7 @@ venv/
 
 # Frontend and distributions
 node_modules/
+/native-dist/
+/installer-dependencies/
 /src/codex_harness/api/static/
 dist/

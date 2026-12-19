@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  tsconfig: "./tsconfig.json",
   build: {
     outDir: "../src/codex_harness/api/static",
     emptyOutDir: true,

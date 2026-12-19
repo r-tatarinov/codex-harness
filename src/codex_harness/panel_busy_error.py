@@ -1,0 +1,2 @@
+class PanelBusyError(RuntimeError):
+    pass

@@ -1,7 +1,7 @@
 from litestar import Router
 from litestar.di import Provide
 
-from ..dependencies import (
+from codex_harness.api.dependencies import (
     agent,
     browser_session,
     catalog,
@@ -13,10 +13,21 @@ from ..dependencies import (
     panel_startup,
     workspace,
 )
-from ..environment import ToolEnvironment
-from ..security import LocalRequests
-from .account.router import AccountRouter
-from .agent.router import AgentRouter, MemoryRouter, ThreadsRouter, TurnsRouter
+from codex_harness.api.local_requests import LocalRequests
+from codex_harness.api.routers.account.account_router import AccountRouter
+from codex_harness.api.routers.agent.agent_router import AgentRouter
+from codex_harness.api.routers.agent.memory_router import MemoryRouter
+from codex_harness.api.routers.agent.threads_router import ThreadsRouter
+from codex_harness.api.routers.agent.turns_router import TurnsRouter
+from codex_harness.api.routers.application.app_window_router import AppWindowRouter
+from codex_harness.api.routers.mcp.mcp_router import McpRouter
+from codex_harness.api.routers.permissions.permissions_router import PermissionsRouter
+from codex_harness.api.routers.resources.resources_router import ResourcesRouter
+from codex_harness.api.routers.review.review_router import ReviewRouter
+from codex_harness.api.routers.skills.skills_router import SkillsRouter
+from codex_harness.api.routers.usage.usage_router import UsageRouter
+from codex_harness.workspace.tool_environment import ToolEnvironment
+
 from .analyzers import AnalyzersRouter
 from .application import (
     ApplicationRouter,
@@ -25,7 +36,6 @@ from .application import (
     StartupRouter,
     StopApplicationRouter,
 )
-from .application.router import AppWindowRouter
 from .diagnostics import CheckFilesRouter, DiagnosticsRouter, RunDiagnosticsRouter
 from .hooks import HooksRouter
 from .installation import (
@@ -34,16 +44,10 @@ from .installation import (
     InstallationPreviewRouter,
     InstallationStatusRouter,
 )
-from .mcp.router import McpRouter
-from .permissions.router import PermissionsRouter
 from .policy import PolicyRouter
 from .projects import CurrentProjectRouter, ProjectsRouter, SelectProjectRouter
-from .resources.router import ResourcesRouter
-from .review.router import ReviewRouter
 from .rules import ProfilesRouter, RulesRouter
 from .session import SessionRouter
-from .skills.router import SkillsRouter
-from .usage.router import UsageRouter
 
 
 def includes_routes(local: LocalRequests) -> Router:

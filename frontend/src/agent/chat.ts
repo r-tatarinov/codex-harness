@@ -1,9 +1,9 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { request } from "../api";
+import { prompt, discardDraft, switchDraft } from "./drafts";
+import { useModelSelection } from "./modelSelection";
 import { state } from "../app";
 import { t } from "../i18n";
-import type { McpOverride } from "./mcpTypes";
-import type { AccessMode } from "./permissionTypes";
 import {
   clearTranscript,
   following,
@@ -31,32 +31,6 @@ export const archived = ref(false);
 export const search = ref("");
 export const cursor = ref<string | null>(null);
 export const issue = ref("");
-interface PromptDraft {
-  access?: AccessMode;
-  selection?: { model: string; effort: string };
-  mcp: McpOverride[];
-  skills: { name: string; path: string }[];
-  text: string;
-  files: File[];
-  sending: boolean;
-  outgoing?: { id: string; text: string; accepted: boolean };
-}
-function emptyPrompt(): PromptDraft {
-  return { text: "", files: [], skills: [], mcp: [], sending: false };
-}
-const drafts = new Map<string, PromptDraft>();
-export const prompt = ref(emptyPrompt());
-function hasInput(draft: PromptDraft): boolean {
-  return (
-    !!draft.text ||
-    !!draft.files.length ||
-    !!draft.skills.length ||
-    !!draft.selection ||
-    !!draft.mcp.length ||
-    draft.access !== undefined ||
-    !!draft.outgoing
-  );
-}
 export const currentTitle = computed(
   () => threads.value.find((s) => s.id === thread.value)?.title,
 );
@@ -66,53 +40,14 @@ export const revision = ref(0);
 export const skillRevision = ref(0);
 export const mcpRevision = ref(0);
 export const refreshStream = ref(0);
-const defaults = ref({ model: "", effort: "" });
-let defaultsReading = new AbortController();
-const selection = computed(
-  () => prompt.value.selection ?? conversation.value ?? defaults.value,
-);
-export const model = computed({
-  get: () => selection.value.model,
-  set: (value: string) => {
-    const entry = info.value?.models.find((item) => item.model === value);
-    prompt.value.selection = {
-      model: value,
-      effort: entry?.defaultReasoningEffort ?? "",
-    };
-  },
-});
-export const mode = ref("default");
-export const effort = computed({
-  get: () => selection.value.effort,
-  set: (value: string) => {
-    prompt.value.selection = { model: model.value, effort: value };
-  },
-});
-export async function loadDefaults(): Promise<void> {
-  defaultsReading.abort();
-  defaultsReading = new AbortController();
-  const { signal } = defaultsReading;
-  const workspace = target.value;
-  const result = await request("/agent/defaults", { workspace }, signal);
-  if (!signal.aborted && workspace === target.value && !thread.value)
-    defaults.value = result;
-}
-export function acceptSelection(value: {
-  model: string;
-  effort: string;
-}): void {
-  defaults.value = value;
-  if (conversation.value) Object.assign(conversation.value, value);
-  delete prompt.value.selection;
-}
+const { model, mode, effort, loadDefaults, acceptSelection, resetSelection } =
+  useModelSelection(info, conversation, target, thread);
+export { model, mode, effort, loadDefaults, acceptSelection, prompt };
+export { answerDrafts, type AnswerDraft } from "./drafts";
+
 export const historyCursor = ref<string | null>(null);
 export const newerCursor = ref<string | null>(null);
 export const loadingHistory = ref(false);
-export interface AnswerDraft {
-  fields: Map<string, { option?: string; text?: string }>;
-  busy: boolean;
-}
-export const answerDrafts = new Map<string, AnswerDraft>();
 let listing: AbortController | undefined;
 let reading: AbortController | undefined;
 watch(
@@ -200,7 +135,7 @@ export function beginThread(id: string, title: string): void {
 export function select(workspace: string, id = ""): void {
   if (!id || thread.value !== id || workspace !== target.value) {
     reading?.abort();
-    defaultsReading.abort();
+    resetSelection();
     clearTranscript();
     historyCursor.value = null;
     newerCursor.value = null;
@@ -209,12 +144,10 @@ export function select(workspace: string, id = ""): void {
     unread.value = false;
     loadingHistory.value = false;
     conversation.value = undefined;
-    defaults.value = { model: "", effort: "" };
-    const from = thread.value || `new:${target.value}`;
-    const to = id || `new:${workspace}`;
-    if (hasInput(prompt.value)) drafts.set(from, prompt.value);
-    prompt.value = drafts.get(to) ?? emptyPrompt();
-    drafts.delete(to);
+    switchDraft(
+      thread.value || `new:${target.value}`,
+      id || `new:${workspace}`,
+    );
     pane.value = "";
   }
   issue.value = "";
@@ -247,7 +180,7 @@ export async function manage(entry: Thread, action: string): Promise<void> {
     if (action !== "rename") {
       threads.value = threads.value.filter((row) => row.id !== entry.id);
       if (entry.id === thread.value) select(target.value);
-      drafts.delete(entry.id);
+      discardDraft(entry.id);
     }
     await list();
   });
@@ -257,8 +190,9 @@ export async function openWindow(workspace: string, id = ""): Promise<void> {
     await request("/application/window", { workspace, thread: id });
   });
 }
+type HistoryDirection = "refresh" | "latest" | "older" | "newer";
 export async function sync(
-  direction: "refresh" | "latest" | "older" | "newer" = "refresh",
+  direction: HistoryDirection = "refresh",
   streaming: Item[] = [],
 ): Promise<void> {
   const id = thread.value;
@@ -287,7 +221,7 @@ export async function sync(
 }
 function applyHistory(
   page: AgentRoutes["/threads/read"],
-  direction: "refresh" | "latest" | "older" | "newer",
+  direction: HistoryDirection,
   streaming: Item[],
 ): void {
   const { turns, workspace, ...snapshot } = page;
@@ -304,7 +238,7 @@ function applyHistory(
 }
 function updateWindow(
   page: AgentRoutes["/threads/read"],
-  direction: "refresh" | "latest" | "older" | "newer",
+  direction: HistoryDirection,
 ): void {
   if (
     direction === "refresh" &&

@@ -4,12 +4,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from codex_harness.checks.config import HARNESS_ROOT
-
 from codex_harness import __version__
-from codex_harness.ui_client import PanelClient
-from codex_harness.ui_schema import ActivationState
-from codex_harness.wsl import WslLauncher
+from codex_harness.checks.config import HARNESS_ROOT
+from codex_harness.desktop.activation_state import ActivationState
+from codex_harness.desktop.panel_client import PanelClient
+from codex_harness.desktop.wsl_launcher import WslLauncher
 
 
 def main() -> None:

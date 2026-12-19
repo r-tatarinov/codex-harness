@@ -7,18 +7,18 @@ Files: *
 Copyright: 2026 Roman Tatarinov
 License: Apache-2.0
 
-Files: checks/analyzers/frontend/vendor/semver/*
+Files: src/codex_harness/checks/analyzers/frontend/vendor/semver/*
 Copyright: Isaac Z. Schlueter and Contributors
 License: ISC
 Comment: Unmodified runtime sources from npm node-semver 7.8.6.
  The Debian binary uses the system node-semver package.
 
-Files: checks/analyzers/frontend/vendor/eslint-js/*
+Files: src/codex_harness/checks/analyzers/frontend/vendor/eslint-js/*
 Copyright: OpenJS Foundation and other contributors
 License: Expat
 Comment: Unmodified recommended configuration from @eslint/js 10.0.1.
 
-Files: checks/analyzers/frontend/vendor/eslint-config-prettier/*
+Files: src/codex_harness/checks/analyzers/frontend/vendor/eslint-config-prettier/*
 Copyright: 2017-2023 Simon Lydell and contributors
 License: Expat
 Comment: Unmodified runtime configuration from eslint-config-prettier 10.2.0.

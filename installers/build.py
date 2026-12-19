@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from builder import InstallerBuilder
+from installer_builder import InstallerBuilder
 
 
 def main() -> int:

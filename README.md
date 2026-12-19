@@ -81,6 +81,8 @@ Mixed projects use the same regression policy. Harness does not implement its ow
 
 Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
 
+Type `$` for skills and apps, `@` for files or `/` for commands. Press ↑ and ↓ to recall messages or Ctrl+R to search your prompts in this chat.
+
 New chats inherit the model and reasoning effort from Codex settings; existing chats restore their own selection. Changes beside the message field stay in that chat. Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
 
 Choose **Read only**, **Default** or **Full access** in Codex permissions. Full access also approves enabled MCP tools, including external writes. Use **Inherit** to follow shared settings. Idle chats are released when their last window closes, so they can be continued in CLI or IDE.
@@ -155,7 +157,7 @@ The `[init]` extra adds Questionary and Rich. The wizard preselects **Strict** f
 
 ### Preview and non-interactive setup
 
-Once `UserPromptSubmit` has prepared the project baseline, it gives Codex [KISS, YAGNI and DRY guidance](https://codex-harness.net/cli/#project-instructions) without adding another copy on each message. The compact lifecycle hook restores it after context compression. The agent is asked to trace data contracts, look for counterexamples and review the whole solution before finishing. Splitting conditions into extra methods or reducing line counts alone does not count as simplification. Harness never creates, edits or removes your `AGENTS.md` or `AGENTS.override.md`. Project instructions take priority.
+`UserPromptSubmit` gives Codex [engineering guidelines](https://codex-harness.net/cli/#project-instructions) for reviewing its changes, even when an analyzer cannot finish. Harness skips a copy already present in context and restores missing guidance after compaction. Project instructions take priority. Harness leaves `AGENTS.md` and `AGENTS.override.md` untouched.
 
 Preview the settings without writing files.
 

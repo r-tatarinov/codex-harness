@@ -6,48 +6,43 @@ These instructions apply to the entire repository. Preserve them when extending 
 
 ## Engineering methodology
 
-Follow this project's instructions first. Respect each language's idioms and guarantees.
+Follow the project's instructions first. Respect the language, framework and existing contracts. Apply these rules to the work in scope.
 
-### Before changing code
+### Before editing
 
-- Identify required behavior, constraints, architecture and public contracts. Stay within scope.
-- Trace data from every supported entry point to its consumers. Locate validation, normalization, defaults and mutations. Verify what the language and runtime enforce. Type declarations alone do not validate external input.
-- Check existing code, standard libraries and project dependencies for solutions.
-- Keep private inputs private. Use synthetic examples in public code, documentation, fixtures and media. Never publish local paths, private project names, conversations, account data or credentials without explicit authorization. Inspect staged files and built artifacts before publishing.
+- Identify each entry point, its consumers and required side effects. Trace validation, normalization, defaults and mutations. Type hints alone cannot validate external input.
+- Find the existing owner of the behavior. Check the standard library and current dependencies before adding code.
+- Keep private data local. Use synthetic examples in public code, documentation, fixtures and media. Inspect staged changes and artifacts before publishing. Never disclose private paths, projects, conversations, account data or credentials without explicit authorization.
 
-### While implementing
+### Design and implementation
 
-- Choose the simplest readable solution (KISS). Add abstractions only for current needs (YAGNI).
-- Share rules that must change together (DRY). Keep independent decisions separate even when code looks similar.
-- Validate external input at the boundary. Normalize values and apply defaults once. Rely on guarantees only while they hold.
-- Use early returns when they clarify control flow and preserve independent checks and cleanup. Never split cohesive logic just to satisfy metrics.
-- Keep workflows readable in execution order. Extract an action only when it has a meaningful responsibility; do not hide each condition behind another method.
-- Judge the whole solution: responsibilities, mutable state, branches and navigation between components. Fewer lines or lower average complexity alone do not prove an improvement.
-- Separate orchestration, external I/O and data representation. Put related behavior with its domain owner; avoid catch-all helpers, static utility classes and speculative frameworks.
-- Access an object's own members through its instance or class receiver. Make collaborators explicit. Reuse them for their intended lifetime and pass operation-specific data as arguments.
-- Respect framework conventions, including ORM queries through model classes and model validation APIs. Construct values and scoped resources where needed.
-- Recheck mutable external state after operations that can change it. Earlier validation does not eliminate concurrency checks, authorization or cleanup.
+- Keep the simplest readable solution that meets current requirements (KISS, YAGNI). Share decisions that must change together (DRY). Keep unrelated decisions separate.
+- Group code by domain. Give each component one responsibility. Name types and variables for what they represent and methods for what they do. Avoid vague helpers, forwarding wrappers and artificial file splits.
+- Write workflows in execution order. Extract meaningful actions, not individual conditions. Prefer early returns when they preserve independent checks and cleanup. Catch only errors you can handle at that boundary.
+- Compose independent collaborators. Use a base class or mixin only for shared behavior. Reuse collaborators for their intended lifetime. Keep request-specific data out of shared state.
+- Validate at boundaries. Normalize once. Recheck mutable external state when it can change. Preserve authorization, concurrency checks and cleanup.
 
-### Examples in pseudocode
+### Python
 
-- `toString(name)` → `name` when the value is already a string and no formatting or normalization is required.
-- `encodeJson({rules: encodeJson(rules)})` → `encodeJson({rules: rules})` when the transport contract expects structured rules.
-- `config = loadConfig() THEN validateConfig(config)` → `config = loadConfig()` when loading performs the same validation on every path.
-- `defaultIfMissing(timeout, 30)` → `timeout` when the loader already guarantees a value. Preserve zero when valid.
-- `IF active THEN RETURN true ELSE RETURN false` → `RETURN active` only if active is already boolean.
-- `sorted(copy(items))` → `sorted(items)` when sorting returns a new collection and leaves the input unchanged. If callers need the original order, keep the copy before `sortInPlace` or use an equivalent non-mutating sort.
-- `FUNCTION run(x) RETURN execute(x)` → call `execute(x)` directly when the wrapper provides no contract, isolation or meaningful behavior.
-- `handlers["json"].encode(data)` → `encodeJson(data)` when the format is fixed and the registry has no other responsibility.
-- `Parser(output).parse(status)` → `self.parser.parse(output, status)` when the parser can serve multiple inputs without retaining them.
-- `CurrentClass.validate(value)` → `self.validate(value)` inside an instance method. Use `cls.DEFAULT_LIMIT` for the class's own default in a class method.
+- Keep imports at module scope. Order methods by constructor, instance methods and properties, class methods, then static methods. Within each group, put callers above helpers.
+- Access members through `self` or `cls`. Inject services or declare their types as named class constants and construct through the owner. Construct values, exceptions and context managers directly. Assemble components at entry points. Preserve idiomatic ORM and framework APIs.
+
+### Check the contract before simplifying
+
+- `IF active THEN RETURN true ELSE RETURN false` → `RETURN active` only for a boolean.
+- `TRY save() CATCH error RETHROW error` → `save()` if propagation is identical and the handler has no side effects.
+- `toString(name)` → `name` if already a string requiring no formatting.
+- `encodeJson({rules: encodeJson(rules)})` → `encodeJson({rules: rules})` for structured rules.
+- `loadConfig() THEN validateConfig(config)` → `loadConfig()` if every load validates identically.
+- `FUNCTION run(x) RETURN execute(x)` → call `execute(x)` directly if the wrapper adds no contract or behavior.
+- `Parser(output).parse(status)` → `self.parser.parse(output, status)` for a reusable parser.
+- `sorted(copy(items))` → `sorted(items)` if sorting returns a new collection. Keep the copy before an in-place sort when callers need the original order.
 
 ### Before finishing every task
 
-Review your diff. What requirement justifies each check, conversion, branch, fallback, error handler or layer? Is there a simpler equivalent?
+Review the entire diff against these rules. Check names, ownership, dependencies, method order, nesting, duplication and unnecessary checks, conversions, defaults or exception handlers. Look for a supported input, caller, mutation or side effect that would make each proposed simplification incorrect. Preserve behavior when unsure.
 
-Before removing existing logic, try to find a supported input or execution path where its removal would change required behavior, including side effects. Inspect callers, contracts and mutations. If equivalence cannot be established, preserve the existing behavior.
-
-Remove proven redundancies before finishing. Check that decomposition removed complexity rather than relocating it. Preserve security, compatibility, data integrity, concurrency, error handling and resource lifetimes. Run the project's configured checks and relevant tests; report only observed results.
+Fix the violations you find. Verify that splitting code reduced overall complexity. Run the project's configured checks and relevant tests. Report only observed results and unresolved limitations.
 
 <!-- codex-harness:end -->
 
@@ -59,8 +54,8 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 - Keep each method focused on one logical action. Express high-level workflows as calls in execution order. Prefer early returns when they remove nesting without skipping independent checks.
 - Order classes from top to bottom with the constructor first, followed by instance methods and properties, then class methods and finally static methods. Within each group, place callers above their implementation details.
 - In Python use `self` or `cls` for the class's own methods, attributes and constants. Use `super()` for base behavior. Keep static methods independent of class state.
-- Declare collaborators on the owner through constructor injection or a named class attribute for a fixed dependency type. Never share mutable request or analysis state across calls. Avoid inline service construction followed by a single call, forwarding wrappers, and inheritance solely for code access.
-- Direct construction is appropriate for values, context managers and composition at entry points. Preserve idiomatic standard library, ORM and framework APIs such as `User.id`, `User.objects.filter(...)` and `Model.model_validate(...)`.
+- Inject collaborators or declare fixed component types as named class constants. Construct them through `self` or `cls` inside methods. Use inheritance or a focused mixin for shared behavior and composition for independent components. Never share mutable request or analysis state across calls. Avoid inline service construction followed by a single call, forwarding wrappers, and inheritance solely for code access.
+- Direct construction is appropriate for values, exceptions, context managers and composition at entry points. Preserve idiomatic standard library, ORM and framework APIs such as `User.id`, `User.objects.filter(...)` and `Model.model_validate(...)`.
 - Avoid utility classes, static-only classes and God Objects. Use names that express a concrete domain responsibility.
 
 ## Module boundaries
@@ -68,7 +63,7 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 - Define data schemas, Protocol contracts, exception classes, implementation classes, and module-level functions in separate modules. The separation applies to definitions, not imports.
 - Use dataclass, TypedDict, enum, and type aliases for schemas and value objects. Schema modules may also contain related constants. Validation of a value object's own data and computed properties are allowed; service orchestration and infrastructure lifecycle do not belong in schemas.
 - Keep Protocol definitions separate from their implementations. Use Protocol for replaceable component contracts.
-- Several related definitions of the same architectural category may share a module. Do not enforce one class per file or create a directory merely to contain one file.
+- Group modules by domain under `src/codex_harness`. Use one Python class per file, including schemas, exceptions, protocols, installers and CI scripts. Name its module after the class in snake_case. Keep imports at module scope, including optional and platform dependencies. Do not hide imports in methods with importlib.
 - In Python, place transformations, parsing, normalization, serialization, validation and presentation with their domain objects or components. Reuse an existing owner before introducing a class. Do not collect unrelated functions in utility or static-only classes. TypeScript and Vue retain idiomatic functions and Composition API.
 - Module-level Python functions are reserved for required integration boundaries: console and module entry points, framework dependency providers, callbacks and decorators. Keep domain work in components. A tool runner remains an implementation detail of its adapter, not a parallel checking service.
 - Use classes for domain entities, policies, orchestration, lifecycle, persistence, and components with dependencies. Inject service dependencies through constructors; do not add a DI framework or container.
@@ -76,7 +71,7 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 
 ## Analyzer architecture
 
-- All external analyzers implement the AnalyzerAdapter contract in checks/analyzers/base.py. Ruff, Flake8, Pylint, Black, and MyPy have the same external analyze interface.
+- All external analyzers implement the AnalyzerAdapter contract in `src/codex_harness/checks/analyzers/analyzer_adapter.py`. Ruff, Flake8, Pylint, Black, and MyPy have the same external analyze interface.
 - Each adapter owns its tool's execution, configuration details, parsing, and normalization. Tool-specific diagnostic schemas and pure helpers remain inside the tool package.
 - Normalize analyzer output into ToolFinding. Do not restore a separate legacy numeric Finding model or parallel tool-specific quality services.
 - AnalyzerOrchestrator owns the configured analyzer set and the common execution process. It receives settings and adapters explicitly and returns analyzer-neutral findings.
@@ -85,7 +80,7 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 
 ## Regression policy
 
-- DefaultRegressionPolicy in checks/regression.py is the sole canonical before/after comparison implementation. Its RegressionPolicy contract lives separately in checks/contracts.py.
+- DefaultRegressionPolicy in `src/codex_harness/checks/default_regression_policy.py` is the sole canonical before/after comparison implementation. Its RegressionPolicy contract lives separately in `src/codex_harness/checks/regression_policy.py`.
 - Existing technical debt is allowed; new technical debt is a regression. Reducing existing debt is allowed even when a metric remains above its limit.
 - Scope ordinary findings by file, tool, code, and message, and account for occurrence counts. Line movement within a file does not create a regression. Debt in one file or tool cannot offset debt in another.
 - Scope metrics by file, tool, code, and qualified symbol. Compare values numerically: a new over-limit metric or an increase is a regression; an equal or lower existing value is allowed.
@@ -97,12 +92,12 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 - SnapshotChecker owns before/after verification and coordinates an injected AnalyzerOrchestrator, RegressionPolicy, and SnapshotStore.
 - SnapshotStore owns snapshot capture, persistence, changed-file filtering, claiming, and consumption. Keep snapshot schemas separate from persisted-document parsers. Deleted files do not introduce new findings and need no analyzer execution.
 - Keep PreToolHook and PostToolHook separate from console entry points and pure response formatting. Hooks must not contain analyzer-specific logic.
-- Keep successful hook statuses out of model context. Deliver engineering guidance after a prepared baseline, reuse confirmed context, and restore it through the native compact lifecycle. Context refresh must not rebuild baselines or rerun analyzers. Keep diagnostics and blocking decisions intact without repeating the same reason across model-visible fields.
+- Keep successful hook statuses out of model context. Deliver engineering guidance on UserPromptSubmit for active, approved projects on PREPARED and CHECK_UNAVAILABLE. Reuse confirmed context and restore missing guidance after compaction. Context refresh must not rebuild baselines or rerun analyzers. Keep diagnostics and blocking decisions intact without repeating the same reason across model-visible fields.
 - RetryStore and RetryScope own turn-scoped retry persistence and locking. Preserve scope identity, retry limits, successful-check reset behavior, and snapshot redelivery handling.
 - Consume a claimed snapshot before committing its verification outcome. Infrastructure failures must not advance the retry counter or overwrite the last diagnostics. Replayed PostToolUse events must not count the same snapshot again.
 - Keep configuration loading, migration lifecycle, pure mapping transformations, schema validation, and environment policies in their respective components.
 - Use AtomicFile for shared atomic persistence. Preserve exclusive default-config creation, legacy backups, versioned user configuration, and cleanup behavior after a committed write.
-- Keep confirmed regressions and policy/protocol violations blocking. Analyzer infrastructure failures report CHECK_UNAVAILABLE without denying the task, claiming PASS or consuming correction attempts. Preserve incomplete baselines without silently rebuilding them after edits. The BLE001 exception in pyproject.toml covers only the shared CLI boundary in `hooks/cli.py`; do not broaden it, disable analyzer rules globally or restore inline suppressions.
+- Keep confirmed regressions and policy/protocol violations blocking. Analyzer infrastructure failures report CHECK_UNAVAILABLE without denying the task, claiming PASS or consuming correction attempts. Preserve incomplete baselines without silently rebuilding them after edits. The BLE001 exception in pyproject.toml covers only the shared CLI boundary in `src/codex_harness/hooks/cli.py`; do not broaden it, disable analyzer rules globally or restore inline suppressions.
 
 ## Compatibility and documentation
 
@@ -116,12 +111,12 @@ Remove proven redundancies before finishing. Check that decomposition removed co
 
 - Do not create tests/, add unit or integration tests, restore the deleted test suite, or add test dependencies. Maintain existing CI smoke scenarios in .github/scripts; shell files orchestrate commands and Python files exercise Python behavior. Do not embed Python programs in YAML or shell heredocs.
 - Verify changes using Ruff, Black in check mode, MyPy with check_untyped_defs, existing Harness CLI/snapshot checks, and relevant CLI smoke scenarios.
-- Audit Python source with tokenize and AST when changing source organization. Prefer existing Harness verification capabilities; temporary inspection scripts may be used when no existing check covers the invariant. Do not commit ad-hoc audit scripts solely for repository self-checks.
+- Audit Python source with tokenize and AST when changing source organization. Prefer existing Harness verification capabilities; temporary inspection scripts may be used when no existing check covers the invariant. Maintain the repository-only architecture check in `.github/scripts/architecture_check.py` and run it through `.github/scripts/quality.sh`. Keep exploratory audits temporary. Do not impose these structural rules on projects checked by Harness.
 - Check for cyclic imports, stale internal imports, duplicate regression logic, unused legacy modules, and concrete analyzer dependencies in shared layers.
 - For runtime changes, verify existing and new debt, occurrence counts, equal/decreasing/increasing metrics, hook failure responses, snapshot redelivery, and retry limits as relevant.
 - For packaging changes, build a wheel from a clean source tree, install it in an isolated environment, and verify imports and console entry points. Do not let stale build artifacts reintroduce removed modules.
 - Report the checks actually run and any failures or limitations. Do not claim a check passed unless its result was observed.
-- Keep this repository's engineering methodology in sync with `src/codex_harness/defaults/engineering.txt`. Edit the resource first. First deliver it through UserPromptSubmit after a project baseline is ready; the native compact lifecycle may restore it without a new analysis. Harness must never create, edit or remove user or project instruction files.
+- Keep this repository's engineering methodology in sync with `src/codex_harness/defaults/engineering.txt`. Edit the resource first. Harness must never create, edit or remove user or project instruction files.
 
 ## Frontend integration
 

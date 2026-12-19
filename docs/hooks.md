@@ -17,7 +17,7 @@ icon: i-lucide-workflow
 | `Stop` | Compares the project against the original request baseline, including unchanged consumers. |
 | `SessionStart` with `compact` | Restores engineering guidance after context compaction without running analyzers or replacing a baseline. |
 
-Successful file-check statuses remain available in hook diagnostics without adding model context. Regressions and unavailable checks still reach Codex. Guidance delivery uses a bounded incremental index of the native transcript; unreadable or unsupported history falls back to sending the instruction. Setup registers the compact lifecycle hook alongside the four quality gates; review its trust in Codex `/hooks`. Existing four-hook installations continue checking code.
+Both `PREPARED` and `CHECK_UNAVAILABLE` deliver missing guidance. The latter also reports the failure. Successful file-check statuses remain available in hook diagnostics without adding model context. Regressions and unavailable checks still reach Codex. Guidance delivery uses a bounded incremental index of the native transcript; unreadable or unsupported history falls back to sending the instruction. Setup registers the compact lifecycle hook alongside the four quality gates; review its trust in Codex `/hooks`. Existing four-hook installations continue checking code.
 
 The file stage skips typed ESLint and compiler work. The project stage can detect changes made outside `apply_patch` if Codex delivers both boundary events with stable session, directory and turn identifiers. Deleted files need no file check.
 

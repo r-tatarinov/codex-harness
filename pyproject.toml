@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.4.7"
+version = "0.4.8"
 description = "Catch new issues in Codex edits and review code alongside chat in a local workspace for OpenAI Codex CLI."
 authors = [{ name = "Roman Tatarinov", email = "r.tatarinov@codex-harness.net" }]
 keywords = [
@@ -66,28 +66,38 @@ codex-harness-post-tool = "codex_harness.hooks.cli:post_tool"
 include-package-data = false
 packages = [
     "codex_harness",
+    "codex_harness.agent",
+    "codex_harness.agent.account",
+    "codex_harness.agent.approvals",
+    "codex_harness.agent.configuration",
+    "codex_harness.agent.conversations",
+    "codex_harness.agent.history",
+    "codex_harness.agent.mcp",
+    "codex_harness.agent.memory",
+    "codex_harness.agent.permissions",
+    "codex_harness.agent.resources",
+    "codex_harness.agent.review",
+    "codex_harness.agent.skills",
+    "codex_harness.agent.usage",
     "codex_harness.api",
-    "codex_harness.api.agent",
-    "codex_harness.api.routers.account",
-    "codex_harness.api.routers.usage",
-    "codex_harness.api.routers.agent",
-    "codex_harness.api.routers.permissions",
-    "codex_harness.api.routers.skills",
-    "codex_harness.api.routers.mcp",
-    "codex_harness.api.routers.review",
-    "codex_harness.api.routers.resources",
     "codex_harness.api.routers",
-    "codex_harness.api.routers.application",
+    "codex_harness.api.routers.account",
+    "codex_harness.api.routers.agent",
     "codex_harness.api.routers.analyzers",
+    "codex_harness.api.routers.application",
     "codex_harness.api.routers.diagnostics",
     "codex_harness.api.routers.hooks",
     "codex_harness.api.routers.installation",
+    "codex_harness.api.routers.mcp",
+    "codex_harness.api.routers.permissions",
     "codex_harness.api.routers.policy",
     "codex_harness.api.routers.projects",
+    "codex_harness.api.routers.resources",
+    "codex_harness.api.routers.review",
     "codex_harness.api.routers.rules",
     "codex_harness.api.routers.session",
-    "codex_harness.quality",
-    "codex_harness.doctor",
+    "codex_harness.api.routers.skills",
+    "codex_harness.api.routers.usage",
     "codex_harness.checks",
     "codex_harness.checks.analyzers",
     "codex_harness.checks.analyzers.black",
@@ -98,15 +108,22 @@ packages = [
     "codex_harness.checks.analyzers.ruff",
     "codex_harness.checks.code_quality",
     "codex_harness.checks.config",
-    "codex_harness.checks.snapshots",
     "codex_harness.checks.projects",
+    "codex_harness.checks.snapshots",
+    "codex_harness.cli",
+    "codex_harness.desktop",
+    "codex_harness.doctor",
     "codex_harness.hooks",
+    "codex_harness.hooks.guidance",
+    "codex_harness.hooks.operations",
+    "codex_harness.hooks.retries",
+    "codex_harness.installation",
+    "codex_harness.quality",
+    "codex_harness.workspace",
 ]
 
 [tool.setuptools.package-dir]
 codex_harness = "src/codex_harness"
-"codex_harness.checks" = "checks"
-"codex_harness.hooks" = "hooks"
 "codex_harness.quality" = "docs/quality"
 
 [tool.setuptools.package-data]
@@ -124,7 +141,7 @@ codex_harness = ["defaults/*.toml", "defaults/engineering.txt"]
 ]
 
 [tool.ruff.lint]
-extend-select = ["PLC0415", "C414", "SIM114", "RUF034"]
+extend-select = ["N801", "N802", "N803", "N804", "N805", "N806", "N807", "N811", "N812", "N813", "N814", "N816", "N817", "N818", "PLC0415", "C414", "SIM114", "RUF034"]
 
 [tool.ruff.lint.extend-per-file-ignores]
-"hooks/cli.py" = ["BLE001"]
+"src/codex_harness/hooks/cli.py" = ["BLE001"]

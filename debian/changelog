@@ -1,3 +1,10 @@
+codex-harness (0.4.8-1) UNRELEASED; urgency=medium
+
+  * Add chat completions, native thread actions and prompt history search.
+  * Handle interrupted verification and check project boundaries in CI.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Sat, 19 Dec 2026 21:00:00 +0300
+
 codex-harness (0.4.7-1) UNRELEASED; urgency=medium
 
   * Reuse delivered engineering guidance across unchanged conversation context.
@@ -73,7 +80,7 @@ codex-harness (0.3.11-1) UNRELEASED; urgency=medium
   * Separate panel startup, process control and local HTTP requests.
   * Clarify engineering guidance on dependencies and ORM conventions.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Tue, 15 Dec 2026 11:01:00 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Tue, 15 Dec 2026 11:01:00 +0300
 
 codex-harness (0.3.10-1) UNRELEASED; urgency=medium
 
@@ -81,7 +88,7 @@ codex-harness (0.3.10-1) UNRELEASED; urgency=medium
   * Simplify analyzer output parsing and protected project file discovery.
   * Add the upstream contact email to package and installer metadata.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 23:20:00 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 23:20:00 +0300
 
 codex-harness (0.3.9-1) UNRELEASED; urgency=medium
 
@@ -91,7 +98,7 @@ codex-harness (0.3.9-1) UNRELEASED; urgency=medium
   * Bound project analyzer workers and avoid per-file interpreter startup.
   * Exclude generated browser reports and files outside the selected project.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 20:00:00 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 20:00:00 +0300
 
 codex-harness (0.3.8-1) UNRELEASED; urgency=medium
 
@@ -99,14 +106,14 @@ codex-harness (0.3.8-1) UNRELEASED; urgency=medium
   * Add explicit shared frontend tool installation and desktop activation setup.
   * Preserve the existing PWA origin during desktop upgrades.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 19:00:00 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 19:00:00 +0300
 
 codex-harness (0.3.6-1) UNRELEASED; urgency=medium
 
   * Normalize Ruff nesting metrics reported on enclosing class or module blocks.
   * Add explicit doctor repair through the existing installation workflow.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 16:39:38 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 16:39:38 +0300
 
 codex-harness (0.3.5-1) UNRELEASED; urgency=medium
 
@@ -114,7 +121,7 @@ codex-harness (0.3.5-1) UNRELEASED; urgency=medium
   * Resolve peer dependencies from their owning project-local packages.
   * Report missing analyzer packages before execution.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 16:06:10 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 16:06:10 +0300
 
 codex-harness (0.3.4-1) UNRELEASED; urgency=medium
 
@@ -122,7 +129,7 @@ codex-harness (0.3.4-1) UNRELEASED; urgency=medium
   * Add on-demand PWA backend activation through user login entries.
   * Reduce frontend policy fingerprinting overhead.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 14:33:22 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 14:33:22 +0300
 
 codex-harness (0.3.3-1) UNRELEASED; urgency=medium
 
@@ -131,7 +138,7 @@ codex-harness (0.3.3-1) UNRELEASED; urgency=medium
   * Add --version and -V and document the upgrade workflow.
   * Use system node-semver for frontend dependency compatibility checks.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Mon, 14 Dec 2026 13:21:44 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Mon, 14 Dec 2026 13:21:44 +0300
 
 codex-harness (0.3.2-1) UNRELEASED; urgency=medium
 
@@ -141,14 +148,14 @@ codex-harness (0.3.2-1) UNRELEASED; urgency=medium
     Leave user and project instruction files untouched.
   * Update the homepage and credit the documentation site template.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Sun, 13 Dec 2026 17:10:44 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Sun, 13 Dec 2026 17:10:44 +0300
 
 codex-harness (0.3.1-1) UNRELEASED; urgency=medium
 
   * Track the upstream workspace dashboard release.
   * Report hook registration sources and distinguish global diagnostics.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Sun, 13 Dec 2026 13:23:29 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Sun, 13 Dec 2026 13:23:29 +0300
 
 codex-harness (0.3.0-1) UNRELEASED; urgency=medium
 
@@ -156,18 +163,18 @@ codex-harness (0.3.0-1) UNRELEASED; urgency=medium
   * Keep the Debian CLI independent of the optional web dependencies.
   * Compare the installed version with the distribution metadata.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Sat, 12 Dec 2026 16:27:00 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Sat, 12 Dec 2026 16:27:00 +0300
 
 codex-harness (0.2.1-1) UNRELEASED; urgency=medium
 
   * Fix interactive setup navigation and preserve choices between sections.
   * Refresh suggested analyzers when project languages change.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Fri, 11 Dec 2026 16:10:04 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Fri, 11 Dec 2026 16:10:04 +0300
 
 codex-harness (0.2.0-1) unstable; urgency=medium
 
   * Initial Debian packaging with explicit hook registration. (Closes: #1157008)
   * Support system Ruff and Debian Python script locations.
 
- -- Roman Tatarinov <r.tatarinov@hotmail.com>  Thu, 10 Dec 2026 12:00:00 +0300
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Thu, 10 Dec 2026 12:00:00 +0300

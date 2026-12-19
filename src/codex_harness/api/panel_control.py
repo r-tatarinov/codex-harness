@@ -5,10 +5,12 @@ from typing import Literal
 
 from litestar.exceptions import HTTPException
 
-from .. import __version__
-from ..ui_schema import PanelInstance, PanelStatus
-from .access import BrowserSession
-from .workspace import Workspace
+from codex_harness import __version__
+from codex_harness.desktop.panel_instance import PanelInstance
+from codex_harness.desktop.panel_status import PanelStatus
+from codex_harness.workspace.workspace import Workspace
+
+from .browser_session import BrowserSession
 
 
 class PanelControl:

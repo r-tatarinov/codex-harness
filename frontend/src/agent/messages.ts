@@ -1,4 +1,39 @@
 export const agentMessages = {
+  suggestionsChat: ["Suggestions", "Подсказки"],
+  searchPrompts: [
+    "Search my messages in this chat",
+    "Поиск по моим сообщениям в чате",
+  ],
+  olderPrompts: ["Load earlier messages", "Загрузить более ранние сообщения"],
+  promptCommands: ["Chat commands", "Команды чата"],
+  compactChat: ["Summarize earlier context", "Сжать контекст чата"],
+  forkChat: ["Continue in a separate chat", "Продолжить в отдельном чате"],
+  reviewChat: ["Start a code review", "Начать ревью кода"],
+  reviewTarget: [
+    "Review uncommitted changes",
+    "Проверить незакоммиченные изменения",
+  ],
+  customReview: ["Custom instructions", "Свои инструкции"],
+  mentionChat: ["Find a file or folder", "Найти файл или папку"],
+  noRoot: [
+    "Send the first message to create a chat directory",
+    "Каталог общего чата появится после первого сообщения",
+  ],
+  appMention: ["Connected app", "Подключённое приложение"],
+  promptHelp: [
+    "↑ ↓ Previous messages · Ctrl+R Search · $ Skills and apps · @ Files",
+    "↑ ↓ Прошлые сообщения · Ctrl+R Поиск · $ Навыки и приложения · @ Файлы",
+  ],
+  promptStatus: ["Model, tokens and limits", "Модель, токены и лимиты"],
+  moreChats: ["Load earlier chats", "Загрузить предыдущие чаты"],
+  mentionLimit: [
+    "Remove an item before adding more",
+    "Удалите один из выбранных элементов",
+  ],
+  unavailableChat: [
+    "Unavailable in this chat right now",
+    "Сейчас недоступно в этом чате",
+  ],
   appWindow: ["Open in app window", "Открыть в окне приложения"],
   sendingChat: ["Sending…", "Отправляется…"],
   sentChat: ["Sent", "Отправлено"],
@@ -116,8 +151,8 @@ export const agentMessages = {
   older: ["Load more", "Загрузить ещё"],
   startChat: ["What are we working on?", "Над чем работаем?"],
   placeholder: [
-    "Ask Codex or describe a change…",
-    "Задайте вопрос или опишите задачу…",
+    "Ask Codex…   / Commands   $ Skills & apps   @ Files",
+    "Задайте вопрос…   / Команды   $ Навыки и приложения   @ Файлы",
   ],
   connectCodex: ["Codex CLI unavailable", "Codex CLI недоступен"],
   checkHookTrust: [

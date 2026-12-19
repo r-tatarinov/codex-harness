@@ -30,7 +30,7 @@ python -m build
 python -m twine check --strict dist/*
 ```
 
-Установите wheel в чистое окружение, затем проверьте дополнения init и pwa. Используйте временные HOME, CODEX_HOME и проект. Проверьте команды, предпросмотр, активацию четырёх событий и повторную доставку. Python-проверки работают без Node.js. Полная [процедура проверки](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md) содержит отдельный сценарий для модулей Node.js.
+Установите wheel в чистое окружение, затем проверьте дополнения init и pwa. Используйте временные HOME, CODEX_HOME и проект. Проверьте команды, предпросмотр, активацию пяти событий и повторную доставку. Python-проверки работают без Node.js. Полная [процедура проверки](https://github.com/r-tatarinov/codex-harness/blob/master/docs/verification.md) содержит отдельный сценарий для модулей Node.js.
 
 Системному установщику нужны wheel релиза и неизменённый wheel pip 26.3.1. Передайте их в `installers/build.py` через `--wheel` и `--pip-wheel` по [инструкции для сборки](../verification.md#desktop-installers). Проверьте новую установку и обновление без pip и `ensurepip` в целевом окружении. Убедитесь, что pip не установлен, панель доступна на прежнем порту и файлы проекта не изменились.
 
@@ -41,9 +41,10 @@ python -m twine check --strict dist/*
 ## Python
 
 ```sh
-python -m ruff check checks hooks src installers .github/scripts
-python -m ruff format --check checks hooks src installers .github/scripts
-python -m black --check --target-version py312 checks hooks src installers .github/scripts
+python -I .github/scripts/architecture_check.py
+python -m ruff check src installers .github/scripts
+python -m ruff format --check src installers .github/scripts
+python -m black --check --target-version py312 src installers .github/scripts
 python -m mypy --check-untyped-defs --follow-untyped-imports -p codex_harness
 ```
 
@@ -66,7 +67,7 @@ npm run generate
 
 ## Ранее выполненные проверки
 
-В пакете находятся неизменённые исходники node-semver 7.8.6 и лицензия ISC в `checks/analyzers/frontend/vendor/semver`. Обновляйте их из зафиксированного пакета `frontend/node_modules/semver`, сохраняя `classes/`, `functions/`, `internal/`, `ranges/`, `index.js`, `package.json` и `LICENSE`. Debian-пакет использует вместо этой копии ссылку на системный пакет `node-semver`. Для Python-only проектов Node.js по-прежнему не требуется.
+В пакете находятся неизменённые исходники node-semver 7.8.6 и лицензия ISC в `src/codex_harness/checks/analyzers/frontend/vendor/semver`. Обновляйте их из зафиксированного пакета `frontend/node_modules/semver`, сохраняя `classes/`, `functions/`, `internal/`, `ranges/`, `index.js`, `package.json` и `LICENSE`. Debian-пакет использует вместо этой копии ссылку на системный пакет `node-semver`. Для Python-only проектов Node.js по-прежнему не требуется.
 
 Для 0.3.0 проверяли Linux, Python 3.12–3.15, установку и интерфейс, проекты Python, JavaScript, TypeScript, Vue, Nuxt и смешанные проекты. В Chromium проверялись оба языка, мобильная вёрстка, автономная оболочка и восстановление соединения. Активацию хуков требуется подтвердить в Codex.
 

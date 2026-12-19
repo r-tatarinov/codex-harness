@@ -8,21 +8,23 @@ from litestar.plugins.pydantic import PydanticPlugin
 from litestar.static_files import create_static_files_router
 from pydantic import ValidationError
 
-from ..checks.config import CONFIG_PATH, HARNESS_ROOT
-from ..checks.config.loader import ConfigurationLoader
-from ..checks.projects.policy import ProjectPolicy
-from ..doctor.installation import InstallationInspector
-from ..doctor.service import HarnessDoctor
-from ..hook_registration import HookRegistration
-from ..local_peer import LocalPeer
-from .access import BrowserSession
-from .agent.service import Agent
-from .context import ProjectContext
+from codex_harness.agent.conversations.agent import Agent
+from codex_harness.api.routers.routes import includes_routes
+from codex_harness.api.routers.rules.rule_catalog import RuleCatalog
+from codex_harness.checks.config import CONFIG_PATH, HARNESS_ROOT
+from codex_harness.checks.config.configuration_loader import ConfigurationLoader
+from codex_harness.checks.projects.project_policy import ProjectPolicy
+from codex_harness.desktop.local_peer import LocalPeer
+from codex_harness.doctor.harness_doctor import HarnessDoctor
+from codex_harness.doctor.installation_inspector import InstallationInspector
+from codex_harness.installation.hook_registration import HookRegistration
+from codex_harness.workspace.project_context import ProjectContext
+from codex_harness.workspace.workspace import Workspace
+from codex_harness.workspace.workspace_busy_error import WorkspaceBusyError
+
+from .browser_session import BrowserSession
+from .local_requests import LocalRequests
 from .panel_control import PanelControl
-from .routers.routes import includes_routes
-from .routers.rules.catalog import RuleCatalog
-from .security import LocalRequests
-from .workspace import Workspace
 
 
 def create_app(
@@ -89,6 +91,8 @@ def failure(request: Request, exc: Exception) -> Response[dict[str, str]]:
     match exc:
         case ValidationException():
             message = validation_message(exc)
+        case WorkspaceBusyError():
+            message, status = str(exc), 409
         case HTTPException():
             message, status = exc.detail, exc.status_code
         case ValidationError():

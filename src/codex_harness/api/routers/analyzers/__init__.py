@@ -1,3 +1,3 @@
-from .router import AnalyzersRouter
+from .analyzers_router import AnalyzersRouter
 
 __all__ = ["AnalyzersRouter"]

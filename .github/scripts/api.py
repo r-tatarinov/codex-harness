@@ -4,8 +4,8 @@ from unittest.mock import patch
 from litestar.testing import TestClient
 
 from codex_harness.api import application
-from codex_harness.api.access import BrowserSession
-from codex_harness.ui_browser import PanelBrowser
+from codex_harness.api.browser_session import BrowserSession
+from codex_harness.desktop.panel_browser import PanelBrowser
 
 root = Path.home() / "project"
 root.mkdir()

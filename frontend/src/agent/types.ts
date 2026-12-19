@@ -185,7 +185,16 @@ interface TurnOptions {
   mode: string;
   effort: string;
 }
+export interface ConnectedApp {
+  id: string;
+  slug: string;
+  name: string;
+}
 export interface AgentRoutes {
+  "/agent/apps": { apps: ConnectedApp[] };
+  "/agent/files": { files: { path: string; directory: boolean }[] };
+  "/threads/inputs": { messages: string[]; cursor: string | null };
+  "/threads/command": { id: string };
   "/agent/status": AgentInfo;
   "/agent/defaults": { model: string; effort: string };
   "/agent/hooks": { review: boolean };
@@ -224,6 +233,14 @@ export interface AgentRoutes {
   "/storage/remove": { removed: number; errors: string[] };
 }
 export interface AgentPayloads {
+  "/agent/apps": { workspace: string; thread: string | null };
+  "/agent/files": { workspace: string; thread: string | null; query: string };
+  "/threads/inputs": { thread: string; cursor: string | null };
+  "/threads/command": {
+    thread: string;
+    action: "compact" | "review" | "fork";
+    instructions?: string;
+  };
   "/agent/defaults": { workspace: string };
   "/agent/hooks": { workspace: string };
   "/threads/list": { archived: boolean; search: string; cursor: string | null };
@@ -257,6 +274,7 @@ export interface AgentPayloads {
   };
   "/turns/start": TurnOptions & {
     skills?: string[];
+    apps?: string[];
     text: string;
     files: { name: string; value: string }[];
     plan?: string;
@@ -264,6 +282,7 @@ export interface AgentPayloads {
   };
   "/turns/steer": {
     skills?: string[];
+    apps?: string[];
     thread: string;
     turn: string;
     text: string;

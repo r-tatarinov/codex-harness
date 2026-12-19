@@ -29,6 +29,18 @@ class DesktopEnvironment:
             "HARNESS_PYTHON": str(python),
         }
 
+    def cli(self, *arguments: str) -> str:
+        return self.run([*self.command, *arguments]).stdout
+
+    def cleanup(self, port: int) -> None:
+        for action in ("--disable-autostart", "--stop"):
+            self.run([*self.command, "ui", action, "--port", str(port)], check=False)
+        activation = self.ui / f"activation-{port}.json"
+        deadline = time.monotonic() + 15
+        while activation.exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert not activation.exists()
+
     def run(
         self, arguments: list[str], *, check: bool = True
     ) -> subprocess.CompletedProcess[str]:
@@ -51,18 +63,6 @@ class DesktopEnvironment:
                 )
             )
         return result
-
-    def cli(self, *arguments: str) -> str:
-        return self.run([*self.command, *arguments]).stdout
-
-    def cleanup(self, port: int) -> None:
-        for action in ("--disable-autostart", "--stop"):
-            self.run([*self.command, "ui", action, "--port", str(port)], check=False)
-        activation = self.ui / f"activation-{port}.json"
-        deadline = time.monotonic() + 15
-        while activation.exists() and time.monotonic() < deadline:
-            time.sleep(0.1)
-        assert not activation.exists()
 
     def logs(self) -> None:
         for log in self.ui.glob("*.log"):

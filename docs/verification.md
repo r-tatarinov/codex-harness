@@ -18,9 +18,10 @@ Run these commands from the repository root after installing the checkout. The P
 ### Python checks
 
 ```sh
-python -m ruff check checks hooks src installers .github/scripts
-python -m ruff format --check checks hooks src installers .github/scripts
-python -m black --check --target-version py312 checks hooks src installers .github/scripts
+python -I .github/scripts/architecture_check.py
+python -m ruff check src installers .github/scripts
+python -m ruff format --check src installers .github/scripts
+python -m black --check --target-version py312 src installers .github/scripts
 python -m mypy --check-untyped-defs --follow-untyped-imports -p codex_harness
 ```
 
@@ -47,16 +48,16 @@ Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict con
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.4.7-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.4.8-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
-python -I -c 'from codex_harness.hooks import runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
+python -I -c 'import codex_harness.hooks.hook_runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
 python -m pip install "${wheel}[pwa]"
 python -m pip check
 codex-harness init --pwa --no-browser --cwd /path/to/temporary/project
 ```
 
-Use the private link in the terminal. Check the preview without applying, change a file externally and confirm that the old plan is rejected. Review again, apply and reload. Check the four hook events, policy digest and doctor results. Stop the process, reload the offline shell and restart `codex-harness ui` on the same port. Verify that only static resources appear in Cache Storage. A Python-only run should also work with Node absent from `PATH`.
+Use the private link in the terminal. Check the preview without applying, change a file externally and confirm that the old plan is rejected. Review again, apply and reload. Check the five hook events, policy digest and doctor results. Stop the process, reload the offline shell and restart `codex-harness ui` on the same port. Verify that only static resources appear in Cache Storage. A Python-only run should also work with Node absent from `PATH`.
 
 Before global setup, check that trusted directories from the temporary Codex configuration appear beside recent projects. Switch between **Global** and two projects with the same name. The current section should stay open, hook sources should match the workspace and switching should leave project files untouched. Check that cancelling a switch preserves edits and that a second tab cannot apply a stale preview.
 
@@ -66,7 +67,7 @@ From the repository root, build the installer from a clean release wheel and the
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
-python installers/build.py --wheel dist/codex_harness-0.4.7-py3-none-any.whl \
+python installers/build.py --wheel dist/codex_harness-0.4.8-py3-none-any.whl \
   --pip-wheel installer-dependencies/pip-26.3.1-py3-none-any.whl \
   --platform linux --output native-dist
 ```
@@ -90,7 +91,7 @@ Serve `.output/public` at the site root (`/`), as on `codex-harness.net`. Nuxt p
 
 ### JavaScript checks
 
-The package includes the unmodified runtime sources and ISC license of `node-semver@7.8.6` in `checks/analyzers/frontend/vendor/semver`. Refresh them from the pinned `frontend/node_modules/semver` package, preserving `classes/`, `functions/`, `internal/`, `ranges/`, `index.js`, `package.json` and `LICENSE`. The Debian binary replaces this copy with a link to the system `node-semver` package. This adds no Node.js requirement to Python-only use.
+The package includes the unmodified runtime sources and ISC license of `node-semver@7.8.6` in `src/codex_harness/checks/analyzers/frontend/vendor/semver`. Refresh them from the pinned `frontend/node_modules/semver` package, preserving `classes/`, `functions/`, `internal/`, `ranges/`, `index.js`, `package.json` and `LICENSE`. The Debian binary replaces this copy with a link to the system `node-semver` package. This adds no Node.js requirement to Python-only use.
 
 Use your existing Node installation and an absolute path to a local project containing `eslint`, `@eslint/js`, `eslint-plugin-sonarjs`, `eslint-config-prettier` and `prettier` in `node_modules`. The [analyzer reference](analyzers.md#dependency-versions) lists verified versions. Replace `/absolute/path/to/project` below with that project's root; keep the working directory at the Harness repository root. No package is downloaded or installed by this command.
 
@@ -99,8 +100,8 @@ The following Bash command checks all six shipped `.mjs` modules. It reuses Harn
 ```sh
 node --input-type=module - /absolute/path/to/project <<'JS'
 import { readFile } from 'node:fs/promises';
-import { resolver } from './checks/analyzers/frontend/assets/dependencies.mjs';
-import { config } from './checks/analyzers/frontend/assets/config.mjs';
+import { resolver } from './src/codex_harness/checks/analyzers/frontend/assets/dependencies.mjs';
+import { config } from './src/codex_harness/checks/analyzers/frontend/assets/config.mjs';
 const local = resolver(process.argv[2]);
 const { ESLint } = await local.load('eslint');
 const dependencies = {
@@ -114,7 +115,7 @@ const eslint = new ESLint({
     languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
   }],
 });
-const results = await eslint.lintFiles(['checks/analyzers/frontend/assets/*.mjs']);
+const results = await eslint.lintFiles(['src/codex_harness/checks/analyzers/frontend/assets/*.mjs']);
 console.log((await eslint.loadFormatter('stylish')).format(results));
 const prettier = await local.load('prettier');
 let failed = results.some(result => result.errorCount || result.warningCount);

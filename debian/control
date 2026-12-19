@@ -1,7 +1,7 @@
 Source: codex-harness
 Section: devel
 Priority: optional
-Maintainer: Roman Tatarinov <r.tatarinov@hotmail.com>
+Maintainer: Roman Tatarinov <r.tatarinov@codex-harness.net>
 Build-Depends:
  debhelper-compat (= 13),
  dh-sequence-python3,

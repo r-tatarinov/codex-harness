@@ -14,7 +14,7 @@ defineProps<{
 <template>
   <div
     class="w-full h-full flex bg-neutral-950 relative overflow-hidden"
-    data-theme="dark"
+    v-bind="{ 'data-theme': 'dark' }"
     style="
       font-family:
         Inter,

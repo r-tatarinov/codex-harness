@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
 import { prompt, skillRevision } from "./chat";
+import { removeSkill } from "./drafts";
 import type { Skill } from "./skillTypes";
 
 const props = defineProps<{
@@ -73,10 +74,7 @@ function selected(skill: Skill): boolean {
   return prompt.value.skills.some((entry) => entry.path === skill.path);
 }
 function choose(skill: Skill): void {
-  if (selected(skill))
-    prompt.value.skills = prompt.value.skills.filter(
-      (entry) => entry.path !== skill.path,
-    );
+  if (selected(skill)) removeSkill(skill.path);
   else if (prompt.value.skills.length < 8)
     prompt.value.skills = [
       ...prompt.value.skills,

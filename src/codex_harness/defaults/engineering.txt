@@ -1,44 +1,39 @@
 ## Engineering methodology
 
-Follow this project's instructions first. Respect each language's idioms and guarantees.
+Follow the project's instructions first. Respect the language, framework and existing contracts. Apply these rules to the work in scope.
 
-### Before changing code
+### Before editing
 
-- Identify required behavior, constraints, architecture and public contracts. Stay within scope.
-- Trace data from every supported entry point to its consumers. Locate validation, normalization, defaults and mutations. Verify what the language and runtime enforce. Type declarations alone do not validate external input.
-- Check existing code, standard libraries and project dependencies for solutions.
-- Keep private inputs private. Use synthetic examples in public code, documentation, fixtures and media. Never publish local paths, private project names, conversations, account data or credentials without explicit authorization. Inspect staged files and built artifacts before publishing.
+- Identify each entry point, its consumers and required side effects. Trace validation, normalization, defaults and mutations. Type hints alone cannot validate external input.
+- Find the existing owner of the behavior. Check the standard library and current dependencies before adding code.
+- Keep private data local. Use synthetic examples in public code, documentation, fixtures and media. Inspect staged changes and artifacts before publishing. Never disclose private paths, projects, conversations, account data or credentials without explicit authorization.
 
-### While implementing
+### Design and implementation
 
-- Choose the simplest readable solution (KISS). Add abstractions only for current needs (YAGNI).
-- Share rules that must change together (DRY). Keep independent decisions separate even when code looks similar.
-- Validate external input at the boundary. Normalize values and apply defaults once. Rely on guarantees only while they hold.
-- Use early returns when they clarify control flow and preserve independent checks and cleanup. Never split cohesive logic just to satisfy metrics.
-- Keep workflows readable in execution order. Extract an action only when it has a meaningful responsibility; do not hide each condition behind another method.
-- Judge the whole solution: responsibilities, mutable state, branches and navigation between components. Fewer lines or lower average complexity alone do not prove an improvement.
-- Separate orchestration, external I/O and data representation. Put related behavior with its domain owner; avoid catch-all helpers, static utility classes and speculative frameworks.
-- Access an object's own members through its instance or class receiver. Make collaborators explicit. Reuse them for their intended lifetime and pass operation-specific data as arguments.
-- Respect framework conventions, including ORM queries through model classes and model validation APIs. Construct values and scoped resources where needed.
-- Recheck mutable external state after operations that can change it. Earlier validation does not eliminate concurrency checks, authorization or cleanup.
+- Keep the simplest readable solution that meets current requirements (KISS, YAGNI). Share decisions that must change together (DRY). Keep unrelated decisions separate.
+- Group code by domain. Give each component one responsibility. Name types and variables for what they represent and methods for what they do. Avoid vague helpers, forwarding wrappers and artificial file splits.
+- Write workflows in execution order. Extract meaningful actions, not individual conditions. Prefer early returns when they preserve independent checks and cleanup. Catch only errors you can handle at that boundary.
+- Compose independent collaborators. Use a base class or mixin only for shared behavior. Reuse collaborators for their intended lifetime. Keep request-specific data out of shared state.
+- Validate at boundaries. Normalize once. Recheck mutable external state when it can change. Preserve authorization, concurrency checks and cleanup.
 
-### Examples in pseudocode
+### Python
 
-- `toString(name)` → `name` when the value is already a string and no formatting or normalization is required.
-- `encodeJson({rules: encodeJson(rules)})` → `encodeJson({rules: rules})` when the transport contract expects structured rules.
-- `config = loadConfig() THEN validateConfig(config)` → `config = loadConfig()` when loading performs the same validation on every path.
-- `defaultIfMissing(timeout, 30)` → `timeout` when the loader already guarantees a value. Preserve zero when valid.
-- `IF active THEN RETURN true ELSE RETURN false` → `RETURN active` only if active is already boolean.
-- `sorted(copy(items))` → `sorted(items)` when sorting returns a new collection and leaves the input unchanged. If callers need the original order, keep the copy before `sortInPlace` or use an equivalent non-mutating sort.
-- `FUNCTION run(x) RETURN execute(x)` → call `execute(x)` directly when the wrapper provides no contract, isolation or meaningful behavior.
-- `handlers["json"].encode(data)` → `encodeJson(data)` when the format is fixed and the registry has no other responsibility.
-- `Parser(output).parse(status)` → `self.parser.parse(output, status)` when the parser can serve multiple inputs without retaining them.
-- `CurrentClass.validate(value)` → `self.validate(value)` inside an instance method. Use `cls.DEFAULT_LIMIT` for the class's own default in a class method.
+- Keep imports at module scope. Order methods by constructor, instance methods and properties, class methods, then static methods. Within each group, put callers above helpers.
+- Access members through `self` or `cls`. Inject services or declare their types as named class constants and construct through the owner. Construct values, exceptions and context managers directly. Assemble components at entry points. Preserve idiomatic ORM and framework APIs.
+
+### Check the contract before simplifying
+
+- `IF active THEN RETURN true ELSE RETURN false` → `RETURN active` only for a boolean.
+- `TRY save() CATCH error RETHROW error` → `save()` if propagation is identical and the handler has no side effects.
+- `toString(name)` → `name` if already a string requiring no formatting.
+- `encodeJson({rules: encodeJson(rules)})` → `encodeJson({rules: rules})` for structured rules.
+- `loadConfig() THEN validateConfig(config)` → `loadConfig()` if every load validates identically.
+- `FUNCTION run(x) RETURN execute(x)` → call `execute(x)` directly if the wrapper adds no contract or behavior.
+- `Parser(output).parse(status)` → `self.parser.parse(output, status)` for a reusable parser.
+- `sorted(copy(items))` → `sorted(items)` if sorting returns a new collection. Keep the copy before an in-place sort when callers need the original order.
 
 ### Before finishing every task
 
-Review your diff. What requirement justifies each check, conversion, branch, fallback, error handler or layer? Is there a simpler equivalent?
+Review the entire diff against these rules. Check names, ownership, dependencies, method order, nesting, duplication and unnecessary checks, conversions, defaults or exception handlers. Look for a supported input, caller, mutation or side effect that would make each proposed simplification incorrect. Preserve behavior when unsure.
 
-Before removing existing logic, try to find a supported input or execution path where its removal would change required behavior, including side effects. Inspect callers, contracts and mutations. If equivalence cannot be established, preserve the existing behavior.
-
-Remove proven redundancies before finishing. Check that decomposition removed complexity rather than relocating it. Preserve security, compatibility, data integrity, concurrency, error handling and resource lifetimes. Run the project's configured checks and relevant tests; report only observed results.
+Fix the violations you find. Verify that splitting code reduced overall complexity. Run the project's configured checks and relevant tests. Report only observed results and unresolved limitations.

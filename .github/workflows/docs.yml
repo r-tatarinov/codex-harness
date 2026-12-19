@@ -11,7 +11,7 @@ on:
       - "pyproject.toml"
       - "assets/screenshots/**"
       - "frontend/public/harness.svg"
-      - "checks/analyzers/frontend/assets/config.mjs"
+      - "src/codex_harness/checks/analyzers/frontend/assets/config.mjs"
       - ".github/workflows/docs.yml"
   pull_request:
     paths: *inputs

@@ -7,13 +7,13 @@ icon: i-lucide-network
 
 # Architecture
 
-Python transformations belong to their domain components: snapshots produce their stored representation, settings derive project execution options, and analyzer processes own tool commands. CLI argument parsing and command execution are separate. PanelClient coordinates lifecycle through PanelConnection for authenticated HTTP and PanelProcess for child processes and readiness; these changes preserve the existing local activation protocol.
+Python code lives in `src/codex_harness`. The `checks` package runs analyzers and compares findings. The `hooks` package handles Codex events. The CLI and HTTP controllers share setup logic in `installation`. The `agent` package manages sessions and history, `workspace` selects projects and `desktop` launches the panel.
 
 The existing AnalyzerAdapter, AnalyzerOrchestrator, ToolFinding, DefaultRegressionPolicy, SnapshotChecker and SnapshotStore remain the quality-control path. Python adapters keep their execution and normalization. Adapter applicability now declares source suffixes, dependency availability and project-only execution; the orchestrator receives adapters and settings explicitly. No separate frontend regression service exists.
 
 Frontend adapters invoke a packaged runner using the user's Node.js. For each analyzer, `FrontendEnvironment` uses the shared directory when it contains all required packages, falling back to the project directory otherwise. Nuxt always resolves from the project. ESLint parsers only attach qualified symbols to numeric upstream diagnostics. File snapshots store normalized before-findings alongside source metadata. Legacy source-only snapshots remain readable. Deleted files need no file analysis, but project compilers still detect broken consumers.
 
-Both hook commands share event dispatch and JSON delivery in `hooks/cli.py`. HookRuntime composes the services. PreToolHook and PostToolHook each capture the affected files once for fingerprinting and analysis, then check for concurrent edits before saving the outcome.
+Both hook commands share event dispatch and JSON delivery in `src/codex_harness/hooks/cli.py`. HookRuntime composes the services. PreToolHook and PostToolHook each capture the affected files once for fingerprinting and analysis, then check for concurrent edits before saving the outcome.
 
 RequestGate uses the same orchestrator and canonical regression policy for an immutable UserPromptSubmit baseline and full Stop comparison. A processing receipt prevents a failed baseline capture from silently becoming a new baseline. Stop permits bounded same-turn continuations. Identical failed input cannot consume another continuation. An analyzer failure yields `CHECK_UNAVAILABLE` when no blocking issue is confirmed. This advisory allows work to continue without `PASS` or a code retry charge. An incomplete baseline remains immutable after edits. Confirmed regressions and policy or protocol violations retain their blocking behavior.
 
@@ -29,9 +29,12 @@ Temporary compiler configurations extend the user's original configs and referen
 | --- | --- | --- |
 | PreToolUse / PostToolUse | Patched files | Untyped ESLint, selected SonarJS rules, Prettier and enabled Python adapters |
 | First UserPromptSubmit | Entire selected project | Typed ESLint, applicable compiler, Prettier and enabled Python adapters |
+| SessionStart (compact) | Current request | Restore engineering guidance without rerunning checks |
 | Stop | Entire selected project | The same policy as the immutable request baseline |
 
 Each analyzer has one `project_timeout` budget per full pass. Ruff batches explicit paths within a portable argument budget. Flake8 uses one process per project pass; its mandatory CFQ001 pass calls the installed flake8-functions checker directly, avoiding unrelated Flake8 plugins. The upstream checker supplies all measurements; Harness only normalizes diagnostics and associates symbols. Project passes check untouched consumers using `tsc` or `vue-tsc` without running both compilers. Stop permits at most three continuations by default under the same session/cwd/turn.
+
+If a configuration input such as `pyproject.toml` changes mid-request and the policy is still approved, `Stop` runs the enabled checks and reports `CHECK_UNAVAILABLE`. Results from different configurations cannot be compared. The original baseline stays intact. Unapproved policies and previously confirmed regressions still block completion.
 
 Complete project results can be reused at the next prompt or Stop when source content, policy, configuration and tool environments still match. Each request keeps its own immutable baseline. Dependency files are checked by content, including imported Python modules and installed tools; git diff alone is not sufficient. Incomplete results are never reused. Executable configuration, external plugins or dependencies that cannot be safely fingerprinted require a normal full check.
 
@@ -61,7 +64,7 @@ Under a file lock, the installer rebuilds the plan from the original choices and
 
 The graphical form separates saving settings, installing packages, verification and diagnostics. Pending drafts live under the user Harness UI directory. Package installation invalidates the plan. The user must review the new inputs and digest before configuration and approval. A failed operation exposes its last real step. Package managers do not provide a general rollback. Explicit disable removes exact local Harness groups only. Client trust remains a separate Codex decision.
 
-The hook entry point reads the [packaged engineering guidelines](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/engineering.txt) only for a prepared `UserPromptSubmit` response. It returns them in `hookSpecificOutput.additionalContext` and keeps the baseline status in `systemMessage`. The installer has no access to instruction files through its plan or API. Project instructions stay under the user's control.
+For an active project with a verified policy, `UserPromptSubmit` delivers the [packaged guidelines](https://github.com/r-tatarinov/codex-harness/blob/master/src/codex_harness/defaults/engineering.txt) in `hookSpecificOutput.additionalContext` on `PREPARED` or `CHECK_UNAVAILABLE`. The latter keeps the diagnostic even when the transcript confirms the full instruction is present. After compaction, `SessionStart` checks the saved request and policy before restoring missing guidance. It neither reruns analysis nor changes the baseline or retry count.
 
 ## Optional local UI
 
