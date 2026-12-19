@@ -4,8 +4,10 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from smoke_directory import SmokeDirectory
 
 from codex_harness.agent.approvals.approvals import Approvals
 from codex_harness.agent.configuration.codex_configuration import CodexConfiguration
@@ -455,7 +457,7 @@ class McpSmoke:
 
 
 if shutil.which("codex"):
-    with TemporaryDirectory(prefix="harness-mcp-") as temporary:
+    with SmokeDirectory(prefix="harness-mcp-") as temporary:
         asyncio.run(McpSmoke(Path(temporary)).run())
 else:
     print("Native MCP smoke skipped: Codex CLI is not installed")

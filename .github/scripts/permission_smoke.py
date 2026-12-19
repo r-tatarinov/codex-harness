@@ -4,10 +4,10 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from approval_protocol import ApprovalProtocol
+from smoke_directory import SmokeDirectory
 
 from codex_harness.agent.approvals.approvals import Approvals
 from codex_harness.agent.conversations.agent_events import AgentEvents
@@ -374,7 +374,7 @@ class PermissionSmoke:
 
 
 if shutil.which("codex"):
-    with TemporaryDirectory(prefix="harness-permissions-") as temporary:
+    with SmokeDirectory(prefix="harness-permissions-") as temporary:
         asyncio.run(PermissionSmoke(Path(temporary).resolve()).run())
 else:
     print("Native permissions smoke skipped: Codex CLI is not installed")

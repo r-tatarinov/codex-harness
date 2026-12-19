@@ -3,11 +3,11 @@ import os
 import socket
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
 from desktop_environment import DesktopEnvironment
+from smoke_directory import SmokeDirectory
 
 
 class NativeUpgrade:
@@ -232,5 +232,5 @@ class NativeUpgrade:
         )
 
 
-with tempfile.TemporaryDirectory(prefix="harness-native-upgrade-") as temporary:
+with SmokeDirectory(prefix="harness-native-upgrade-") as temporary:
     NativeUpgrade(Path(temporary).resolve()).run()

@@ -1,7 +1,6 @@
 import json
 import socket
 import sys
-import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -9,6 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from desktop_environment import DesktopEnvironment
+from smoke_directory import SmokeDirectory
 
 
 class DesktopSmoke:
@@ -102,5 +102,5 @@ class DesktopSmoke:
         self.environment.cli("ui", "--uninstall-app", *self.flags)
 
 
-with tempfile.TemporaryDirectory() as temporary:
+with SmokeDirectory() as temporary:
     DesktopSmoke(Path(temporary)).run()
