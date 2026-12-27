@@ -402,10 +402,13 @@ watch(
                     container: 'mt-0',
                   }"
                   ><UInputNumber
-                    v-model="draft[field.key]"
+                    :model-value="draft[field.key]"
                     :min="1"
                     class="w-36"
                     :aria-label="field.label"
+                    @update:model-value="
+                      draft[field.key] = $event ?? current[field.key]
+                    "
                 /></UFormField>
               </div>
             </div>

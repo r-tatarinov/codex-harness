@@ -1,6 +1,9 @@
 export default defineAppConfig({
   ui: {
-    prose: { codeIcon: { venv: "i-lucide-terminal" } },
+    prose: {
+      code: { base: "wrap-anywhere" },
+      codeIcon: { venv: "i-lucide-terminal" },
+    },
     contentNavigation: { slots: { linkTitle: "whitespace-normal" } },
     colors: { primary: "green", neutral: "zinc" },
     pageHero: {
