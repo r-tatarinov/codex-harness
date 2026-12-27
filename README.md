@@ -14,8 +14,8 @@
 **Codex Harness compares analyzer results before and after each Codex edit so the agent can fix new issues without getting stuck on old warnings.**
 
 - **Quality checks** — Catch new violations and rising complexity in Python, JavaScript, TypeScript, Vue 3 and Nuxt.
-- **Chat** — Continue Codex CLI and IDE conversations in the project where they started. Assign models to tasks or keep Codex defaults.
-- **Code review** — Compare changes beside the chat and send line comments or findings back to Codex.
+- **[Model orchestration](#model-orchestration)** — The Medium profile uses Sol 6.1 to write code and Astra 6.3 to plan and review it.
+- **Chat and code review** — Resume CLI or IDE chats, compare changes and send line comments or findings to Codex.
 - **Project settings** — Override shared rules and save notes for future chats.
 - **Usage analytics** — Compare token use by role, model, project or session and see remaining limits in chat.
 - **Resources** — Track CPU, memory and disk usage. Review old logs and caches before cleanup.
@@ -49,6 +49,14 @@ codex-harness init --global --pwa
 Reopen the workspace with `codex-harness ui`. The [terminal setup](#terminal-setup) works without the interface. See the [installation guide](https://codex-harness.net/getting-started/) and [upgrade instructions](#updating-an-existing-installation).
 
 On Debian and Ubuntu, use the desktop installer, pipx or a virtual environment. Leave the system Python under apt control.
+
+## Model orchestration
+
+Harness uses your Codex settings by default. In [**Settings → Orchestration**](https://codex-harness.net/dashboard/#model-orchestration), turn on **Use Harness orchestration**, choose **Low**, **Medium** or **Max** and save.
+
+Select **Create a copy** to set the model and reasoning effort for each role. You can override the global profile for a project or a single chat.
+
+Codex decides when to delegate. Click the profile name above the message field to see each agent’s task, model and result.
 
 ## What counts as a regression?
 
@@ -84,8 +92,6 @@ Run `codex-harness ui --cwd /path/to/project` to open a project. Harness starts 
 Type `$` for skills and apps, `@` for files or `/` for commands. Press ↑ and ↓ to recall messages or Ctrl+R to search your prompts in this chat.
 
 By default, new chats inherit the model and reasoning effort from Codex. Existing chats restore their own selection. Changes beside the message field stay in that chat.
-
-In [**Settings → Orchestration**](https://codex-harness.net/dashboard/#model-orchestration), choose Low, Medium or Max, or copy a profile to assign models to roles such as planning, implementation and review. Override the profile per project or chat. Expand the agent activity row to see which tasks Codex delegated.
 
 Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
 

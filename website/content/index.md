@@ -14,7 +14,7 @@ orientation: horizontal
 Review Codex edits
 
 #description
-Codex Harness checks each edit and asks Codex to fix new issues without getting stuck on existing warnings.
+Codex Harness checks each edit and asks Codex to fix only new issues. [Model orchestration](/dashboard/#model-orchestration) lets you assign planning, coding and review to different models.
 
 #body
   ```sh [venv (Python 3.12+)]
@@ -70,13 +70,14 @@ Agent Workspace
   :::u-page-feature
   ---
   as: li
-  icon: i-lucide-messages-square
+  icon: i-lucide-network
+  to: /dashboard/#model-orchestration
   ---
   #title
-  Project chats
+  Model orchestration
 
   #description
-  Continue a CLI or IDE chat. Assign models to planning, coding and review, or keep Codex defaults.
+  The Medium profile uses Sol 6.1 to write code and Astra 6.3 to plan and review it.
   :::
 
   :::u-page-feature
@@ -85,10 +86,10 @@ Agent Workspace
   icon: i-lucide-git-compare
   ---
   #title
-  Code review
+  Chat and code review
 
   #description
-  Compare changes side by side. Send a line comment or an analyzer finding back to Codex.
+  Resume CLI or IDE chats. Compare changes side by side and send line comments or findings to Codex.
   :::
 
   :::u-page-feature
