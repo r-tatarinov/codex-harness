@@ -136,7 +136,9 @@ class GuidanceIndex:
                 continue
             content = part.get("text", "")
             if content == text or (
-                content.startswith(f"{HookStatus.CHECK_UNAVAILABLE}: ")
+                content.startswith(
+                    (f"{HookStatus.CHECK_UNAVAILABLE}: ", "For this turn only, ")
+                )
                 and content.endswith("\n\n" + text)
             ):
                 return True

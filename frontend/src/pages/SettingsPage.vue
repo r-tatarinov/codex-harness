@@ -11,6 +11,7 @@ import ProfileChoice from "../components/ProfileChoice.vue";
 import ProjectStack from "../components/ProjectStack.vue";
 import ProjectFields from "../components/ProjectFields.vue";
 import ProjectMemory from "../agent/ProjectMemory.vue";
+import OrchestrationSettings from "../agent/orchestration/OrchestrationSettings.vue";
 import PermissionsEditor from "../agent/PermissionsEditor.vue";
 import SkillsPanel from "../agent/SkillsPanel.vue";
 import McpPanel from "../agent/McpPanel.vue";
@@ -26,6 +27,7 @@ const tabs = computed(() => [
   { label: t("analyzers"), value: "analyzers", slot: "analyzers" },
   { label: t("dependencies"), value: "dependencies", slot: "dependencies" },
   { label: t("gates"), value: "gates", slot: "gates" },
+  { label: t("orchestration"), value: "orchestration", slot: "orchestration" },
   { label: t("permissionsChat"), value: "permissions", slot: "permissions" },
   { label: t("skillsChat"), value: "skills", slot: "skills" },
   { label: t("mcpTitle"), value: "mcp", slot: "mcp" },
@@ -75,13 +77,20 @@ async function select(value: string | number): Promise<void> {
       </UModal>
     </header>
     <fieldset class="min-w-0" :aria-busy="locked" :disabled="locked">
+      <USelect
+        :model-value="tab"
+        :items="tabs"
+        :aria-label="t('settings')"
+        class="sm:hidden w-full"
+        @update:model-value="select"
+      />
       <UTabs
         :model-value="tab"
         :items="tabs"
         variant="link"
         class="w-full min-w-0"
         :ui="{
-          list: 'sticky -top-4 sm:-top-6 z-10 bg-default overflow-x-auto justify-start',
+          list: 'hidden sm:flex sticky -top-6 z-10 bg-default overflow-x-auto overflow-y-hidden justify-start',
           trigger: 'grow-0 shrink-0 px-3',
           indicator: 'bottom-0',
           content: 'pt-4 min-w-0 space-y-4',
@@ -105,6 +114,11 @@ async function select(value: string | number): Promise<void> {
         <template #skills
           ><SkillsPanel :key="state.project.id" :workspace="state.project.id"
         /></template>
+        <template #orchestration
+          ><OrchestrationSettings
+            :key="state.project.id"
+            :workspace="state.project.id"
+        /></template>
         <template #permissions
           ><PermissionsEditor
             :key="state.project.id"
@@ -124,7 +138,7 @@ async function select(value: string | number): Promise<void> {
       </UTabs>
     </fieldset>
     <SettingsActions
-      v-if="!['permissions', 'skills', 'mcp'].includes(tab)"
+      v-if="!['permissions', 'skills', 'mcp', 'orchestration'].includes(tab)"
       ref="actions"
     />
   </div>

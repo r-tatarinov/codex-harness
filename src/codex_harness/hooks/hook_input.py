@@ -27,6 +27,13 @@ class HookInput:
         return {**value, "cwd": Path(cwd).resolve()}
 
     @classmethod
+    def session_scope(cls, event: dict, session: object) -> list[str]:
+        values = [cls.identifier(session, "session_id"), str(event["cwd"])]
+        if "agent_id" in event or "agent_type" in event:
+            values.append(cls.identifier(event.get("agent_id"), "agent_id"))
+        return values
+
+    @classmethod
     def policy_digest(cls, settings: QualityConfig) -> str:
         return cls.digest(json.dumps(asdict(settings), sort_keys=True))
 

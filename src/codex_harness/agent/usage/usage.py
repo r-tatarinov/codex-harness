@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 from codex_harness.agent.account.account import Account
+from codex_harness.agent.account.account_info import AccountInfo
 from codex_harness.agent.history.rollout import Rollout
 from codex_harness.agent.history.thread_catalog import ThreadCatalog
 from codex_harness.agent.usage.usage_report import UsageReport
@@ -51,6 +52,7 @@ class Usage:
                     self._check_scope(project, generation)
                     if count % 10 == 0:
                         yield self._message({"processed": count, "total": len(threads)})
+                await self._descendants(project, report, info, generation)
                 result = report.content()
                 result["identified"] = all(info.identity)
                 response = await asyncio.to_thread(self._message, {"report": result})
@@ -58,6 +60,26 @@ class Usage:
                 yield response
             except (OSError, ValueError, KeyError, TypeError, RuntimeError):
                 yield self._message({"error": "unavailable"})
+
+    async def _descendants(
+        self,
+        project: ProjectContext,
+        report: UsageReport,
+        info: AccountInfo,
+        generation: int,
+    ) -> None:
+        for key, usage in tuple(report.included.items()):
+            if not usage.children or usage.children.issubset(report.threads):
+                continue
+            self._check_scope(project, generation)
+            children = await self.threads.usage_threads(project, bool(info.userId), key)
+            for child in children.values():
+                if child.id in report.threads or not child.parent:
+                    continue
+                report.threads[child.id] = child
+                await asyncio.to_thread(self._collect, report, child, info.identity)
+            if not usage.children.issubset(report.threads):
+                report.partial += 1
 
     def _check_scope(self, project: ProjectContext, generation: int) -> None:
         if self.threads.space.current is not project or self.generation != generation:

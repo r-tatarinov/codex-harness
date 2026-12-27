@@ -22,23 +22,22 @@ with TestClient(app, base_url=origin) as client:
     client.headers.update({"Origin": origin, "X-Harness": "1"})
     assert client.get("/session").status_code == 401
     assert client.get("/agent/status").status_code == 401
-    assert (
-        client.post("/permissions/read", json={"workspace": "global"}).status_code
-        == 401
-    )
-    assert client.post("/skills/list", json={"workspace": "global"}).status_code == 401
-    assert client.post("/mcp/read", json={"workspace": "global"}).status_code == 401
-    assert client.post("/mcp/catalog", json={"workspace": "global"}).status_code == 401
+    for path in (
+        "/permissions/read",
+        "/skills/list",
+        "/mcp/read",
+        "/mcp/catalog",
+        "/orchestration/read",
+        "/orchestration/apply",
+        "/application/window",
+    ):
+        assert client.post(path, json={"workspace": "global"}).status_code == 401
     assert client.get("/account").status_code == 401
     directory = {"path": str(root), "confirmed": True}
     assert client.post("/projects/pick-directory", json={}).status_code == 401
     assert client.post("/projects/connect", json=directory).status_code == 401
     assert client.post("/usage/report", json={}).status_code == 401
     assert client.post("/resources", json={}).status_code == 401
-    assert (
-        client.post("/application/window", json={"workspace": "global"}).status_code
-        == 401
-    )
     login = client.post("/session", json={"token": session.token})
     client.headers["X-Project"] = login.json()["project_id"]
     for path in ("/mcp/reload", "/mcp/auth"):

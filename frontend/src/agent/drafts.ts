@@ -1,9 +1,23 @@
-import { ref } from "vue";
-import type { ConnectedApp } from "./types";
+import { ref, shallowReactive } from "vue";
+import type { ConnectedApp, Model } from "./types";
+import type { ProfileView } from "./orchestration/types";
 import type { SkillChoice } from "./skillTypes";
 import type { McpOverride } from "./mcpTypes";
 import type { AccessMode } from "./permissionTypes";
+export interface ProfileDraft {
+  view: ProfileView | undefined;
+  busy: boolean;
+  error: string;
+  models: Model[];
+  selected: string;
+  enabled: boolean;
+  inherited: boolean;
+  saved: string;
+}
+export const profileDrafts = shallowReactive(new Map<string, ProfileDraft>());
+
 interface PromptDraft {
+  profile: string;
   access?: AccessMode;
   selection?: { model: string; effort: string };
   mcp: McpOverride[];
@@ -15,7 +29,15 @@ interface PromptDraft {
   outgoing?: { id: string; text: string; accepted: boolean };
 }
 function emptyPrompt(): PromptDraft {
-  return { text: "", files: [], skills: [], apps: [], mcp: [], sending: false };
+  return {
+    profile: "inherit",
+    text: "",
+    files: [],
+    skills: [],
+    apps: [],
+    mcp: [],
+    sending: false,
+  };
 }
 const drafts = new Map<string, PromptDraft>();
 export const prompt = ref(emptyPrompt());
@@ -52,6 +74,7 @@ function hasInput(draft: PromptDraft): boolean {
     !!draft.skills.length ||
     !!draft.apps.length ||
     !!draft.selection ||
+    draft.profile !== "inherit" ||
     !!draft.mcp.length ||
     draft.access !== undefined ||
     !!draft.outgoing

@@ -17,14 +17,33 @@ import {
   conversation,
   refreshStream,
   acceptSelection,
+  profileView,
+  savingProfile,
 } from "./chat";
 import { following, historyAhead } from "./transcript";
 import type { AgentPayloads } from "./types";
 import type { SkillChoice } from "./skillTypes";
+import ChatProfile from "./orchestration/ChatProfile.vue";
 import PromptMenu from "./PromptMenu.vue";
 import { removeApp, removeSkill, syncMentions } from "./drafts";
 const menu = ref<InstanceType<typeof PromptMenu>>();
 const composer = ref<{ textareaRef?: HTMLTextAreaElement }>();
+const parallel = computed(() => {
+  const view = profileView.value;
+  const requested = view?.profiles[view.selected]?.parallel;
+  if (!requested || !view.active || view.warning === "delegationDisabled")
+    return "";
+  return view.active.parallel < requested
+    ? [requested, view.active.parallel].join(" → ")
+    : "";
+});
+const needModel = computed(
+  () =>
+    profileView.value?.warning === "noEligibleModel" &&
+    !prompt.value.selection &&
+    !profileView.value.manual &&
+    !active.value,
+);
 const models = computed(() => info.value?.models ?? []);
 const selected = computed(() =>
   models.value.find((m) => m.model === model.value),
@@ -76,6 +95,7 @@ async function send(): Promise<void> {
     (
       await request("/threads/new", {
         workspace,
+        profile: draft.profile,
         mcp: draft.mcp,
         access: draft.access ?? null,
         confirmed: draft.access !== undefined,
@@ -86,6 +106,7 @@ async function send(): Promise<void> {
   if (!current) {
     beginThread(id, message);
     delete draft.access;
+    draft.profile = "inherit";
     draft.mcp = [];
   }
   const content = {
@@ -112,7 +133,8 @@ function finishDelivery(
   const { text, files, skills, choice } = sent;
   if (draft.outgoing) draft.outgoing.accepted = true;
   if (thread.value === id) {
-    acceptSelection(choice);
+    if (!conversation.value?.active) acceptSelection(choice);
+    else delete draft.selection;
     following.value = true;
     historyAhead.value = false;
     refreshStream.value++;
@@ -136,6 +158,7 @@ async function deliver(
     await request("/turns/start", {
       ...content,
       mode: mode.value,
+      manual: !!prompt.value.selection,
       ...choice,
     });
 }
@@ -149,7 +172,13 @@ async function prepareFiles(files: File[]) {
 }
 async function submit(): Promise<void> {
   const draft = prompt.value;
-  if (draft.sending || menu.value?.accept()) return;
+  if (
+    draft.sending ||
+    savingProfile.value ||
+    needModel.value ||
+    menu.value?.accept()
+  )
+    return;
   draft.sending = true;
   const outgoing = {
     id: crypto.randomUUID(),
@@ -202,6 +231,13 @@ async function stop(): Promise<void> {
           variant="soft"
           :title="t('modelUnavailable')"
         />
+        <div
+          v-if="profileView?.warning || parallel"
+          class="text-xs text-warning flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
+          <span v-if="profileView?.warning">{{ t(profileView.warning) }}</span>
+          <span v-if="parallel">{{ t("parallelLimit") }} · {{ parallel }}</span>
+        </div>
         <UAlert
           v-if="conversation?.routing"
           color="warning"
@@ -224,6 +260,7 @@ async function stop(): Promise<void> {
             :aria-label="t('addFiles')"
             @click="open()"
           />
+          <ChatProfile />
           <USelect
             v-model="model"
             :items="models"
@@ -233,7 +270,7 @@ async function stop(): Promise<void> {
             variant="ghost"
             class="max-w-40"
             :aria-label="t('modelChat')"
-            :disabled="active"
+            :disabled="active || prompt.sending || savingProfile"
           />
           <USelect
             v-if="levels.length"
@@ -242,14 +279,14 @@ async function stop(): Promise<void> {
             size="xs"
             variant="ghost"
             :aria-label="t('reasoning')"
-            :disabled="active"
+            :disabled="active || prompt.sending || savingProfile"
           />
           <UButton
             v-if="info?.modes.includes('plan')"
             size="xs"
             :variant="mode === 'plan' ? 'soft' : 'ghost'"
             icon="i-lucide-list-checks"
-            :disabled="active"
+            :disabled="active || prompt.sending || savingProfile"
             @click="mode = mode === 'plan' ? 'default' : 'plan'"
             >{{ t("planChat") }}</UButton
           >
@@ -257,23 +294,29 @@ async function stop(): Promise<void> {
             size="xs"
             variant="ghost"
             icon="i-lucide-sparkles"
+            :aria-label="t('skillsChat')"
+            :title="t('skillsChat')"
+            :aria-pressed="pane === 'skills'"
             @click="pane = pane === 'skills' ? '' : 'skills'"
-            >{{ t("skillsChat") }}</UButton
-          >
+          />
           <UButton
             size="xs"
             variant="ghost"
             icon="i-lucide-lock-keyhole"
+            :aria-label="t('permissionsChat')"
+            :title="t('permissionsChat')"
+            :aria-pressed="pane === 'permissions'"
             @click="pane = pane === 'permissions' ? '' : 'permissions'"
-            >{{ t("permissionsChat") }}</UButton
-          >
+          />
           <UButton
             size="xs"
             variant="ghost"
             icon="i-lucide-plug"
+            :aria-label="'MCP'"
+            :title="'MCP'"
+            :aria-pressed="pane === 'mcp'"
             @click="pane = pane === 'mcp' ? '' : 'mcp'"
-            >MCP</UButton
-          >
+          />
           <UButton
             v-if="thread"
             size="xs"
@@ -318,6 +361,8 @@ async function stop(): Promise<void> {
           :loading="prompt.sending"
           :disabled="
             !info?.account ||
+            savingProfile ||
+            needModel ||
             !model ||
             (!prompt.files.length && !prompt.text.trim())
           "

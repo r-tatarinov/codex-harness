@@ -4,6 +4,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -28,6 +29,7 @@ class DesktopSmoke:
         assert self.environment.cli("--version").startswith("codex-harness ")
         assert not list(self.environment.home.iterdir())
         try:
+            self.verify_codex_preview()
             self.verify_launcher()
             self.verify_opening()
             self.verify_cold_origin()
@@ -41,6 +43,19 @@ class DesktopSmoke:
             sys.platform,
             "desktop launcher, repeated and concurrent opening, restart and removal passed",
         )
+
+    def verify_codex_preview(self) -> None:
+        location = {
+            "darwin": "Applications/Codex.app/Contents/Resources/codex-cli/bin/codex",
+            "linux": ".local/lib/chatgpt/resources/codex",
+            "win32": "Local/Programs/Codex/resources/codex.exe",
+        }[sys.platform]
+        executable = self.environment.home / location
+        executable.parent.mkdir(parents=True)
+        executable.touch(mode=0o700)
+        with patch.dict(self.environment.env, PATH=str(self.environment.home)):
+            preview = self.environment.cli("desktop-setup", "--dry-run", *self.flags)
+        assert json.loads(preview)["codex"].startswith("Codex Desktop (")
 
     def verify_launcher(self) -> None:
         self.environment.cli("ui", "--install-app", *self.flags)

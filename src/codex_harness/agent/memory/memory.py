@@ -70,7 +70,7 @@ class Memory:
             raise ValueError("Use the workspace memory setting")
         if not chat.rollout or not chat.rollout.is_file():
             raise ValueError("Send a message before changing memory")
-        if chat.turn or chat.starting:
+        if chat.busy:
             raise ValueError("Memory can change between turns")
         await self.set_mode(chat, enabled)
         chat.loaded = False

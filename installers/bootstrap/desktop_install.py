@@ -1,6 +1,5 @@
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -37,7 +36,9 @@ class DesktopInstall:
                 "This Harness belongs to an OS-managed Python. Update it through the OS package manager; pip will not modify it."
             )
         self.create = self.target.version is None
-        self.destination = self._destination()
+        self.destination = (
+            installations.user_environment if self.create else Path(self.target.prefix)
+        )
 
     def plan(self, frontend: bool, port: int | None) -> dict:
         desktop = self._integration_preview(frontend, port)
@@ -135,13 +136,6 @@ class DesktopInstall:
             )
             return json.loads(result.stdout)
 
-    def _destination(self) -> Path:
-        if self.target.version:
-            return Path(self.target.prefix)
-        if os.name == "nt":
-            return Path(os.environ["LOCALAPPDATA"]) / "codex-harness/venv"
-        return Path.home() / ".local/share/codex-harness/venv"
-
     def _wheel(self, directory: Path, release: dict) -> Path:
         filename = release["wheel"]
         if Path(filename).name != filename or not filename.endswith(".whl"):
@@ -196,10 +190,7 @@ if importlib.util.find_spec('codex_harness.desktop.panel_client') is not None:
                 str(self.destination),
             ]
         )
-        return str(
-            self.destination
-            / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-        )
+        return str(self.installations.user_python)
 
     def _run(self, command: list[str]) -> None:
         subprocess.run(

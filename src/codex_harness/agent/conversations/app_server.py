@@ -1,7 +1,6 @@
 import asyncio
 import json
 import os
-import shutil
 import subprocess
 from collections.abc import Callable
 from contextlib import suppress
@@ -9,9 +8,13 @@ from pathlib import Path
 from queue import SimpleQueue
 
 from codex_harness import __version__
+from codex_harness.desktop.codex_runtime import CodexRuntime
+from codex_harness.desktop.ui_schema import WINDOWS_NO_WINDOW
 
 
 class AppServer:
+    CODEX_RUNTIME = CodexRuntime
+    CREATION_FLAGS = WINDOWS_NO_WINDOW if os.name == "nt" else 0
     MAX_LINE = 32 * 1024 * 1024 + 1
 
     def __init__(self, notify: Callable[[dict], None]) -> None:
@@ -22,6 +25,7 @@ class AppServer:
         self.pending: dict[int, asyncio.Future] = {}
         self.sequence = 0
         self.lock = asyncio.Lock()
+        self.executable = ""
         self.version = ""
         self.home = Path.home() / ".codex"
 
@@ -29,25 +33,7 @@ class AppServer:
         async with self.lock:
             if self.version:
                 return
-            executable = shutil.which("codex")
-            if not executable:
-                raise RuntimeError("Codex CLI not found on PATH")
-            self.process = await asyncio.to_thread(
-                subprocess.Popen,
-                [
-                    executable,
-                    "-c",
-                    "thread_unload_delay_secs=0",
-                    "app-server",
-                    "--listen",
-                    "stdio://",
-                ],
-                cwd=Path.home(),
-                env=os.environ | {"HARNESS_REPORT_CHECKS": "1"},
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-            )
+            self.process = await asyncio.to_thread(self._launch)
             self.outbox = SimpleQueue()
             self.reader = asyncio.create_task(self._read(self.process, self.outbox))
             try:
@@ -62,6 +48,34 @@ class AppServer:
             finally:
                 if not self.version:
                     await self.close()
+
+    def _launch(self) -> subprocess.Popen[bytes]:
+        runtime = self.CODEX_RUNTIME()
+        if runtime.executable is None:
+            raise RuntimeError(runtime.description)
+        self.executable = runtime.executable
+        try:
+            return subprocess.Popen(
+                [
+                    self.executable,
+                    "-c",
+                    "thread_unload_delay_secs=0",
+                    "app-server",
+                    "--listen",
+                    "stdio://",
+                ],
+                cwd=Path.home(),
+                creationflags=self.CREATION_FLAGS,
+                env=os.environ
+                | {"HARNESS_REPORT_CHECKS": "1", "HARNESS_CHAT_ORCHESTRATION": "1"},
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError as exc:
+            raise RuntimeError(
+                f"Cannot start {runtime.description}. Check the executable and its permissions."
+            ) from exc
 
     async def optional(self, method: str, **params: object) -> dict:
         try:

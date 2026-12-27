@@ -43,7 +43,9 @@ When hook updates are available, choose **Review changes** to preview missing re
 
 ## Work with Codex
 
-Install Codex CLI on PATH, run `codex login` if needed and open **Chat**. Tested with Codex 0.178.0. The local App Server uses the CLI account, model access, sandbox, tools and hooks. Codex still needs its provider connection. Experimental goals, memory and thread operations depend on the CLI version and account. A missing CLI does not prevent dashboard use.
+Sign in to Codex and open **Chat**. Harness starts a local App Server using `codex` on `PATH` or the executable bundled with Codex Desktop, including the ChatGPT desktop app. Check **Settings → Environment** for the selected path. If your app does not include a compatible executable, install Codex CLI. The rest of the dashboard works without it.
+
+Codex manages the account, models, sandbox, tools and hooks. Model requests need a provider connection. Experimental goals, memory and thread operations depend on the Codex version and your account.
 
 In **Global**, expand a workspace or start a general chat in its own empty directory under `~/.codex/harness/chats/`. General chats use a restricted workspace sandbox. Selecting a project narrows history to that workspace. Search, rename, archive, restore or confirm permanent deletion in the chat menu. Codex owns the history. Deleting a conversation does not remove its working directory.
 
@@ -57,7 +59,7 @@ Chat opens at the latest messages and loads earlier history as you scroll up. Th
 
 Your message appears immediately with its delivery status. **Open in app window** opens the selected chat in a separate Chrome, Chromium or Edge window without browser tabs. Other chats keep running.
 
-New chats inherit the configured Codex model and reasoning effort, including workspace overrides. Existing chats restore their native session settings. Changing either selector affects only that chat. A saved model that is no longer available requires a new selection; a model reroute reported by Codex is shown separately.
+By default, new chats inherit the configured Codex model and reasoning effort, including workspace overrides. Existing chats restore their native session settings. Changing either selector affects only that chat. A saved model that is no longer available requires a new selection; a model reroute reported by Codex is shown separately.
 
 **Codex permissions** offers **Read only**, **Default** and **Full access**, with **Inherit** for shared settings. Full access also approves all enabled MCP tools, including external writes. Global and workspace changes apply to CLI and IDE too; chat changes apply on the next turn. Preview changes before applying. Finish active workspace tasks before changing the project configuration. General chats keep their filesystem restrictions.
 
@@ -83,6 +85,30 @@ You can send another message while Codex is working. It steers the active turn; 
 - **Resources** samples visible processes and disk usage. Session and workspace totals cover attributable terminals and opened session files. Shared RSS and CPU are global. Peaks cover observed samples. Scan storage on demand. Only recognized inactive Harness logs and Ruff cache files older than seven days are deletion candidates, with preview, confirmation and a fresh safety check. Temporary files and build outputs are read-only. Where ownership cannot be verified cleanup is unavailable.
 
 Open a process to inspect its parent and observed children or follow a verified session link. Scan storage, select eligible files and review the paths and total before confirming. Open a protected row to see why removal is unavailable. Session history is managed in Chat.
+
+## Model orchestration
+
+Model orchestration was checked with Codex CLI 0.179.0.
+
+Open **Settings → Orchestration** in Global or a workspace. Harness leaves Codex in control until you turn on **Use Harness orchestration** and save. Choose a profile beside the chat input to override it for one chat. **Inherit** follows the workspace, then Global. **Codex defaults** opts out even if a parent profile is enabled.
+
+| Profile | Coordinator            | Plan mode              | Concurrent subagents |
+| ------- | ---------------------- | ---------------------- | -------------------- |
+| Low     | Sol 6.1 · low          | Sol 6.1 · medium       | 1                    |
+| Medium  | Sol 6.1 · high         | Astra 6.3 · high       | 2                    |
+| Max     | Astra 6.3 · persistent | Astra 6.3 · persistent | 3                    |
+
+Medium is the initial choice. Low suits quick edits, Medium puts complex reviews on Astra, and Max uses Astra for every role. Max requests high effort for exploration and linting and Persistent for the other ten roles, including the coordinator.
+
+Use **Create a copy** to name a profile, select models and reasoning levels, turn off roles and set a parallel limit from 1 to 8. Each workspace keeps its own draft while you switch tabs. **Save** applies the changes to subsequent turns. **Reset** reloads the saved settings.
+
+A manual model or effort selection stays pinned to the chat. Use **Follow profile** to clear it. A branch created with `/fork` inherits those choices and remembers the original Codex model for when you turn orchestration off.
+
+The coordinator handles simple tasks and may delegate independent work. Codex decides which subagents actually run. Subagents consume tokens and share the working tree. Codex permissions, sandbox and lower concurrency limits still apply. The built-in profiles use only Sol 6.1 and Astra 6.3. If a level or model is unavailable, check the adjustment shown in Settings. If neither model is available, choose a model manually or switch to **Codex defaults**.
+
+Expand the row above the message field to see the last turn's agents, reported models, status and available results. **Usage analytics** groups attributed calls by role within the parent session. The standalone `/review` command takes the review model, while Codex controls its reasoning effort.
+
+In CLI and IDE sessions, the Harness prompt hook can suggest role assignments in active projects. It cannot change the running model or guarantee that Codex will delegate. Profiles stay in `~/.codex/harness/config/` and leave Codex configuration and project instructions untouched.
 
 ## Usage analytics
 

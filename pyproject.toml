@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-harness"
-version = "0.4.8"
+version = "0.5.0"
 description = "Catch new issues in Codex edits and review code alongside chat in a local workspace for OpenAI Codex CLI."
 authors = [{ name = "Roman Tatarinov", email = "r.tatarinov@codex-harness.net" }]
 keywords = [
@@ -89,6 +89,7 @@ packages = [
     "codex_harness.api.routers.hooks",
     "codex_harness.api.routers.installation",
     "codex_harness.api.routers.mcp",
+    "codex_harness.api.routers.orchestration",
     "codex_harness.api.routers.permissions",
     "codex_harness.api.routers.policy",
     "codex_harness.api.routers.projects",
@@ -118,6 +119,7 @@ packages = [
     "codex_harness.hooks.operations",
     "codex_harness.hooks.retries",
     "codex_harness.installation",
+    "codex_harness.orchestration",
     "codex_harness.quality",
     "codex_harness.workspace",
 ]
@@ -127,7 +129,7 @@ codex_harness = "src/codex_harness"
 "codex_harness.quality" = "docs/quality"
 
 [tool.setuptools.package-data]
-codex_harness = ["defaults/*.toml", "defaults/engineering.txt"]
+codex_harness = ["defaults/*.toml", "defaults/engineering.txt", "defaults/orchestration.json"]
 "codex_harness.api" = ["static/*", "static/assets/*"]
 "codex_harness.quality" = ["recommended-rules.json", "strict-rules.json"]
 "codex_harness.checks.analyzers.frontend" = [

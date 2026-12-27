@@ -62,7 +62,7 @@ class ChatSmoke:
         self.streaming()
         self.legacy_history()
         await self.model_selection()
-        await asyncio.gather(*self.agent.releasing)
+        await asyncio.gather(*self.agent.pending)
         print(
             "Chat smoke: parallel tasks, steering, plans, questions and bounded output passed"
         )

@@ -1,4 +1,3 @@
-import shutil
 import subprocess
 import sys
 from importlib.metadata import PackageNotFoundError, version
@@ -21,7 +20,6 @@ class ToolEnvironment:
 
     def __init__(self) -> None:
         managers: tuple[PackageManager, ...] = ("npm", "pnpm", "yarn")
-        self.codex = shutil.which("codex")
         environment = self.FRONTEND_ENVIRONMENT(Path.home())
         self.node = environment.executable("node")
         self.managers = [name for name in managers if environment.executable(name)]

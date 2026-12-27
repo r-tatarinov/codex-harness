@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from codex_harness.orchestration.model_choice import ModelChoice
+
 from .app_server import AppServer
 
 
@@ -31,12 +33,24 @@ class ModelCatalog:
     async def load(self) -> None:
         if self.models:
             return
-        models = await self.server.call("model/list")
+        page = await self.server.call("model/list")
+        models = list(page["data"])
+        seen: set[str] = set()
+        while cursor := page.get("nextCursor"):
+            if cursor in seen:
+                raise RuntimeError("Codex returned a repeated model cursor")
+            seen.add(cursor)
+            page = await self.server.call("model/list", cursor=cursor)
+            models.extend(page["data"])
         modes = await self.server.optional("collaborationMode/list")
-        self.models = {m["model"]: m for m in models["data"] if not m.get("hidden")}
+        self.models = {m["model"]: m for m in models if not m.get("hidden")}
         self.modes = [
             m["mode"] for m in modes.get("data", []) if m["mode"] in ("default", "plan")
         ]
+
+    def current(self, model: str, effort: str) -> ModelChoice:
+        entry = self.models.get(model, {})
+        return ModelChoice(model, effort or entry.get("defaultReasoningEffort", ""))
 
     def settings(self, model: str, effort: str, mode: str) -> dict:
         if model not in self.models:

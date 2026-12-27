@@ -3,10 +3,12 @@ import sys
 from codex_harness import __version__
 from codex_harness.installation.shared_toolchain import SharedToolchain
 
+from .codex_runtime import CodexRuntime
 from .panel_client import PanelClient
 
 
 class DesktopSetup:
+    CODEX_RUNTIME = CodexRuntime
     PANEL_CLIENT = PanelClient
     SHARED_TOOLCHAIN = SharedToolchain
 
@@ -16,9 +18,11 @@ class DesktopSetup:
         self.tools = self.SHARED_TOOLCHAIN()
 
     def plan(self, *, frontend: bool) -> dict[str, object]:
+        codex = self.CODEX_RUNTIME()
         return {
             "version": __version__,
             "python": sys.executable,
+            "codex": codex.description,
             "port": self.startup.port,
             "activation_enabled": self.startup.enabled,
             "startup": str(self.startup.launcher.target),

@@ -4,13 +4,13 @@ import { request } from "../api";
 import { t } from "../i18n";
 import {
   type AnswerDraft,
-  active,
   answerDrafts,
   attempt,
   conversation,
   effort,
   mode,
   model,
+  prompt,
   thread,
 } from "./chat";
 import type { Approval, InputQuestion } from "./types";
@@ -20,7 +20,12 @@ const { item = "", approval = null } = defineProps<{
   approval?: Approval | null;
 }>();
 const current = thread.value;
-const key = JSON.stringify([current, item, approval?.data.itemId]);
+const key = JSON.stringify([
+  current,
+  item,
+  approval?.data.threadId,
+  approval?.data.itemId ?? approval?.key,
+]);
 const draft =
   answerDrafts.get(key) ??
   reactive<AnswerDraft>({
@@ -73,6 +78,7 @@ async function submit(accept: boolean): Promise<void> {
         model: model.value,
         mode: mode.value,
         effort: effort.value,
+        manual: !!prompt.value.selection,
       });
     }
     answerDrafts.delete(key);
@@ -124,7 +130,11 @@ async function submit(accept: boolean): Promise<void> {
         :disabled="!ready"
         :loading="draft.busy"
         >{{
-          t(approval || active ? "sendAnswers" : "continueWithAnswers")
+          t(
+            approval || conversation?.active
+              ? "sendAnswers"
+              : "continueWithAnswers",
+          )
         }}</UButton
       >
       <UButton

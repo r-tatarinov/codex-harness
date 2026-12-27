@@ -58,8 +58,8 @@ class EngineeringGuidance:
         file.write_json({"policy": policy, "scope": scope})
 
     def _scope_file(self, event: dict) -> AtomicFile:
-        session = self.INPUT.identifier(event.get("session_id"), "session_id")
-        key = self.INPUT.digest(json.dumps([session, str(event["cwd"])]))
+        scope = self.INPUT.session_scope(event, event.get("session_id"))
+        key = self.INPUT.digest(json.dumps(scope))
         return self.FILE(self.directory / f"{key}.ready")
 
     def _transcript(self, event: dict) -> Path | None:

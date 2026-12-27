@@ -13,7 +13,7 @@ from codex_harness.agent.usage.usage_thread import UsageThread
 
 class Rollout:
     EVENTS = re.compile(
-        rb'"type"\s*:\s*"(?:turn_context|token_usage_record|token_count|task_started|task_complete|turn_aborted)"'
+        rb'"type"\s*:\s*"(?:turn_context|token_usage_record|token_count|task_started|task_complete|turn_aborted|SubAgentActivity)"'
     )
     TOKEN_FIELDS: ClassVar = {
         "total_tokens": "tokens",
@@ -74,6 +74,9 @@ class Rollout:
     def _accept(self, entry: dict) -> None:
         body = entry["payload"]
         kind = body["type"] if entry["type"] == "event_msg" else entry["type"]
+        if kind == "item_completed":
+            self._child(body)
+            return
         stamp = datetime.fromisoformat(entry["timestamp"]).astimezone()
         day = stamp.date().isoformat()
         key = body.get("turn_id") or self.current
@@ -101,6 +104,18 @@ class Rollout:
             if type(duration) is int and duration >= 0:
                 turn.duration = duration
 
+    def _child(self, body: dict) -> None:
+        item = body["item"]
+        if (
+            body.get("thread_id") != self.thread.id
+            or item["type"] != "SubAgentActivity"
+        ):
+            return
+        key = item["agent_thread_id"]
+        if not isinstance(key, str) or not key:
+            raise ValueError("Invalid subagent identifier")
+        self.result.children.add(key)
+
     def _record(self, day: str, body: dict, turn: TurnUsage) -> None:
         if body["thread_id"] != self.thread.id:
             return
@@ -116,7 +131,7 @@ class Rollout:
             turn.recorded = True
 
     def _snapshot(self, day: str, info: dict | None) -> None:
-        if not info or self.thread.fork:
+        if not info or self.thread.fork or self.thread.parent:
             return
         total = info["total_token_usage"]["total_tokens"]
         if type(total) is not int or total < self.previous:
@@ -179,6 +194,7 @@ class Rollout:
             (day, model, effort),
             {
                 "day": day,
+                "agent": self.thread.agent,
                 "model": model,
                 "effort": effort,
                 "calls": 0,

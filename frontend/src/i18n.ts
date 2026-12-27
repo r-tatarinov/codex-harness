@@ -1,5 +1,6 @@
 import { useStorage } from "@vueuse/core";
 import { permissionMessages } from "./agent/permissionMessages";
+import { orchestrationMessages } from "./agent/orchestration/messages";
 import { mcpMessages } from "./agent/mcpMessages";
 import { editorMessages } from "./editorMessages";
 
@@ -8,6 +9,7 @@ import { usageMessages } from "./usage/messages";
 const messages = {
   ...permissionMessages,
   ...mcpMessages,
+  ...orchestrationMessages,
   ...usageMessages,
   ...agentMessages,
   ...editorMessages,

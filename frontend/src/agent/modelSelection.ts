@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from "vue";
 import { request } from "../api";
 import { prompt } from "./drafts";
+import type { ProfileView } from "./orchestration/types";
 import type { AgentInfo, Conversation } from "./types";
 
 export function useModelSelection(
@@ -8,6 +9,7 @@ export function useModelSelection(
   conversation: Ref<Conversation | undefined>,
   target: Ref<string>,
   thread: Ref<string>,
+  profile: Ref<ProfileView | undefined>,
 ): {
   model: Ref<string>;
   mode: Ref<string>;
@@ -18,9 +20,17 @@ export function useModelSelection(
 } {
   const defaults = ref({ model: "", effort: "" });
   let defaultsReading = new AbortController();
-  const selection = computed(
-    () => prompt.value.selection ?? conversation.value ?? defaults.value,
-  );
+  const mode = ref("default");
+  const selection = computed(() => {
+    const chat = conversation.value;
+    if (chat?.active) return chat;
+    return (
+      prompt.value.selection ??
+      profile.value?.suggested[mode.value] ??
+      chat ??
+      defaults.value
+    );
+  });
   const model = computed({
     get: () => selection.value.model,
     set: (value: string) => {
@@ -31,7 +41,6 @@ export function useModelSelection(
       };
     },
   });
-  const mode = ref("default");
   const effort = computed({
     get: () => selection.value.effort,
     set: (value: string) => {
@@ -49,12 +58,15 @@ export function useModelSelection(
   }
   function acceptSelection(value: { model: string; effort: string }): void {
     defaults.value = value;
-    if (conversation.value) Object.assign(conversation.value, value);
+    if (conversation.value && !conversation.value.active)
+      Object.assign(conversation.value, value);
     delete prompt.value.selection;
   }
 
   function resetSelection(): void {
     defaultsReading.abort();
+    profile.value = undefined;
+    mode.value = "default";
     defaults.value = { model: "", effort: "" };
   }
   return { model, mode, effort, loadDefaults, acceptSelection, resetSelection };

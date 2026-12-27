@@ -180,17 +180,27 @@ class AnalysisContext:
                 continue
             if not stat.S_ISREG(info.st_mode):
                 return None
-            if self._configuration(path) and (
-                info.st_size > 1024 * 1024
-                or not self.safety.reusable(path, path.read_bytes())
-            ):
+            content = self._input_digest(path)
+            if content is None:
                 return None
-            if path.suffix == ".pth" and (
-                info.st_size > 1024 or path.read_text().strip() != self.SETUPTOOLS_PATH
-            ):
-                return None
-            digest.update(self.FILES.content_digest(path))
+            digest.update(content)
         return digest.hexdigest()
+
+    def _input_digest(self, path: Path) -> bytes | None:
+        configuration = self._configuration(path)
+        startup = path.suffix == ".pth"
+        if not configuration and not startup:
+            return self.FILES.content_digest(path)
+        limit = 1024 if startup else 1024 * 1024
+        with path.open("rb") as stream:
+            data = stream.read(limit + 1)
+        if len(data) > limit:
+            return None
+        if configuration and not self.safety.reusable(path, data):
+            return None
+        if startup and data.decode().strip() != self.SETUPTOOLS_PATH:
+            return None
+        return hashlib.sha256(data).digest()
 
     def _inputs(self, project: ProjectSettings) -> Iterator[Path]:
         yield Path(sys.executable).resolve()

@@ -125,13 +125,15 @@ class InstallerBuilder:
                 "makeself",
                 "--nox11",
                 "--sha256",
-                str(staging),
-                str(destination),
+                staging.name,
+                destination.name,
                 "Codex Harness desktop setup",
                 "./launch.sh",
             ],
+            cwd=root,
             check=True,
         )
+        shutil.move(root / destination.name, destination)
         return destination
 
     def _windows(self, root: Path) -> Path:

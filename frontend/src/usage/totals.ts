@@ -19,6 +19,7 @@ export const dimensions = {
   model: "modelChat",
   workspace: "workspace",
   effort: "effortLabel",
+  agent: "roleLabel",
   session: "sessionChat",
 } as const;
 export type Metric = keyof typeof metrics;
@@ -29,7 +30,13 @@ export interface Series {
   label: string;
   values: (number | null)[];
 }
-export const filterKeys = ["model", "workspace", "session", "effort"] as const;
+export const filterKeys = [
+  "model",
+  "workspace",
+  "session",
+  "effort",
+  "agent",
+] as const;
 
 export function rowsFrom(sessions: UsageSession[]): Row[] {
   return sessions.flatMap((s) =>

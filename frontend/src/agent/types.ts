@@ -1,3 +1,10 @@
+import type {
+  AgentNode,
+  ProfileScope,
+  ProfileView,
+  Profiles,
+  TurnProfile,
+} from "./orchestration/types";
 import type { Meter } from "../usage/types";
 import type { Message } from "../i18n";
 import type { McpOverride } from "./mcpTypes";
@@ -7,6 +14,7 @@ export interface Model {
   model: string;
   displayName: string;
   isDefault: boolean;
+  multiAgentVersion?: string;
   defaultReasoningEffort: string;
   supportedReasoningEfforts: { reasoningEffort: string }[];
 }
@@ -68,6 +76,7 @@ export interface Approval {
   key: string;
   method: string;
   data: {
+    threadId?: string;
     questions?: InputQuestion[];
     itemId?: string;
     command?: string;
@@ -85,6 +94,9 @@ export interface HookRun {
   entries: { text: string }[];
 }
 export interface Conversation {
+  agents: AgentNode[];
+  subagentsActive: boolean;
+  orchestration: TurnProfile | null;
   approval: unknown;
   model: string;
   effort: string;
@@ -180,6 +192,7 @@ export interface Goal {
   tokensUsed: number;
 }
 interface TurnOptions {
+  manual?: boolean;
   thread: string;
   model: string;
   mode: string;
@@ -191,6 +204,8 @@ export interface ConnectedApp {
   name: string;
 }
 export interface AgentRoutes {
+  "/orchestration/read": ProfileView;
+  "/orchestration/apply": ProfileView;
   "/agent/apps": { apps: ConnectedApp[] };
   "/agent/files": { files: { path: string; directory: boolean }[] };
   "/threads/inputs": { messages: string[]; cursor: string | null };
@@ -233,6 +248,12 @@ export interface AgentRoutes {
   "/storage/remove": { removed: number; errors: string[] };
 }
 export interface AgentPayloads {
+  "/orchestration/read": ProfileScope & { preview?: string };
+  "/orchestration/apply": ProfileScope & {
+    choice: string;
+    revision: string;
+    profiles?: Profiles;
+  };
   "/agent/apps": { workspace: string; thread: string | null };
   "/agent/files": { workspace: string; thread: string | null; query: string };
   "/threads/inputs": { thread: string; cursor: string | null };
@@ -247,6 +268,7 @@ export interface AgentPayloads {
   "/threads/new": {
     workspace: string;
     mcp?: McpOverride[];
+    profile?: string;
     access?: AccessMode | null;
     confirmed?: boolean;
   };

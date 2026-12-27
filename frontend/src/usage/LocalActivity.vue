@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { agentLabel } from "../agent/orchestration/labels";
 import { archived, select } from "../agent/chat";
 import { state } from "../app";
 import { t } from "../i18n";
@@ -35,6 +36,7 @@ const filters = ref<Filters>({
   model: [],
   workspace: [],
   effort: [],
+  agent: [],
   session: [],
 });
 const metric = ref<Metric>("tokens");
@@ -49,6 +51,7 @@ const options = computed(() => {
     workspace: "allWorkspaces",
     session: "allSessions",
     effort: "allEfforts",
+    agent: "allAgents",
   } as const;
   return items.map((key) => ({
     key,
@@ -85,6 +88,7 @@ const series = computed(() =>
 
 function describe(key: Dimension, value: string): string {
   if (key === "workspace") return workspaceLabel(value);
+  if (key === "agent") return agentLabel(value.split("/").at(-1) ?? "subagent");
   if (key !== "session") return value || t("unknownChat");
   const entry = byId.value.get(value);
   if (!entry) return value;
@@ -143,7 +147,13 @@ async function drill(value: string): Promise<void> {
           variant="outline"
           :disabled="!options.some((o) => filters[o.key].length)"
           @click="
-            filters = { model: [], workspace: [], effort: [], session: [] }
+            filters = {
+              model: [],
+              workspace: [],
+              effort: [],
+              session: [],
+              agent: [],
+            }
           "
         />
       </UTooltip>

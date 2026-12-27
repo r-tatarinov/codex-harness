@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { request } from "../api";
 import { prompt, discardDraft, switchDraft } from "./drafts";
+import type { ProfileView } from "./orchestration/types";
 import { useModelSelection } from "./modelSelection";
 import { state } from "../app";
 import { t } from "../i18n";
@@ -34,14 +35,19 @@ export const issue = ref("");
 export const currentTitle = computed(
   () => threads.value.find((s) => s.id === thread.value)?.title,
 );
-export const active = computed(() => Boolean(conversation.value?.active));
+export const active = computed(() => {
+  const chat = conversation.value;
+  return chat ? Boolean(chat.active) || chat.subagentsActive : false;
+});
 export const pane = ref("");
 export const revision = ref(0);
 export const skillRevision = ref(0);
 export const mcpRevision = ref(0);
 export const refreshStream = ref(0);
+export const profileView = shallowRef<ProfileView>();
+export const savingProfile = ref(false);
 const { model, mode, effort, loadDefaults, acceptSelection, resetSelection } =
-  useModelSelection(info, conversation, target, thread);
+  useModelSelection(info, conversation, target, thread, profileView);
 export { model, mode, effort, loadDefaults, acceptSelection, prompt };
 export { answerDrafts, type AnswerDraft } from "./drafts";
 
@@ -62,7 +68,7 @@ watch(
   () => {
     const chat = conversation.value;
     return {
-      busy: Boolean(chat?.active),
+      busy: active.value,
       waiting: Boolean(
         chat && (chat.approvals.length || Object.keys(chat.questions).length),
       ),
@@ -133,7 +139,7 @@ export function beginThread(id: string, title: string): void {
   });
 }
 export function select(workspace: string, id = ""): void {
-  if (!id || thread.value !== id || workspace !== target.value) {
+  if (thread.value !== id || workspace !== target.value) {
     reading?.abort();
     resetSelection();
     clearTranscript();

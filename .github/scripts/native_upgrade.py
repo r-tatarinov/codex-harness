@@ -202,6 +202,7 @@ class NativeUpgrade:
         assert self.state.is_file()
         self.environment.cli("ui", "--stop", *self.flags)
         assert not self.state.exists()
+        self.verify_hooks()
         preview = self.environment.run(
             [
                 str(self.environment.python),
@@ -215,11 +216,26 @@ class NativeUpgrade:
         )
         plan = json.loads(preview.stdout)
         assert plan["port"] == self.port
+        installed = json.loads(
+            self.environment.cli("desktop-setup", "--dry-run", *self.flags)
+        )
+        assert plan["desktop"]["codex"] == installed["codex"]
         assert "r.tatarinov@codex-harness.net" in plan["contact"]
         assert (
             self.environment.cli("--version").strip()
             == f"codex-harness {plan['release']}"
         )
+
+    def verify_hooks(self) -> None:
+        result = self.environment.run(
+            [*self.environment.command, "doctor", "--json", "--cwd", str(self.project)],
+            check=False,
+        )
+        assert result.returncode in (0, 2), result.stdout
+        report = json.loads(result.stdout)
+        checks = {item["name"]: item["status"] for item in report["checks"]}
+        for name in ("Entry points", "Project policy", "Runtime smoke"):
+            assert checks[name] == "PASS", report
 
     def verify_pip_absent(self) -> None:
         self.environment.run(

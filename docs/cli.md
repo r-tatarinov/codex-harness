@@ -11,7 +11,11 @@ Harness runs on Python 3.12 or later. Install `codex-harness` for non-interactiv
 
 ## Local interface
 
-For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `sh codex-harness-0.4.8-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
+For desktop setup use the [release installer](https://github.com/r-tatarinov/codex-harness/releases) for Linux (`.run`), Windows (`.exe`) or macOS (`.dmg`). It updates Harness or creates a per-user environment using installed Python 3.12+. From 0.3.9, a temporary bundled copy of pip handles installation even when the target has no pip, `ensurepip` or uv. Python dependencies may still require network access. Review the target, original PWA port and optional shared tools. If several environments or previous origins are found, select the intended Python executable and port. Linux accepts `sh codex-harness-0.5.0-setup.run -- --preview --python /path/to/python --port 8765`. Omit `--preview` to review and confirm interactively. OS-managed installations must be updated through their package manager.
+
+[Model orchestration](dashboard.md#model-orchestration) is optional. In a CLI session the prompt hook suggests assignments. The CLI controls the main model.
+
+The installer, `codex-harness init` and `codex-harness doctor` show the selected Codex executable. Harness looks for `codex` on `PATH` first, then in the installed desktop app. Preview does not launch Codex or change your account. In WSL, install Harness and Codex in the same Linux environment.
 
 For a manual pip installation use the commands below.
 
@@ -23,7 +27,7 @@ codex-harness init --pwa --cwd /path/to/project
 codex-harness ui --cwd /path/to/project --no-browser --port 8765
 ```
 
-`init --global --pwa` opens the global settings form. `init --pwa` opens the project settings form, preserving existing choices. `ui` opens [Chat](dashboard.md) for a configured project or **Global** when no project is recognized. Initial setup opens Settings. Chat needs a signed-in Codex CLI on PATH. Home, Codex home and filesystem roots use Global. Use `--cwd` for an explicit project, `--no-browser` to print a private launch link, and `--port` to change the origin. Ctrl+C stops the foreground panel; the activation listener remains available unless disabled.
+`init --global --pwa` opens the global settings form. `init --pwa` opens the project settings form, preserving existing choices. `ui` opens [Chat](dashboard.md) for a configured project or **Global** when no project is recognized. Initial setup opens Settings. Home, Codex home and filesystem roots use Global. Use `--cwd` for an explicit project, `--no-browser` to print a private launch link, and `--port` to change the origin. Ctrl+C stops the foreground panel; the activation listener remains available unless disabled.
 
 The default origin is `http://127.0.0.1:8765`. If a browser cannot open, follow the private one-use link in the terminal. Do not share that link. For remote use, forward the same loopback port to the local browser. If the port is occupied, stop the other process or change `--port`. A different port creates a separate app origin.
 

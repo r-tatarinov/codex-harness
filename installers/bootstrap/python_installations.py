@@ -14,6 +14,14 @@ PROBE = "import importlib.metadata as m,json,sys,sysconfig,pathlib; d=next(iter(
 class PythonInstallations:
     def __init__(self, explicit: str | None) -> None:
         self.explicit = explicit
+        if os.name == "nt":
+            self.user_environment = (
+                Path(os.environ["LOCALAPPDATA"]) / "codex-harness/venv"
+            )
+            self.user_python = self.user_environment / "Scripts/python.exe"
+        else:
+            self.user_environment = Path.home() / ".local/share/codex-harness/venv"
+            self.user_python = self.user_environment / "bin/python"
 
     def targets(self) -> dict[str, PythonTarget]:
         found = {}
@@ -62,5 +70,7 @@ class PythonInstallations:
                         "python"
                     ):
                         found.insert(0, arguments[0])
+        if (self.user_environment / "pyvenv.cfg").is_file():
+            found.append(str(self.user_python))
         found.append(sys.executable)
         return tuple(dict.fromkeys(found))

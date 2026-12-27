@@ -1,5 +1,4 @@
 import asyncio
-import shutil
 import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -13,7 +12,7 @@ class McpServers:
         self.server = server
 
     async def reload(self, chat: Conversation | None) -> dict:
-        if chat and (chat.turn or chat.starting):
+        if chat and chat.busy:
             raise ValueError("MCP changes apply after the active turn finishes")
         await self.server.call("config/mcpServer/reload")
         return {"queued": True}
@@ -31,13 +30,11 @@ class McpServers:
         self, root: Path | None, chat: Conversation | None, name: str
     ) -> dict:
         await self._registered(chat, name)
-        executable = shutil.which("codex")
-        if executable is None:
-            raise RuntimeError("Codex CLI not found")
         result = await asyncio.to_thread(
             subprocess.run,
-            [executable, "mcp", "logout", "--", name],
+            [self.server.executable, "mcp", "logout", "--", name],
             cwd=root or Path.home(),
+            creationflags=self.server.CREATION_FLAGS,
             capture_output=True,
             timeout=30,
             check=False,

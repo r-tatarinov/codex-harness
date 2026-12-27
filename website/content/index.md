@@ -76,7 +76,7 @@ Agent Workspace
   Project chats
 
   #description
-  Continue CLI or IDE conversations. Choose models, skills and MCP tools with inherited permissions.
+  Continue a CLI or IDE chat. Assign models to planning, coding and review, or keep Codex defaults.
   :::
 
   :::u-page-feature
@@ -112,7 +112,7 @@ Agent Workspace
   Usage analytics
 
   #description
-  Compare token usage by model, project or session. See remaining limits in chat.
+  Compare token usage by role, model, project or session. See remaining limits in chat.
   :::
 
   :::u-page-feature

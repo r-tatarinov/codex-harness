@@ -20,7 +20,9 @@ class Approvals:
         if not request:
             raise ValueError("Request already resolved")
         data = request["data"]
-        if data.get("turnId") and data["turnId"] != chat.turn:
+        thread = data.get("threadId", chat.id)
+        turn = chat.turn if thread == chat.id else chat.agents.turns.get(thread)
+        if data.get("turnId") and data["turnId"] != turn:
             raise ValueError("Turn has changed")
         method = request["method"]
         if decision is not None:

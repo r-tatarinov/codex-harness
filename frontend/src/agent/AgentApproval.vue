@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { request } from "../api";
 import { t } from "../i18n";
-import { thread, attempt } from "./chat";
+import { thread, attempt, conversation } from "./chat";
+import { agentName } from "./orchestration/labels";
 import type { Approval } from "./types";
 import ChatQuestions from "./ChatQuestions.vue";
 const { approval } = defineProps<{ approval: Approval }>();
+const agent = computed(() =>
+  conversation.value?.agents.find((node) => node.id === approval.data.threadId),
+);
 const answers = ref<Record<string, string>>({});
 async function reply(accept: boolean, decision?: string): Promise<void> {
   await attempt(async () => {
@@ -23,6 +27,13 @@ async function reply(accept: boolean, decision?: string): Promise<void> {
   <div
     class="ring ring-warning/50 rounded-md p-3 space-y-2 mb-2 overflow-auto max-h-80"
   >
+    <UBadge
+      v-if="agent"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-network"
+      >{{ agentName(agent) }}</UBadge
+    >
     <ChatQuestions
       v-if="approval.method === 'item/tool/requestUserInput'"
       :approval="approval"

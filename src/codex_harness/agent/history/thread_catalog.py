@@ -3,6 +3,7 @@ import tempfile
 from pathlib import Path
 
 from codex_harness.agent.conversations.agent_events import AgentEvents
+from codex_harness.agent.conversations.agent_tree import AgentTree
 from codex_harness.agent.conversations.app_server import AppServer
 from codex_harness.agent.usage.usage_thread import UsageThread
 from codex_harness.checks.config import HARNESS_ROOT
@@ -11,6 +12,7 @@ from codex_harness.workspace.workspace import Workspace
 
 
 class ThreadCatalog:
+    TREE = AgentTree
     GENERAL = HARNESS_ROOT / "chats"
     SOURCES = ("cli", "vscode", "appServer", "exec", "unknown")
 
@@ -48,7 +50,10 @@ class ThreadCatalog:
         return {"threads": entries, "cursor": cursor}
 
     async def usage_threads(
-        self, project: ProjectContext, current_account: bool
+        self,
+        project: ProjectContext,
+        current_account: bool,
+        ancestor: str | None = None,
     ) -> dict[str, UsageThread]:
         roots = await asyncio.to_thread(self.roots, project)
         threads: dict[str, UsageThread] = {}
@@ -61,6 +66,7 @@ class ThreadCatalog:
                     archived=archived,
                     cursor=cursor,
                     currentAccountOnly=current_account,
+                    ancestorThreadId=ancestor,
                     useStateDbOnly=True,
                     modelProviders=[],
                     sourceKinds=[*self.SOURCES, "subAgent", "subAgentThreadSpawn"],
@@ -98,6 +104,7 @@ class ThreadCatalog:
             archived,
             parent,
             bool(item.get("forkedFromId")),
+            self.TREE.role(item) if parent else "",
         )
 
     def _entry(self, thread: dict, workspace: str) -> dict:
@@ -107,7 +114,7 @@ class ThreadCatalog:
             "workspace": workspace,
             "title": thread.get("name") or thread.get("preview", "")[:160],
             "updated": thread["updatedAt"],
-            "active": bool(chat and chat.turn),
+            "active": bool(chat and chat.running),
             "waiting": bool(chat and (chat.requests or chat.questions.pending)),
         }
 

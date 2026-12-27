@@ -35,6 +35,8 @@ class AgentEvents:
     def receive(self, message: dict) -> None:
         method = message["method"]
         match method:
+            case "thread/started":
+                return self._registered(message["params"]["thread"])
             case "disconnected":
                 return self._disconnect()
             case "account/updated":
@@ -45,34 +47,78 @@ class AgentEvents:
                 return self._mcp_event(message)
             case "account/rateLimits/updated":
                 return self._limits(message)
+        self._conversation(message, method)
+
+    def _conversation(self, message: dict, method: str) -> None:
         data = message.get("params", {})
-        chat = self.threads.get(data.get("threadId"))
+        chat = self.owner(data.get("threadId"))
         if not chat:
             return
         if "id" in message:
-            key = str(message["id"])
-            can_accept = (
-                chat.workspace != "global" or method == "item/tool/requestUserInput"
-            )
-            choices = self.decisions.options(method, data, can_accept)
-            chat.requests[key] = {
-                "key": key,
-                "id": message["id"],
-                "method": method,
-                "data": data,
-                "canAccept": can_accept,
-                "choices": [
-                    {field: choice[field] for field in ("id", "label", "detail")}
-                    for choice in choices
-                ],
-            }
-            self.approvals(chat)
+            self._request(chat, message, data)
+        elif data["threadId"] != chat.id and method != "serverRequest/resolved":
+            self._agent_event(chat, method, data)
         elif method in self.DELTAS:
             self._delta(chat, method, data)
         elif method in {"item/started", "item/completed"}:
             self._item_event(chat, method, data)
         else:
             self._thread_event(chat, method, data)
+
+    def _agent_event(self, chat: Conversation, method: str, data: dict) -> None:
+        running = chat.running
+        if not chat.agents.event(method, data):
+            return
+        if method in {"turn/completed", "thread/closed"}:
+            self._clear_requests(chat, data["threadId"])
+        if running != chat.running:
+            self._workspace_activity(chat)
+        self.publish_agents(chat)
+
+    def _registered(self, thread: dict) -> None:
+        chat = self.owner(thread.get("parentThreadId"))
+        if (
+            chat
+            and chat.running
+            and thread["cwd"] == str(chat.root)
+            and chat.agents.register(thread)
+        ):
+            self.publish_agents(chat)
+
+    def owner(self, key: str | None) -> Conversation | None:
+        if not key:
+            return None
+        if chat := self.threads.get(key):
+            return chat
+        return next(
+            (
+                entry
+                for entry in self.threads.values()
+                if key in entry.agents.turns
+                or (entry.turn and key in entry.agents.nodes)
+            ),
+            None,
+        )
+
+    def _request(self, chat: Conversation, message: dict, data: dict) -> None:
+        method = message["method"]
+        key = str(message["id"])
+        can_accept = (
+            chat.workspace != "global" or method == "item/tool/requestUserInput"
+        )
+        choices = self.decisions.options(method, data, can_accept)
+        chat.requests[key] = {
+            "key": key,
+            "id": message["id"],
+            "method": method,
+            "data": data,
+            "canAccept": can_accept,
+            "choices": [
+                {field: choice[field] for field in ("id", "label", "detail")}
+                for choice in choices
+            ],
+        }
+        self.approvals(chat)
 
     def _mcp_event(self, message: dict) -> None:
         data = message.get("params", {})
@@ -96,6 +142,7 @@ class AgentEvents:
         for chat in self.threads.values():
             chat.loaded = False
             chat.unloaded.set()
+            chat.agents.disconnect()
             chat.turn = ""
             chat.started.set()
             chat.requests.clear()
@@ -116,6 +163,8 @@ class AgentEvents:
             self.emit(chat.id, "item/started", current.snapshot())
 
     def _item_event(self, chat: Conversation, method: str, data: dict) -> None:
+        if chat.agents.observe(chat.id, data["item"]):
+            self.publish_agents(chat)
         item = self.item(data["item"], data["turnId"], defer_output=chat.paginated)
         key = item["id"]
         if method == "item/completed":
@@ -128,6 +177,9 @@ class AgentEvents:
         if chat.questions.observe(item):
             self.emit(chat.id, "state", {"questions": chat.questions.pending})
         self.emit(chat.id, method, item)
+
+    def publish_agents(self, chat: Conversation) -> None:
+        self.emit(chat.id, "state", chat.agents.view())
 
     def _thread_event(self, chat: Conversation, method: str, data: dict) -> None:
         match method:
@@ -169,6 +221,9 @@ class AgentEvents:
         match method:
             case "turn/started":
                 chat.turn = data["turn"]["id"]
+                chat.agents.next_turn()
+                chat.orchestration = None
+                chat.routing = None
                 chat.started.set()
                 chat.streaming.clear()
                 chat.plan = []
@@ -178,15 +233,23 @@ class AgentEvents:
                 self.emit(
                     chat.id,
                     "state",
-                    {"active": chat.turn, "plan": [], "proposal": "", "hooks": []},
+                    {
+                        "active": chat.turn,
+                        "plan": [],
+                        "proposal": "",
+                        "hooks": [],
+                        **chat.agents.view(),
+                        "orchestration": None,
+                        "routing": None,
+                    },
                 )
             case "turn/completed":
                 if chat.turn == data["turn"]["id"]:
                     chat.turn = ""
-                    chat.requests.clear()
+                    self._clear_requests(chat, chat.id)
                     chat.streaming.clear()
                     self._workspace_activity(chat)
-                    self.emit(chat.id, "state", {"active": "", "approvals": []})
+                    self.emit(chat.id, "state", {"active": ""})
                 if data["turn"].get("error"):
                     self.emit(chat.id, "error", data["turn"]["error"])
             case "turn/plan/updated":
@@ -197,6 +260,17 @@ class AgentEvents:
                     self.approvals(chat)
             case "hook/started" | "hook/completed":
                 self._hook(chat, data["run"])
+
+    def _clear_requests(self, chat: Conversation, thread: str) -> None:
+        resolved = [
+            key
+            for key, request in chat.requests.items()
+            if request["data"].get("threadId", chat.id) == thread
+        ]
+        for key in resolved:
+            del chat.requests[key]
+        if resolved:
+            self.approvals(chat)
 
     def approvals(self, chat: Conversation) -> None:
         self.emit(chat.id, "state", {"approvals": list(chat.requests.values())})
@@ -209,9 +283,9 @@ class AgentEvents:
             for other in self.threads.values()
             if other.workspace == chat.workspace
         ]
-        running = sum(bool(other.turn) for other in neighbors)
+        running = sum(other.running for other in neighbors)
         for other in neighbors:
-            parallel = running > bool(other.turn)
+            parallel = running > other.running
             if other.parallel != parallel:
                 other.parallel = parallel
                 self.emit(other.id, "state", {"parallel": parallel})

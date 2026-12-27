@@ -9,3 +9,4 @@ class NewThread(WorkspaceScope):
     mcp: list[McpOverride] = Field(default_factory=list, max_length=100)
     access: AccessMode | None = None
     confirmed: bool = False
+    profile: str = Field(default="inherit", min_length=1, max_length=64)

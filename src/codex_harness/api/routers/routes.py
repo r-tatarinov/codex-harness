@@ -21,6 +21,9 @@ from codex_harness.api.routers.agent.threads_router import ThreadsRouter
 from codex_harness.api.routers.agent.turns_router import TurnsRouter
 from codex_harness.api.routers.application.app_window_router import AppWindowRouter
 from codex_harness.api.routers.mcp.mcp_router import McpRouter
+from codex_harness.api.routers.orchestration.orchestration_router import (
+    OrchestrationRouter,
+)
 from codex_harness.api.routers.permissions.permissions_router import PermissionsRouter
 from codex_harness.api.routers.resources.resources_router import ResourcesRouter
 from codex_harness.api.routers.review.review_router import ReviewRouter
@@ -60,6 +63,7 @@ def includes_routes(local: LocalRequests) -> Router:
             ReviewRouter,
             SessionRouter,
             AgentRouter,
+            OrchestrationRouter,
             PermissionsRouter,
             SkillsRouter,
             McpRouter,

@@ -37,7 +37,7 @@ class ThreadsRouter(Controller):
     ) -> dict:
         await agent.server.connect()
         chat = await agent.sessions.create(
-            project, data.workspace, data.mcp, data.access, data.confirmed
+            project, data.workspace, data.mcp, data.access, data.confirmed, data.profile
         )
         return {
             "id": chat.id,

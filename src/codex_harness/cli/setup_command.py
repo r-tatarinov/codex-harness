@@ -49,8 +49,12 @@ class SetupCommand:
                 else None
             ),
         )
+        _, codex = self._installation.codex()
         if self.arguments.non_interactive or self.arguments.dry_run:
-            return self.run_non_interactive_init(setup, setup.plan(settings, options))
+            return self.run_non_interactive_init(
+                setup, setup.plan(settings, options), codex.detail
+            )
+        print(codex.detail)
         menu = self.SETUP_MENU(
             setup,
             settings,
@@ -73,9 +77,9 @@ class SetupCommand:
         return overrides
 
     def run_non_interactive_init(
-        self, setup: ProjectSetup, plan: InstallationPlan
+        self, setup: ProjectSetup, plan: InstallationPlan, codex: str
     ) -> int:
-        print(json.dumps(plan.summary, indent=2))
+        print(json.dumps(plan.summary | {"codex": codex}, indent=2))
         if self.arguments.dry_run:
             return 0
         if not self.arguments.yes:

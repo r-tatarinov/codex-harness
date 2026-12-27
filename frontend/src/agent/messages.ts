@@ -154,14 +154,13 @@ export const agentMessages = {
     "Ask Codex…   / Commands   $ Skills & apps   @ Files",
     "Задайте вопрос…   / Команды   $ Навыки и приложения   @ Файлы",
   ],
-  connectCodex: ["Codex CLI unavailable", "Codex CLI недоступен"],
   checkHookTrust: [
     "Some Harness hooks are disabled or untrusted. Review /hooks in Codex before relying on checks.",
     "Часть хуков Harness отключена или без доверия. Проверьте /hooks в Codex, прежде чем полагаться на проверки.",
   ],
   signInCodex: [
-    "Sign in with codex login in your terminal, then retry.",
-    "Выполните codex login в терминале и повторите попытку.",
+    "Sign in to Codex Desktop or run codex login, then reconnect.",
+    "Войдите в Codex Desktop или выполните codex login, затем подключитесь снова.",
   ],
   retryChat: ["Reconnect", "Подключиться"],
   writeScope: ["Isolated working folder", "Отдельная рабочая папка"],

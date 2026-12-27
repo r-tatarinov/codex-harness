@@ -29,26 +29,22 @@ MyPy checks the installed package. Install `.[init,pwa]` after building the dash
 
 ### Dashboard and distribution
 
-Use a clean checkout and a local Node installation compatible with the lockfile. CI uses Node 24. Build first so Nuxt UI can generate its component types.
+Run `bash .github/scripts/frontend.sh` from the repository root for local checks. It builds the dashboard in `frontend/dist/`, runs ESLint, TypeScript, vue-tsc, the chat smoke check and Prettier. To rebuild with dependencies already installed, run `npm run build -- --outDir dist` in `frontend/`.
+
+Build distributions in a clean checkout. CI uses Node 24.
 
 ```sh
-cd frontend
-npm ci
-npm run build
-npm run lint
-npm run typecheck
-npm run format:check
-cd ..
+bash .github/scripts/frontend.sh --package
 python -m pip install build
 python -m build
 ```
 
-Vite replaces `src/codex_harness/api/static/`. ESLint uses the shared Strict configuration with SonarJS. Type checking runs both `tsc` and `vue-tsc`. The source distribution contains the frontend sources, lockfile and built assets. The default Python build makes the wheel from that archive. Inspect both for stray `node_modules` or outdated files.
+The `--package` option runs `npm run build` in `frontend/` to populate `src/codex_harness/api/static/`. The source distribution includes the frontend sources, lockfile and built assets. Python builds the wheel from that archive. Inspect both for stray `node_modules` or outdated files.
 
 In a new virtual environment outside the checkout, set `HOME` and `CODEX_HOME` to temporary directories. Test the plain wheel first, then the optional interface on Python 3.12 and later.
 
 ```sh
-wheel=/absolute/path/to/dist/codex_harness-0.4.8-py3-none-any.whl
+wheel=/absolute/path/to/dist/codex_harness-0.5.0-py3-none-any.whl
 python -m pip install "$wheel"
 codex-harness --help
 python -I -c 'import codex_harness.hooks.hook_runtime; import sys; assert not {"litestar", "uvicorn", "pydantic"}.intersection(sys.modules)'
@@ -67,7 +63,7 @@ From the repository root, build the installer from a clean release wheel and the
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: --dest installer-dependencies pip==26.3.1
-python installers/build.py --wheel dist/codex_harness-0.4.8-py3-none-any.whl \
+python installers/build.py --wheel dist/codex_harness-0.5.0-py3-none-any.whl \
   --pip-wheel installer-dependencies/pip-26.3.1-py3-none-any.whl \
   --platform linux --output native-dist
 ```
@@ -171,10 +167,10 @@ The small fixture contains 20 TypeScript and 10 Vue files; the medium fixture co
 
 Median seconds, with observed minimum–maximum in parentheses (three runs per fixture):
 
-| Fixture | UserPromptSubmit | PreToolUse | PostToolUse | Stop |
-| --- | ---: | ---: | ---: | ---: |
-| small | 7.916 (7.763–8.551) | 3.191 (3.181–3.476) | 3.394 (3.272–3.478) | 8.180 (7.756–8.248) |
-| medium | 14.397 (13.807–15.040) | 3.264 (3.239–3.520) | 3.454 (3.225–3.529) | 13.647 (13.625–14.362) |
+| Fixture      |       UserPromptSubmit |          PreToolUse |         PostToolUse |                   Stop |
+| ------------ | ---------------------: | ------------------: | ------------------: | ---------------------: |
+| small        |    7.916 (7.763–8.551) | 3.191 (3.181–3.476) | 3.394 (3.272–3.478) |    8.180 (7.756–8.248) |
+| medium       | 14.397 (13.807–15.040) | 3.264 (3.239–3.520) | 3.454 (3.225–3.529) | 13.647 (13.625–14.362) |
 | nuxt-project | 16.660 (16.453–18.128) | 2.879 (2.820–3.112) | 2.924 (2.813–3.003) | 17.341 (16.991–17.598) |
 
 All 36 hook invocations in this series completed successfully. Fixtures ran sequentially without concurrent verification workloads. Previous medians and ranges are retained in the raw report. Small/medium medians decreased; Nuxt file-hook and Stop medians increased by about 8–11%, remaining within the previous observed ranges. The initialization refactor does not change the hook execution path. These uncontrolled local samples do not establish a speedup or a sustained slowdown.
@@ -191,15 +187,15 @@ The agent reviewed these responsibilities separately from numeric lint threshold
 
 ## Corrected findings
 
-| Area | Correction and observed behavior |
-| --- | --- |
-| Python project checks | Internal stage options are changed only for tools that declare them. Request baseline and Stop pass with Ruff, Flake8, Pylint, Black and MyPy enabled together, without Node. |
-| Hook coverage | Init/doctor require apply_patch coverage and unrestricted request events, recognize disabled handlers correctly and inspect effective platform commands. Invalid matchers fail before writes. |
-| TypeScript references | Temporary declaration builds avoid TS6310; typed ESLint resolves source imports. Valid composite projects pass, changed exports fail in consumers, and no declarations/build-info are written into the project. |
-| Process cleanup | POSIX timeouts terminate the Node process group, including a real delayed child. Windows has taskkill /T and a parent-kill fallback but remains unverified. |
-| File analysis | Relative CLI paths and CommonJS work. Symbol parsing uses effective ESLint options only when upstream metrics exist. Custom rules cannot re-enable typed checks in file hooks; literal filename metacharacters are escaped. |
-| Project coverage | Stop rechecks corrected consumers excluded from file linting. Doctor detects invalid native ESLint configuration and missing tsconfig references without preparing Nuxt. Authorized init can prepare missing Nuxt types. |
-| State validation | Invalid schema versions, continuation counts, fingerprints, findings and non-metric limit names are rejected. Legacy source snapshots remain readable; versioned snapshots require a supported version and a diagnostic list. A corrupted snapshot fails closed, is consumed and leaves retries unchanged. RequestGate receives the canonical regression policy through its constructor. |
+| Area                  | Correction and observed behavior                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Python project checks | Internal stage options are changed only for tools that declare them. Request baseline and Stop pass with Ruff, Flake8, Pylint, Black and MyPy enabled together, without Node.                                                                                                                                                                                                            |
+| Hook coverage         | Init/doctor require apply_patch coverage and unrestricted request events, recognize disabled handlers correctly and inspect effective platform commands. Invalid matchers fail before writes.                                                                                                                                                                                            |
+| TypeScript references | Temporary declaration builds avoid TS6310; typed ESLint resolves source imports. Valid composite projects pass, changed exports fail in consumers, and no declarations/build-info are written into the project.                                                                                                                                                                          |
+| Process cleanup       | POSIX timeouts terminate the Node process group, including a real delayed child. Windows has taskkill /T and a parent-kill fallback but remains unverified.                                                                                                                                                                                                                              |
+| File analysis         | Relative CLI paths and CommonJS work. Symbol parsing uses effective ESLint options only when upstream metrics exist. Custom rules cannot re-enable typed checks in file hooks; literal filename metacharacters are escaped.                                                                                                                                                              |
+| Project coverage      | Stop rechecks corrected consumers excluded from file linting. Doctor detects invalid native ESLint configuration and missing tsconfig references without preparing Nuxt. Authorized init can prepare missing Nuxt types.                                                                                                                                                                 |
+| State validation      | Invalid schema versions, continuation counts, fingerprints, findings and non-metric limit names are rejected. Legacy source snapshots remain readable; versioned snapshots require a supported version and a diagnostic list. A corrupted snapshot fails closed, is consumed and leaves retries unchanged. RequestGate receives the canonical regression policy through its constructor. |
 
 ## Boundaries and remaining limits
 
@@ -217,19 +213,19 @@ The Debian package targets CLI use. Build it from a clean source checkout withou
 
 Signed unstable apt indexes checked on 2026-12-10 provide the following versions. Debian revision suffixes are shown where relevant; these are observations, not additional upstream pins.
 
-| Role | Debian package | Sid version | Handling |
-| --- | --- | --- | --- |
-| Runtime | Python | 3.14.8 default, 3.14.11 interpreter | Harness requires Python 3.12+ |
-| Runtime | black | 26.10.1-1+b1 | Matches `>=26,<27` |
-| Runtime | python3-flake8 | 7.3.0-3 | Matches `>=7.3,<8` |
-| Runtime | python3-flake8-functions | Not in the archive | Separate local `0.1.0-1` package required |
-| Runtime | python3-mypy | 2.4.1-1 | Matches `>=2,<3` |
-| Runtime | pylint | 4.0.9-1 | Matches `>=4,<5` |
-| Runtime | ruff | 0.16.10+ds-3 | Matches `>=0.16,<0.17`; executable without a Python module |
-| Optional wizard | python3-questionary | 2.1.1-2 | Recommends, matching `>=2,<3` |
-| Optional wizard | python3-rich | 15.0.0-2 | Recommends; installer exercised with Rich 14 and 15 |
-| Build | python3-setuptools | 84.2.0-1 | Matches `>=77` |
-| Build | debhelper / dh-python | 14.5 / 7.20261030 | Compatibility level 13; pybuild with pybuild-plugin-pyproject |
+| Role            | Debian package           | Sid version                         | Handling                                                      |
+| --------------- | ------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| Runtime         | Python                   | 3.14.8 default, 3.14.11 interpreter | Harness requires Python 3.12+                                 |
+| Runtime         | black                    | 26.10.1-1+b1                        | Matches `>=26,<27`                                            |
+| Runtime         | python3-flake8           | 7.3.0-3                             | Matches `>=7.3,<8`                                            |
+| Runtime         | python3-flake8-functions | Not in the archive                  | Separate local `0.1.0-1` package required                     |
+| Runtime         | python3-mypy             | 2.4.1-1                             | Matches `>=2,<3`                                              |
+| Runtime         | pylint                   | 4.0.9-1                             | Matches `>=4,<5`                                              |
+| Runtime         | ruff                     | 0.16.10+ds-3                        | Matches `>=0.16,<0.17`; executable without a Python module    |
+| Optional wizard | python3-questionary      | 2.1.1-2                             | Recommends, matching `>=2,<3`                                 |
+| Optional wizard | python3-rich             | 15.0.0-2                            | Recommends; installer exercised with Rich 14 and 15           |
+| Build           | python3-setuptools       | 84.2.0-1                            | Matches `>=77`                                                |
+| Build           | debhelper / dh-python    | 14.5 / 7.20261030                   | Compatibility level 13; pybuild with pybuild-plugin-pyproject |
 
 All six Python analyzers/plugins remain runtime dependencies because they are required by the existing upstream package metadata, even when individual adapters are disabled. The installer extra is translated into Recommends. The Python core itself uses the standard library. `py3dist-overrides` retains upstream analyzer version ranges; `dh_python3` generates the dependency fields and enforces the minimum interpreter version. No pip installation is used in the Debian build or tests.
 

@@ -82,6 +82,7 @@ export interface DailyRow {
   day: string;
   model: string;
   effort: string;
+  agent: string;
   tokens?: number;
   input?: number;
   cached?: number;

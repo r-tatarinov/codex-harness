@@ -15,20 +15,13 @@ class RetryStore:
         self._environment = environment
 
     def scope(self, event: dict) -> RetryScope:
-        if "agent_id" in event or "agent_type" in event:
-            raise ValueError(
-                "Subagent retry scope unavailable: shared retry budget for subagents is not supported without a reliable root turn identifier"
-            )
         session = event.get("session_id")
         if session is None:
             session = self._environment.get("CODEX_THREAD_ID")
         if session is None:
             session = self._environment.get("CODEX_SESSION_ID")
-        values = [
-            self.INPUT.identifier(session, "session_id"),
-            str(event["cwd"]),
-            self.INPUT.identifier(event.get("turn_id"), "turn_id"),
-        ]
+        values = self.INPUT.session_scope(event, session)
+        values.append(self.INPUT.identifier(event.get("turn_id"), "turn_id"))
         encoded = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
         return self.by_key(self.INPUT.digest(encoded))
 

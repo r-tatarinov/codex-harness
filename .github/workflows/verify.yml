@@ -20,7 +20,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Build and verify the dashboard
-        run: bash .github/scripts/frontend.sh
+        run: bash .github/scripts/frontend.sh --package
       - name: Build the wheel from the source distribution
         run: bash .github/scripts/distribution.sh
       - name: Exercise installed formatters without changing project dependencies

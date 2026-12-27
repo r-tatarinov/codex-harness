@@ -50,6 +50,10 @@ class TurnHistory:
             latest = await self._latest(chat)
             if latest and latest["id"] == records[-1]["id"] and latest.get("error"):
                 records[-1]["error"] = latest["error"]["message"]
+        if not cursor and not chat.turn and records and not chat.agents.nodes:
+            for item in records[-1]["items"]:
+                chat.agents.observe(chat.id, item)
+            await self.refresh_agents(chat)
         for turn in records:
             items = [
                 self.events.item(item, turn["id"], defer_output=chat.paginated)
@@ -72,6 +76,32 @@ class TurnHistory:
                 "",
             )
         return {"turns": records, "cursor": next_cursor, "backwards": backwards}
+
+    async def refresh_agents(self, chat: Conversation) -> None:
+        nodes = chat.agents.nodes
+        keys = [key for key, node in nodes.items() if node.get("effort") == "disabled"]
+        if not keys:
+            return
+        result = await self.server.optional(
+            "thread/list",
+            ancestorThreadId=chat.id,
+            includedThreadIds=keys,
+            limit=len(keys),
+            sourceKinds=["subAgent", "subAgentThreadSpawn"],
+            modelProviders=[],
+            useStateDbOnly=True,
+        )
+        if nodes is not chat.agents.nodes:
+            return
+        for thread in result.get("data", []):
+            node = nodes.get(thread["id"])
+            if not node or node.get("effort") != "disabled":
+                continue
+            if thread["cwd"] == str(chat.root) and node["parent"] == thread.get(
+                "parentThreadId"
+            ):
+                node["effort"] = thread.get("reasoningEffort")
+        self.events.publish_agents(chat)
 
     async def page(
         self,

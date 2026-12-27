@@ -14,10 +14,10 @@
 **Codex Harness compares analyzer results before and after each Codex edit so the agent can fix new issues without getting stuck on old warnings.**
 
 - **Quality checks** — Catch new violations and rising complexity in Python, JavaScript, TypeScript, Vue 3 and Nuxt.
-- **Chat** — Continue Codex CLI and IDE conversations in the project where they started. Choose skills and configure Codex permissions.
+- **Chat** — Continue Codex CLI and IDE conversations in the project where they started. Assign models to tasks or keep Codex defaults.
 - **Code review** — Compare changes beside the chat and send line comments or findings back to Codex.
 - **Project settings** — Override shared rules and save notes for future chats.
-- **Usage analytics** — Compare token use by model, project or session and see remaining limits in chat.
+- **Usage analytics** — Compare token use by role, model, project or session and see remaining limits in chat.
 - **Resources** — Track CPU, memory and disk usage. Review old logs and caches before cleanup.
 
 **[Download the installer](https://github.com/r-tatarinov/codex-harness/releases/latest)** · [Quick start](#quick-start) · [Documentation](https://codex-harness.net/) · [PyPI](https://pypi.org/project/codex-harness/) · [Русский](https://github.com/r-tatarinov/codex-harness/blob/master/README.ru.md)
@@ -31,7 +31,7 @@
 
 ## Quick start
 
-You need Python 3.12+ and a Codex client with hook support. Chat uses your existing Codex CLI sign-in. Only frontend checks need Node.js.
+You need Python 3.12+ and a Codex client with hook support. For chat, sign in to Codex Desktop or Codex CLI. Only frontend checks need Node.js.
 
 **Desktop** — Run the [installer for Linux, Windows or macOS](https://github.com/r-tatarinov/codex-harness/releases/latest). Open the local address it shows or use your existing PWA icon.
 
@@ -79,11 +79,15 @@ Mixed projects use the same regression policy. Harness does not implement its ow
 
 ## Agent Workspace
 
-Run `codex-harness ui --cwd /path/to/project` to open a project. Chat uses your installed Codex CLI and its App Server. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
+Run `codex-harness ui --cwd /path/to/project` to open a project. Harness starts the App Server using `codex` on `PATH` or the copy bundled with Codex Desktop. The installer shows which executable it found. Pick a model, attach files, review tool requests and compare patches alongside the conversation. Open **Quality** for hook results, **Memory** for notes and **Resources** for processes and storage cleanup. [Workspace guide and limits](https://codex-harness.net/dashboard/).
 
 Type `$` for skills and apps, `@` for files or `/` for commands. Press ↑ and ↓ to recall messages or Ctrl+R to search your prompts in this chat.
 
-New chats inherit the model and reasoning effort from Codex settings; existing chats restore their own selection. Changes beside the message field stay in that chat. Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
+By default, new chats inherit the model and reasoning effort from Codex. Existing chats restore their own selection. Changes beside the message field stay in that chat.
+
+In [**Settings → Orchestration**](https://codex-harness.net/dashboard/#model-orchestration), choose Low, Medium or Max, or copy a profile to assign models to roles such as planning, implementation and review. Override the profile per project or chat. Expand the agent activity row to see which tasks Codex delegated.
+
+Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
 
 Choose **Read only**, **Default** or **Full access** in Codex permissions. Full access also approves enabled MCP tools, including external writes. Use **Inherit** to follow shared settings. Idle chats are released when their last window closes, so they can be continued in CLI or IDE.
 
@@ -93,7 +97,7 @@ Chat opens at the latest messages. Switch chats and come back to see the reply a
 
 Codex memory is off by default. You can enable it for all Harness chats in a project. It can include information from other projects. Project notes stay separate.
 
-**Usage analytics** breaks down token use by model, reasoning effort, workspace and session. Compare dates and open a chat from the report. The global view separates local history from Codex account totals and recorded limit and credit snapshots.
+**Usage analytics** breaks down token use by role, model, reasoning effort, workspace and session. Compare dates and open a chat from the report. The global view separates local history from Codex account totals and recorded limit and credit snapshots.
 
 **Subscription & billing** shows available limits, credit balances and reset times in Global. Chat shows the remaining allowance. Spending a saved reset requires a separate confirmation. Manage payments and renewals on OpenAI’s site.
 

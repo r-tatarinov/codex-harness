@@ -6,7 +6,7 @@ from litestar import Controller
 from codex_harness import __version__
 from codex_harness.api.routers.rules.rule_catalog import RuleCatalog
 from codex_harness.checks.config import CONFIG_PATH
-from codex_harness.doctor.check import Check
+from codex_harness.doctor.installation_inspector import InstallationInspector
 from codex_harness.doctor.quality_configuration_inspector import (
     QualityConfigurationInspector,
 )
@@ -21,6 +21,7 @@ from .project_info import ProjectInfo
 
 
 class ProjectsBaseRouter(Controller):
+    installation = InstallationInspector()
     quality = QualityConfigurationInspector()
 
     def select_project(
@@ -69,7 +70,8 @@ class ProjectsBaseRouter(Controller):
                 settings=ProjectOptions.model_validate(resolved.values()),
                 python=PythonConfig.model_validate(global_python),
             )
-        checks = self._initial_checks(tools.codex, python)
+        codex, codex_check = self.installation.codex()
+        quality_check, _ = self.quality.inspect(CONFIG_PATH, values=python)
         if revision != project.revision():
             raise ValueError("Configuration changed while reading. Reload the project.")
         return ProjectInfo(
@@ -78,7 +80,7 @@ class ProjectsBaseRouter(Controller):
             system=f"{platform.system()} {platform.release()}",
             python_version=platform.python_version(),
             executable=sys.executable,
-            codex=tools.codex,
+            codex=codex,
             node=tools.node_version(),
             managers=tools.managers,
             configured=project.configured,
@@ -91,12 +93,5 @@ class ProjectsBaseRouter(Controller):
             detected=detected,
             draft=draft,
             defaults=catalog.defaults,
-            checks=checks,
+            checks=[quality_check, codex_check],
         )
-
-    def _initial_checks(self, codex: str | None, python: dict) -> list[Check]:
-        quality_check, _ = self.quality.inspect(CONFIG_PATH, values=python)
-        return [
-            quality_check,
-            Check("Codex", "PASS" if codex else "UNKNOWN", codex or "Not on PATH"),
-        ]

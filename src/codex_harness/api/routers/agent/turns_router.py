@@ -31,6 +31,7 @@ class TurnsRouter(Controller):
             data.mode,
             [(f.name, f.value) for f in data.files],
             data.plan,
+            manual=data.manual,
             client_id=data.client_id,
             skills=data.skills,
             apps=data.apps,
@@ -63,7 +64,14 @@ class TurnsRouter(Controller):
     ) -> dict:
         chat = await agent.thread(project, data.thread)
         await agent.answer(
-            chat, data.item, data.turn, data.answers, data.model, data.effort, data.mode
+            chat,
+            data.item,
+            data.turn,
+            data.answers,
+            data.model,
+            data.effort,
+            data.mode,
+            data.manual,
         )
         return {}
 

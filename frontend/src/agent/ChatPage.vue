@@ -33,6 +33,7 @@ import {
 import { useStream } from "./stream";
 import ChatFeed from "./ChatFeed.vue";
 import ChatQuestions from "./ChatQuestions.vue";
+import AgentActivity from "./orchestration/AgentActivity.vue";
 import AgentPrompt from "./AgentPrompt.vue";
 import ChatUsage from "./ChatUsage.vue";
 import AgentApproval from "./AgentApproval.vue";
@@ -99,6 +100,7 @@ async function implementPlan(): Promise<void> {
       text: t("implementPlanPrompt"),
       model: model.value,
       effort: effort.value,
+      manual: !!draft.selection,
       mode: "default",
       files: [],
     });
@@ -336,6 +338,7 @@ watch(
             />{{ step.step }}
           </div>
         </div>
+        <AgentActivity :key="thread" />
         <AgentPrompt
           v-if="!archived || !threads.some((s) => s.id === thread)"
         />

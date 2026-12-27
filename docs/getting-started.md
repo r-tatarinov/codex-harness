@@ -14,7 +14,7 @@ Codex Harness compares analyzer results before and after a Codex edit. Existing 
 1. Run the [installer for your platform](https://github.com/r-tatarinov/codex-harness/releases/latest), then open the local address it shows. For a virtual environment, follow the [PyPI instructions](dashboard.md#open-the-installer).
 2. In **Global → Settings → Languages**, choose the languages to check and select **Save**. If prompted, review the changes and select **Check and apply**.
 3. Restart Codex and confirm the hooks in `/hooks`. The workspace shows registrations. Only Codex can confirm that the hooks are active.
-4. Sign in to Codex CLI, open **Chat → Add project → Choose folder** and select a trusted project. Ask for a small edit and open **Quality** to compare the results.
+4. Sign in to Codex Desktop or Codex CLI, open **Chat → Add project → Choose folder** and select a trusted project. Ask for a small edit and open **Quality** to compare the results.
 
 Global setup leaves project files and dependencies untouched. To configure one project from the terminal, follow the example below.
 

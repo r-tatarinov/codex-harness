@@ -1,6 +1,6 @@
 import asyncio
 import base64
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Coroutine
 from pathlib import Path
 
 from codex_harness.agent.account.account import Account
@@ -19,6 +19,7 @@ from codex_harness.agent.review.review import Review
 from codex_harness.agent.skills.skills import Skills
 from codex_harness.agent.usage.usage import Usage
 from codex_harness.checks.file_lock import FileLock
+from codex_harness.orchestration.model_choice import ModelChoice
 from codex_harness.workspace.project_context import ProjectContext
 from codex_harness.workspace.workspace import Workspace
 
@@ -27,6 +28,7 @@ from .app_server import AppServer
 from .connected_apps import ConnectedApps
 from .conversation import Conversation
 from .model_catalog import ModelCatalog
+from .orchestration import Orchestration
 from .workspace_files import WorkspaceFiles
 
 
@@ -45,6 +47,7 @@ class Agent:
     MCP = Mcp
     MEMORY = Memory
     MODEL_CATALOG = ModelCatalog
+    ORCHESTRATION = Orchestration
     PERMISSIONS = Permissions
     RESOURCES = Resources
     REVIEW = Review
@@ -72,6 +75,8 @@ class Agent:
         self.files = self.FILES(self.server)
         self.threads = self.THREAD_CATALOG(space, self.server, self.events)
         self.turns = self.TURN_HISTORY(self.server, self.events)
+        self.catalog = self.MODEL_CATALOG(self.server)
+        self.orchestration = self.ORCHESTRATION(self.catalog, directory.parent)
         self.sessions = self.SESSIONS(
             self.threads,
             self.server,
@@ -79,6 +84,7 @@ class Agent:
             self.memory,
             self.permissions,
             self.mcp,
+            self.orchestration,
         )
         self.access = self.ACCESS_MODES(self.permissions, self.mcp, self.sessions)
         self.usage = self.USAGE(self.threads, self.account)
@@ -86,18 +92,17 @@ class Agent:
         self.storage = self.STORAGE()
         self.resources = self.RESOURCES()
 
-        self.catalog = self.MODEL_CATALOG(self.server)
-        self.releasing: set[asyncio.Task] = set()
+        self.pending: set[asyncio.Task] = set()
 
     @property
     def busy(self) -> bool:
-        return any(t.turn or t.starting for t in tuple(self.events.threads.values()))
+        return any(chat.busy for chat in tuple(self.events.threads.values()))
 
     def receive(self, message: dict) -> None:
         method = message["method"]
         if "id" in message and (
             method not in self.events.REQUESTS
-            or message.get("params", {}).get("threadId") not in self.events.threads
+            or not self.events.owner(message.get("params", {}).get("threadId"))
         ):
             self.server.send(
                 {
@@ -110,11 +115,16 @@ class Agent:
             self.catalog.models.clear()
             self.account.preview = None
             self.usage.account_changed()
+        chat = None
+        if method in {"turn/started", "turn/completed", "thread/closed"}:
+            chat = self.events.owner(message["params"]["threadId"])
         self.events.receive(message)
-        if method == "turn/completed":
-            chat = self.events.threads.get(message["params"]["threadId"])
-            if chat is not None:
-                self.release(chat)
+        if not chat or self.events.closed:
+            return
+        if method != "turn/started":
+            self.release(chat)
+        elif message["params"]["threadId"] != chat.id:
+            self._schedule(self.turns.refresh_agents(chat))
 
     async def stream(self, chat: Conversation) -> AsyncGenerator[bytes, None]:
         stream = self.events.stream(chat)
@@ -161,8 +171,7 @@ class Agent:
             chat is None
             and root is not None
             and any(
-                item.root == root and (item.turn or item.starting)
-                for item in self.events.threads.values()
+                item.root == root and item.busy for item in self.events.threads.values()
             )
         ):
             raise ValueError(
@@ -178,6 +187,7 @@ class Agent:
         model: str,
         effort: str,
         mode: str,
+        manual: bool = False,
     ) -> None:
         if turn != chat.turn or chat.starting:
             raise ValueError("Turn has changed. Review your answer and try again.")
@@ -190,14 +200,14 @@ class Agent:
                     input=[{"type": "text", "text": text}],
                 )
             else:
-                await self.start(chat, text, model, effort, mode, [])
+                await self.start(chat, text, model, effort, mode, [], manual=manual)
         self.events.emit(chat.id, "state", {"questions": chat.questions.pending})
 
     async def command(
         self, project: ProjectContext, thread: str, action: str, instructions: str
     ) -> dict:
         chat = await self.thread(project, thread)
-        if chat.turn or chat.starting:
+        if chat.busy:
             raise ValueError("Wait for this turn to finish")
         chat.starting = True
         try:
@@ -237,6 +247,7 @@ class Agent:
         files: list[tuple[str, str]],
         plan: str | None = None,
         *,
+        manual: bool = False,
         client_id: str | None = None,
         skills: list[str] | None = None,
         apps: list[str] | None = None,
@@ -250,22 +261,17 @@ class Agent:
         chat.starting = True
         try:
             await self.catalog.load()
-            settings = self.catalog.settings(model, effort, mode)
-            settings.update(await self.sessions.resume(chat))
+            route, lead = await self.orchestration.prepare(
+                chat, ModelChoice(model, effort), mode, manual
+            )
+            settings = self.catalog.settings(lead.model, lead.effort, mode)
+            native = self.catalog.current(chat.model or model, chat.effort)
+            settings.update(await self.sessions.resume(chat, route))
             content = await self._content(chat, text, files, skills, apps)
-            notes = self.memory.context(chat)
-            if "plan" in self.catalog.modes:
-                settings["additionalContext"] = notes
-            elif notes:
-                content.insert(
-                    0,
-                    {
-                        "type": "text",
-                        "text": "\n".join(n["value"] for n in notes.values()),
-                    },
-                )
+            self._add_context(chat, settings, content, route.guidance())
             chat.started.clear()
             chat.routing = None
+            before = (chat.model, chat.effort)
             result = await self.server.call(
                 "turn/start",
                 threadId=chat.id,
@@ -274,20 +280,48 @@ class Agent:
                 **settings,
             )
             turn = result["turn"]
-            chat.model, chat.effort = model, effort
             if turn["status"] == "inProgress":
                 await asyncio.wait_for(chat.started.wait(), 10)
+            if (chat.model, chat.effort) == before:
+                chat.model, chat.effort = lead.model, lead.effort
+            await self.orchestration.remember(chat, route, native, lead, manual)
+            chat.orchestration = route.summary(lead, manual)
+            self.events.emit(
+                chat.id,
+                "state",
+                {
+                    "model": chat.model,
+                    "effort": chat.effort,
+                    "routing": chat.routing,
+                    "orchestration": chat.orchestration,
+                },
+            )
             return {"id": turn["id"]}
         finally:
             chat.starting = False
             self.release(chat)
 
+    def _add_context(
+        self, chat: Conversation, settings: dict, content: list[dict], guidance: str
+    ) -> None:
+        notes = self.memory.context(chat)
+        if guidance:
+            notes["harness_orchestration"] = {"kind": "application", "value": guidance}
+        if "plan" in self.catalog.modes:
+            settings["additionalContext"] = notes
+        elif notes:
+            text = "\n".join(note["value"] for note in notes.values())
+            content.insert(0, {"type": "text", "text": text})
+
     def release(self, chat: Conversation) -> None:
         if self.events.closed:
             return
-        task = asyncio.create_task(self._release(chat))
-        self.releasing.add(task)
-        task.add_done_callback(self.releasing.discard)
+        self._schedule(self._release(chat))
+
+    def _schedule(self, operation: Coroutine) -> None:
+        task = asyncio.create_task(operation)
+        self.pending.add(task)
+        task.add_done_callback(self.pending.discard)
 
     async def _release(self, chat: Conversation) -> None:
         try:
@@ -349,15 +383,20 @@ class Agent:
         return content
 
     async def stop(self, chat: Conversation) -> None:
-        if not chat.turn:
+        if not chat.running:
             raise ValueError("No active turn")
-        await self.server.call("turn/interrupt", threadId=chat.id, turnId=chat.turn)
+        children = chat.agents.turns.copy()
+        if chat.turn:
+            await self.server.call("turn/interrupt", threadId=chat.id, turnId=chat.turn)
+        for key, turn in children.items():
+            if chat.agents.turns.get(key) == turn:
+                await self.server.call("turn/interrupt", threadId=key, turnId=turn)
 
     async def close(self) -> None:
         self.events.closed = True
-        for task in tuple(self.releasing):
+        for task in tuple(self.pending):
             task.cancel()
-        await asyncio.gather(*self.releasing, return_exceptions=True)
+        await asyncio.gather(*self.pending, return_exceptions=True)
         await self.server.close()
 
     async def metrics(
@@ -382,7 +421,7 @@ class Agent:
             ]
         terminals = {}
         for chat in chats:
-            if chat.loaded and (thread or chat.turn):
+            if chat.loaded and (thread or chat.running):
                 data = await self.server.optional(
                     "thread/backgroundTerminals/list", threadId=chat.id
                 )
@@ -408,7 +447,7 @@ class Agent:
     ) -> dict:
         if not objective:
             return await self.server.call("thread/goal/clear", threadId=chat.id)
-        if chat.turn or chat.starting:
+        if chat.busy:
             raise ValueError("A task is already running in this chat")
         chat.starting = True
         try:

@@ -1,0 +1,59 @@
+{
+  "models": ["gpt-6.1-sol", "gpt-6.3-astra"],
+  "profiles": {
+    "low": {
+      "name": "Low",
+      "parallel": 1,
+      "roles": {
+        "coordinator": { "model": "gpt-6.1-sol", "effort": "low" },
+        "architecture": { "model": "gpt-6.1-sol", "effort": "high" },
+        "planning": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "exploration": { "model": "gpt-6.1-sol", "effort": "low" },
+        "backend": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "frontend": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "visual": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "debugging": { "model": "gpt-6.1-sol", "effort": "high" },
+        "lint": { "model": "gpt-6.1-sol", "effort": "low" },
+        "testing": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "refactoring": { "model": "gpt-6.1-sol", "effort": "high" },
+        "review": { "model": "gpt-6.1-sol", "effort": "high" }
+      }
+    },
+    "medium": {
+      "name": "Medium",
+      "parallel": 2,
+      "roles": {
+        "coordinator": { "model": "gpt-6.1-sol", "effort": "high" },
+        "architecture": { "model": "gpt-6.3-astra", "effort": "high" },
+        "planning": { "model": "gpt-6.3-astra", "effort": "high" },
+        "exploration": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "backend": { "model": "gpt-6.1-sol", "effort": "high" },
+        "frontend": { "model": "gpt-6.1-sol", "effort": "high" },
+        "visual": { "model": "gpt-6.3-astra", "effort": "high" },
+        "debugging": { "model": "gpt-6.3-astra", "effort": "high" },
+        "lint": { "model": "gpt-6.1-sol", "effort": "medium" },
+        "testing": { "model": "gpt-6.1-sol", "effort": "high" },
+        "refactoring": { "model": "gpt-6.3-astra", "effort": "high" },
+        "review": { "model": "gpt-6.3-astra", "effort": "xhigh" }
+      }
+    },
+    "max": {
+      "name": "Max",
+      "parallel": 3,
+      "roles": {
+        "coordinator": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "architecture": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "planning": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "exploration": { "model": "gpt-6.3-astra", "effort": "high" },
+        "backend": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "frontend": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "visual": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "debugging": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "lint": { "model": "gpt-6.3-astra", "effort": "high" },
+        "testing": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "refactoring": { "model": "gpt-6.3-astra", "effort": "persistent" },
+        "review": { "model": "gpt-6.3-astra", "effort": "persistent" }
+      }
+    }
+  }
+}

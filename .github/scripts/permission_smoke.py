@@ -1,7 +1,6 @@
 import asyncio
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -18,6 +17,7 @@ from codex_harness.agent.permissions.permission_values import PermissionValues
 from codex_harness.agent.permissions.permissions import Permissions
 from codex_harness.agent.skills.skills import Skills
 from codex_harness.checks.projects.project_policy import ProjectPolicy
+from codex_harness.desktop.codex_runtime import CodexRuntime
 
 
 class PermissionSmoke:
@@ -373,8 +373,8 @@ class PermissionSmoke:
             raise AssertionError("A mandatory human checkpoint was bypassed")
 
 
-if shutil.which("codex"):
+if CodexRuntime().executable:
     with SmokeDirectory(prefix="harness-permissions-") as temporary:
         asyncio.run(PermissionSmoke(Path(temporary).resolve()).run())
 else:
-    print("Native permissions smoke skipped: Codex CLI is not installed")
+    print("Native permissions smoke skipped: Codex CLI or Desktop executable not found")

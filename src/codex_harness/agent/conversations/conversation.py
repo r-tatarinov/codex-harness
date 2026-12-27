@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from codex_harness.agent.approvals.chat_questions import ChatQuestions
+from codex_harness.agent.conversations.agent_tree import AgentTree
 from codex_harness.agent.conversations.streaming_item import StreamingItem
 
 
@@ -17,6 +18,9 @@ class Conversation:
     model: str = ""
     effort: str = ""
     routing: dict | None = None
+    agent_config: dict = field(default_factory=dict)
+    orchestration: dict | None = None
+    agents: AgentTree = field(default_factory=AgentTree)
     approval: str | dict | None = None
     permission_revision: str = ""
     mcp_revision: str = ""
@@ -37,11 +41,21 @@ class Conversation:
     memory: bool = False
     rollout: Path | None = None
 
+    @property
+    def busy(self) -> bool:
+        return self.starting or self.running
+
+    @property
+    def running(self) -> bool:
+        return bool(self.turn or self.agents.turns)
+
     def state(self) -> dict:
         return {
             "model": self.model,
             "effort": self.effort,
             "routing": self.routing,
+            "orchestration": self.orchestration,
+            **self.agents.view(),
             "approval": self.approval,
             "active": self.turn,
             "usage": self.usage,

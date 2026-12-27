@@ -5,5 +5,6 @@ from codex_harness.api.routers.agent.thread_request import ThreadRequest
 
 class TurnOptions(ThreadRequest):
     model: str
+    manual: bool = False
     effort: str = ""
     mode: Literal["default", "plan"] = "default"

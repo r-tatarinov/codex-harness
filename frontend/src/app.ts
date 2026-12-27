@@ -6,6 +6,7 @@ import {
   selectProject,
   session,
 } from "./api";
+import { profileDrafts } from "./agent/drafts";
 import { t } from "./i18n";
 import type {
   Catalog,
@@ -400,7 +401,10 @@ function warnOnClose(event: BeforeUnloadEvent): void {
   if (state.operation.status !== "running") event.preventDefault();
 }
 
-watch(dirty, (value) => {
-  if (value) window.addEventListener("beforeunload", warnOnClose);
-  else window.removeEventListener("beforeunload", warnOnClose);
-});
+watch(
+  () => dirty.value || profileDrafts.size > 0,
+  (value) => {
+    if (value) window.addEventListener("beforeunload", warnOnClose);
+    else window.removeEventListener("beforeunload", warnOnClose);
+  },
+);

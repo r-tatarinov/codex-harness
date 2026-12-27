@@ -30,8 +30,8 @@ export const usageMessages = {
     "Codex не предоставил эти данные для вашего аккаунта.",
   ],
   readFailed: [
-    "Could not read Codex data. Check the CLI and your sign-in.",
-    "Не удалось прочитать данные Codex. Проверьте CLI и авторизацию.",
+    "Could not read Codex data. Check your Codex installation and sign-in.",
+    "Не удалось прочитать данные Codex. Проверьте установку Codex и авторизацию.",
   ],
   readSessions: ["Reading session history", "Загрузка истории сессий"],
   unavailableSessions: ["Unreadable files", "Недоступные файлы"],

@@ -1,16 +1,21 @@
 import importlib.metadata
 import os
+import shlex
 import subprocess
 import sys
 import sysconfig
 import tempfile
 from pathlib import Path
 
+from codex_harness.desktop.codex_runtime import CodexRuntime
+
 from .check import Check
 from .installation import Installation
 
 
 class InstallationInspector:
+    CODEX_RUNTIME = CodexRuntime
+
     def inspect(self) -> tuple[Installation, list[Check]]:
         distribution = importlib.metadata.distribution("codex-harness")
         scripts = self.scripts()
@@ -21,11 +26,20 @@ class InstallationInspector:
             scripts / f"codex-harness-post-tool{suffix}",
             distribution.version,
         )
+        _, codex = self.codex()
         checks = [
             self._entry_points(installation, distribution),
             self._package(installation.version),
+            codex,
         ]
         return installation, checks
+
+    def codex(self) -> tuple[str | None, Check]:
+        runtime = self.CODEX_RUNTIME()
+        check = Check(
+            "Codex", "PASS" if runtime.executable else "UNKNOWN", runtime.description
+        )
+        return runtime.executable, check
 
     def scripts(self) -> Path:
         scripts = Path(sysconfig.get_paths()["scripts"])
@@ -71,10 +85,10 @@ class InstallationInspector:
         for path in (installation.pre, installation.post):
             if not path.is_file():
                 continue
-            first_line = path.read_text(encoding="utf-8").partition("\n")[0]
-            interpreter = Path(first_line.removeprefix("#!").strip())
+            interpreter = self._interpreter(path)
             if (
-                interpreter.parent != path.parent
+                interpreter is None
+                or interpreter.parent != path.parent
                 or not interpreter.is_file()
                 or interpreter.resolve() != installation.python.resolve()
             ):
@@ -113,3 +127,23 @@ class InstallationInspector:
                 "Installed modules/defaults or Ruff are unavailable; repair this installation and dependencies",
             )
         return Check("Package", "PASS", f"{version}, interpreter {sys.executable}")
+
+    @staticmethod
+    def _interpreter(path: Path) -> Path | None:
+        try:
+            with path.open(encoding="utf-8") as script:
+                header = script.readline().rstrip()
+                if header != "#!/bin/sh":
+                    return Path(header[2:].strip()) if header.startswith("#!") else None
+                command = script.readline()
+                if (
+                    not command.startswith("'''exec' ")
+                    or script.readline().strip() != "' '''"
+                ):
+                    return None
+                match shlex.split(command):
+                    case ["exec", executable, "$0", "$@"]:
+                        return Path(executable)
+        except (OSError, ValueError):
+            return None
+        return None

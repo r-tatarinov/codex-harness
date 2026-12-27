@@ -15,6 +15,7 @@ from codex_harness.hooks.operations.operation_store import OperationStore
 from codex_harness.hooks.operations.post_tool_hook import PostToolHook
 from codex_harness.hooks.operations.pre_tool_hook import PreToolHook
 from codex_harness.hooks.retries.retry_store import RetryStore
+from codex_harness.orchestration.profile_store import ProfileStore
 
 from .hook_input import HookInput
 from .hook_result import HookResult
@@ -39,6 +40,7 @@ class HookRuntime:
     SNAPSHOT_STORE = SnapshotStore
     LOADER = ConfigurationLoader
     BASELINE = RequestBaseline
+    PROFILES = ProfileStore
 
     def __init__(self) -> None:
         self._root = HARNESS_ROOT
@@ -89,9 +91,7 @@ class HookRuntime:
             and settings.enabled_tools
         ):
             scope = self._retries.scope(event)
-            self.context = self._guidance.context(
-                event, (settings.policy_identity, scope.path.name)
-            )
+            self._context(event, settings, (settings.policy_identity, scope.path.name))
         return result
 
     def _compacted(self, event: dict, settings: QualityConfig) -> HookResult:
@@ -125,8 +125,27 @@ class HookRuntime:
                 result = baseline.unavailable_result(state)
             else:
                 return missing
-        self.context = self._guidance.context(event)
+        self._context(event, settings)
         return result
+
+    def _context(
+        self,
+        event: dict,
+        settings: QualityConfig,
+        request: tuple[str, str] | None = None,
+    ) -> None:
+        self.context = self._guidance.context(event, request)
+        if (
+            not settings.project
+            or event.get("agent_id")
+            or os.environ.get("HARNESS_CHAT_ORCHESTRATION") == "1"
+        ):
+            return
+        store = self.PROFILES(self._root)
+        workspace = self._input.digest(str(settings.project.path))
+        profile = store.load(workspace, event.get("session_id")).active
+        if profile:
+            self.context = "\n\n".join(filter(None, (profile.guidance(), self.context)))
 
     def record_error(self, raw: object, event_name: str) -> None:
         event = self._input.validate_event(raw, event_name)

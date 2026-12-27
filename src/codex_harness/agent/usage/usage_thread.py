@@ -12,3 +12,10 @@ class UsageThread:
     archived: bool
     parent: str | None
     fork: bool
+    role: str = ""
+
+    @property
+    def agent(self) -> str:
+        if not self.parent:
+            return "coordinator"
+        return self.role.rpartition("/")[2] or "subagent"

@@ -1,7 +1,6 @@
 import asyncio
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
@@ -14,6 +13,8 @@ from codex_harness.agent.configuration.codex_configuration import CodexConfigura
 from codex_harness.agent.conversations.agent_events import AgentEvents
 from codex_harness.agent.conversations.app_server import AppServer
 from codex_harness.agent.conversations.conversation import Conversation
+from codex_harness.agent.conversations.model_catalog import ModelCatalog
+from codex_harness.agent.conversations.orchestration import Orchestration
 from codex_harness.agent.history.thread_catalog import ThreadCatalog
 from codex_harness.agent.history.thread_sessions import ThreadSessions
 from codex_harness.agent.mcp.mcp import Mcp
@@ -28,6 +29,7 @@ from codex_harness.agent.permissions.access_modes import AccessModes
 from codex_harness.agent.permissions.permission_values import PermissionValues
 from codex_harness.agent.permissions.permissions import Permissions
 from codex_harness.checks.projects.project_policy import ProjectPolicy
+from codex_harness.desktop.codex_runtime import CodexRuntime
 from codex_harness.workspace.project_context import ProjectContext
 from codex_harness.workspace.project_ref import ProjectRef
 from codex_harness.workspace.workspace import Workspace
@@ -43,6 +45,8 @@ class McpSmoke:
     SESSIONS = ThreadSessions
     MCP = Mcp
     MEMORY = Memory
+    MODEL_CATALOG = ModelCatalog
+    ORCHESTRATION = Orchestration
     PERMISSIONS = Permissions
     PROJECT_POLICY = ProjectPolicy
 
@@ -79,6 +83,7 @@ class McpSmoke:
             memory,
             self.permissions,
             self.mcp,
+            self.ORCHESTRATION(self.MODEL_CATALOG(self.server), directory / "harness"),
         )
         self.access = self.ACCESS_MODES(self.permissions, self.mcp, self.sessions)
         self.target = McpTarget(name="fixture")
@@ -456,8 +461,8 @@ class McpSmoke:
                 raise AssertionError("An unsafe authorization URL was accepted")
 
 
-if shutil.which("codex"):
+if CodexRuntime().executable:
     with SmokeDirectory(prefix="harness-mcp-") as temporary:
         asyncio.run(McpSmoke(Path(temporary)).run())
 else:
-    print("Native MCP smoke skipped: Codex CLI is not installed")
+    print("Native MCP smoke skipped: Codex CLI or Desktop executable not found")
