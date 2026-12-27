@@ -29,28 +29,35 @@ class QualityDemo:
             use_project_config=False,
             rules={"select": ("F401",)},
         )
-        catalog = "import os\n\nCATALOG = ['Standard', 'Express']\n"
-        before = "def shipping_cost(weight):\n    return weight * 5\n"
-        changed = "import json\n\n\ndef shipping_cost(weight):\n    return weight * 4\n"
-        fixed = "def shipping_cost(weight):\n    return weight * 4\n"
-        old = self.analyze(root, {"catalog.py": catalog, "shipping.py": before}, tool)
+        preview = 'import os\n\nTITLE = "Hello World"\n'
+        header = "import re\n\n\n"
+        before = (
+            header
+            + 'def slugify(text):\n    return re.sub(r"\\s+", "-", text.lower())\n'
+        )
+        fixed = 'def slugify(text):\n    return "-".join(text.lower().split())\n'
+        original = before.splitlines()
+        baseline = None
         states = []
         counts: list[int] = []
-        for source in (before, changed, fixed):
+        for source in (before, header + fixed, fixed):
             findings = self.analyze(
-                root, {"catalog.py": catalog, "shipping.py": source}, tool
+                root, {"preview.py": preview, "slug.py": source}, tool
             )
-            regressions = self.policy.compare(old, findings)
+            if baseline is None:
+                baseline = findings
+            regressions = self.policy.compare(baseline, findings)
             counts.append(len(regressions))
             states.append(
                 {
                     "source": source,
                     "diff": list(
                         unified_diff(
-                            before.splitlines(),
+                            original,
                             source.splitlines(),
-                            fromfile="a/shipping.py",
-                            tofile="b/shipping.py",
+                            fromfile="a/slug.py",
+                            tofile="b/slug.py",
+                            n=len(original),
                             lineterm="",
                         )
                     ),
@@ -65,7 +72,7 @@ class QualityDemo:
                 }
             )
         assert counts == [0, 1, 0]
-        return {"catalog": catalog, "states": states}
+        return {"preview": preview, "states": states}
 
     def analyze(
         self, root: Path, sources: dict[str, str], config: ToolConfig

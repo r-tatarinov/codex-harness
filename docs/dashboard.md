@@ -33,7 +33,7 @@ codex-harness ui --cwd /path/to/project
 
 Use the top-right menu to switch between **Global**, recent directories and trusted Codex projects. Switching keeps your section open. Each server has one active workspace, so reload other tabs.
 
-![Workspace menu with a project rule override](https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png)
+![Workspace menu with a project rule override](https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png?v=2)
 
 Inspect **Analyzers**, **Profiles**, **Rules** and **Hooks**. Use **Diagnostics** for doctor or a current file check. **Use global settings** previews removal of project overrides. Closing the dashboard leaves the hooks active.
 
@@ -49,7 +49,7 @@ Codex manages the account, models, sandbox, tools and hooks. Model requests need
 
 In **Global**, expand a workspace or start a general chat in its own empty directory under `~/.codex/harness/chats/`. General chats use a restricted workspace sandbox. Selecting a project narrows history to that workspace. Search, rename, archive, restore or confirm permanent deletion in the chat menu. Codex owns the history. Deleting a conversation does not remove its working directory.
 
-Click **Add project** below **New chat**. Use **Choose folder** to pick the root in the system dialog or enter a path such as `~/projects/shop`. Check the path and click **Add and open chat**. In **Global**, this opens a new chat in the project group alongside its CLI and IDE threads. From a project, it switches workspaces. The top-right menu also offers **Add project** and keeps your current section open. Harness remembers the directory without changing project files or Codex trust.
+Click **Add project** below **New chat**. Use **Choose folder** to pick the root in the system dialog or enter a path such as `~/projects/demo-site`. Check the path and click **Add and open chat**. In **Global**, this opens a new chat in the project group alongside its CLI and IDE threads. From a project, it switches workspaces. The top-right menu also offers **Add project** and keeps your current section open. Harness remembers the directory without changing project files or Codex trust.
 
 The dialog runs on the computer running Harness. On Linux it uses Zenity or KDialog. If there is no graphical desktop or picker, enter the path manually. Use a directory you own, without symbolic links. Home, system roots and Codex data are excluded. If Harness cannot verify the local browser user, run `codex-harness ui --cwd PATH` on the host.
 

@@ -24,8 +24,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.gif">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.gif" alt="Чат Codex рядом с изменениями файлов и новыми замечаниями Ruff" width="1440">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-dark.gif?v=2">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-ru-light.gif?v=2" alt="Оркестрация в профиле Medium, правки бэкенда и фронтенда сайта и исправление замечания Ruff" width="1440">
   </picture>
 </p>
 
@@ -62,7 +62,7 @@ Codex сам решает, когда подключать субагентов.
 
 Harness сравнивает результаты статических анализаторов после правки с исходными результатами (baseline). Для принятия решения дополнительная языковая модель не требуется.
 
-Ruff сообщает о C901 для функции `price()` в `pricing.py`. Сложность равна 12 при лимите 10. Каждый вариант сравнивается с одним исходным состоянием.
+Ruff сообщает о C901 для функции `render_article()` в `articles.py`. Сложность равна 12 при лимите 10. Каждый вариант сравнивается с одним исходным состоянием.
 
 | Изменение | Результат |
 | --- | --- |
@@ -113,9 +113,9 @@ PostToolUse оставляет правку на диске. Codex получа�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png" alt="Проект storefront наследует строгий профиль. В обзоре видны пять доступных анализаторов и четыре зарегистрированных хука Codex" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-dark.png?v=2">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png?v=2">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-ru-light.png?v=2" alt="Проект demo-site наследует строгий профиль. В обзоре видны пять анализаторов и пять зарегистрированных хуков Codex" width="900">
   </picture>
 </p>
 
@@ -128,7 +128,7 @@ PostToolUse оставляет правку на диске. Codex получа�
 | Открыть форму настройки нового или существующего проекта | `codex-harness init --pwa --cwd /path/to/project` |
 | Запустить диагностику текущего проекта в терминале | `codex-harness doctor` |
 
-В меню справа вверху доступны **Глобально**, недавние проекты и доверенные каталоги Codex. Работает поиск по названию и пути. При переключении пространств текущий раздел остаётся открытым. Чтобы начать чат по проекту, нажмите **Добавить проект** и выберите папку или вставьте путь, например `~/projects/shop`. Harness запомнит его без установки пакетов и изменения доверия Codex.
+В меню справа вверху доступны **Глобально**, недавние проекты и доверенные каталоги Codex. Работает поиск по названию и пути. При переключении пространств текущий раздел остаётся открытым. Чтобы начать чат по проекту, нажмите **Добавить проект** и выберите папку или вставьте путь, например `~/projects/demo-site`. Harness запомнит его без установки пакетов и изменения доверия Codex.
 
 Выберите **Глобально**, чтобы изменить общие настройки. Выберите проект, чтобы увидеть его действующие проверки, регистрации хуков и диагностику. Кнопка **Вернуть глобальные настройки** в обзоре проекта покажет, какие переопределения будут удалены.
 
@@ -140,9 +140,9 @@ PostToolUse оставляет правку на диске. Codex получа�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png" alt="В разделе «Правила» найдено правило Ruff C901. В меню рабочих пространств доступны глобальные настройки и три проекта" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-dark.png?v=2">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png?v=2">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-ru-light.png?v=2" alt="В разделе «Правила» найдено правило Ruff C901. В меню рабочих пространств доступны глобальные настройки и три проекта" width="900">
   </picture>
 </p>
 

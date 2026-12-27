@@ -50,12 +50,16 @@ const defaults: Configuration = {
   project_timeout: 120,
   stop_attempts: 3,
 };
-const workspace = ref<"global" | "storefront">("storefront");
+const project = "demo-site" as const;
+const workspace = ref<"global" | typeof project>(project);
+const workspaceName = computed(() =>
+  workspace.value === "global" ? words.value.global : project,
+);
 const section = ref<Section>("settings");
 const tab = ref<string | number>("languages");
 const configurations = reactive({
   global: structuredClone(defaults),
-  storefront: structuredClone(defaults),
+  [project]: structuredClone(defaults),
 });
 const saved = reactive(structuredClone(toRaw(configurations)));
 const draft = computed(() => configurations[workspace.value]);
@@ -135,8 +139,8 @@ const workspaces = computed(() => [
     icon: "i-lucide-globe",
   },
   {
-    value: "storefront" as const,
-    label: "storefront",
+    value: project,
+    label: project,
     icon: "i-lucide-folder-git-2",
   },
 ]);
@@ -298,15 +302,13 @@ watch(
             <h2 class="text-sm font-semibold text-highlighted">
               {{ words[section] }}
             </h2>
-            <span class="text-xs text-muted">{{
-              workspace === "global" ? words.global : "storefront"
-            }}</span>
+            <span class="text-xs text-muted">{{ workspaceName }}</span>
           </div>
           <div class="min-h-0 min-w-0 grow overflow-y-auto px-4 py-4 sm:px-5">
             <div v-if="section === 'settings'" class="space-y-4">
               <div>
                 <h3 class="text-lg font-semibold text-highlighted">
-                  {{ workspace === "global" ? words.global : "storefront" }}
+                  {{ workspaceName }}
                 </h3>
                 <p class="mt-1 text-xs text-muted">
                   {{
@@ -489,7 +491,7 @@ watch(
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 class="text-lg font-semibold text-highlighted">
-                    {{ workspace === "global" ? words.global : "storefront" }}
+                    {{ workspaceName }}
                   </h3>
                   <p class="mt-1 text-xs text-muted">{{ words.current }}</p>
                 </div>

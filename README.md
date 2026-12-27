@@ -24,8 +24,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.gif">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.gif" alt="Codex chat alongside file changes and new Ruff findings" width="1440">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-dark.gif?v=2">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/agent-en-light.gif?v=2" alt="The Medium orchestration profile, backend and frontend changes to article links, and a Ruff fix" width="1440">
   </picture>
 </p>
 
@@ -62,7 +62,7 @@ Codex decides when to delegate. Click the profile name above the message field t
 
 Harness uses static analyzers to compare the original findings (the baseline) with the results after an edit. No additional language model decides whether a check passes.
 
-Ruff reports C901 for `price()` in `pricing.py`. Its complexity is 12 and the limit is 10. Compare each edit with the same baseline.
+Ruff reports C901 for `render_article()` in `articles.py`. Its complexity is 12 and the limit is 10. Compare each edit with the same baseline.
 
 | Change | Result |
 | --- | --- |
@@ -113,9 +113,9 @@ In a configured workspace, `codex-harness ui` opens **Chat**. Select **Dashboard
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png" alt="The storefront workspace inherits the Strict profile and shows five available analyzers and four registered Codex hooks" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-dark.png?v=2">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png?v=2">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/dashboard-en-light.png?v=2" alt="The demo-site workspace inherits the Strict profile and shows five analyzers and five registered Codex hooks" width="900">
   </picture>
 </p>
 
@@ -128,7 +128,7 @@ In a configured workspace, `codex-harness ui` opens **Chat**. Select **Dashboard
 | Open the setup form for a new or existing project | `codex-harness init --pwa --cwd /path/to/project` |
 | Diagnose the current project from the terminal | `codex-harness doctor` |
 
-The top-right menu lists **Global**, recent projects and trusted Codex directories. Search by name or path. Switching workspaces keeps your current section open. To start a project chat, choose a folder or paste a path such as `~/projects/shop` under **Add project**. Harness remembers the path without installing packages or granting Codex trust.
+The top-right menu lists **Global**, recent projects and trusted Codex directories. Search by name or path. Switching workspaces keeps your current section open. To start a project chat, choose a folder or paste a path such as `~/projects/demo-site` under **Add project**. Harness remembers the path without installing packages or granting Codex trust.
 
 Choose **Global** to edit shared defaults. Choose a project to see its effective checks, hook registrations and diagnostics. **Use global settings** on the project dashboard previews removal of its overrides.
 
@@ -140,9 +140,9 @@ Choose **Global** to edit shared defaults. Choose a project to see its effective
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png">
-    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png" alt="The workspace menu in Rules shows Global and three workspaces while searching for Ruff C901" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-dark.png?v=2">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png?v=2">
+    <img src="https://raw.githubusercontent.com/r-tatarinov/codex-harness/master/assets/screenshots/workspaces-en-light.png?v=2" alt="The workspace menu in Rules shows Global and three workspaces while searching for Ruff C901" width="900">
   </picture>
 </p>
 

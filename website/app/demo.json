@@ -1,15 +1,15 @@
 {
-  "catalog": "import os\n\nCATALOG = ['Standard', 'Express']\n",
+  "preview": "import os\n\nTITLE = \"Hello World\"\n",
   "states": [
     {
-      "source": "def shipping_cost(weight):\n    return weight * 5\n",
+      "source": "import re\n\n\ndef slugify(text):\n    return re.sub(r\"\\s+\", \"-\", text.lower())\n",
       "diff": [],
       "findings": [
         {
           "tool": "ruff",
           "code": "F401",
           "message": "`os` imported but unused",
-          "path": "catalog.py",
+          "path": "preview.py",
           "line": 1,
           "column": 8,
           "comparison": "occurrence",
@@ -21,24 +21,24 @@
       ]
     },
     {
-      "source": "import json\n\n\ndef shipping_cost(weight):\n    return weight * 4\n",
+      "source": "import re\n\n\ndef slugify(text):\n    return \"-\".join(text.lower().split())\n",
       "diff": [
-        "--- a/shipping.py",
-        "+++ b/shipping.py",
-        "@@ -1,2 +1,5 @@",
-        "+import json",
-        "+",
-        "+",
-        " def shipping_cost(weight):",
-        "-    return weight * 5",
-        "+    return weight * 4"
+        "--- a/slug.py",
+        "+++ b/slug.py",
+        "@@ -1,5 +1,5 @@",
+        " import re",
+        " ",
+        " ",
+        " def slugify(text):",
+        "-    return re.sub(r\"\\s+\", \"-\", text.lower())",
+        "+    return \"-\".join(text.lower().split())"
       ],
       "findings": [
         {
           "tool": "ruff",
           "code": "F401",
           "message": "`os` imported but unused",
-          "path": "catalog.py",
+          "path": "preview.py",
           "line": 1,
           "column": 8,
           "comparison": "occurrence",
@@ -50,8 +50,8 @@
         {
           "tool": "ruff",
           "code": "F401",
-          "message": "`json` imported but unused",
-          "path": "shipping.py",
+          "message": "`re` imported but unused",
+          "path": "slug.py",
           "line": 1,
           "column": 8,
           "comparison": "occurrence",
@@ -63,21 +63,24 @@
       ]
     },
     {
-      "source": "def shipping_cost(weight):\n    return weight * 4\n",
+      "source": "def slugify(text):\n    return \"-\".join(text.lower().split())\n",
       "diff": [
-        "--- a/shipping.py",
-        "+++ b/shipping.py",
-        "@@ -1,2 +1,2 @@",
-        " def shipping_cost(weight):",
-        "-    return weight * 5",
-        "+    return weight * 4"
+        "--- a/slug.py",
+        "+++ b/slug.py",
+        "@@ -1,5 +1,2 @@",
+        "-import re",
+        "-",
+        "-",
+        " def slugify(text):",
+        "-    return re.sub(r\"\\s+\", \"-\", text.lower())",
+        "+    return \"-\".join(text.lower().split())"
       ],
       "findings": [
         {
           "tool": "ruff",
           "code": "F401",
           "message": "`os` imported but unused",
-          "path": "catalog.py",
+          "path": "preview.py",
           "line": 1,
           "column": 8,
           "comparison": "occurrence",
