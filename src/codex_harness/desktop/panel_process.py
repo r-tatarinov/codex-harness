@@ -40,6 +40,7 @@ class PanelProcess:
         log = self.directory / f"server-{self.port}.log"
         if log.is_symlink():
             raise ValueError("Symlinked panel log is unsupported")
+        previous = self._listener_identity() if activation else None
         descriptor = os.open(log, os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
         with os.fdopen(descriptor, "ab") as output:
             process = subprocess.Popen(
@@ -52,24 +53,33 @@ class PanelProcess:
                 creationflags=(WINDOWS_BACKGROUND_FLAGS if os.name == "nt" else 0),
             )
         if activation:
-            self._wait_listener(process, log)
+            self._wait_listener(process, log, previous)
         else:
             self._wait_ready(process, log)
 
-    def _wait_listener(self, process: subprocess.Popen, log: Path) -> None:
+    def _wait_listener(
+        self, process: subprocess.Popen, log: Path, previous: str | None
+    ) -> None:
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
-            if process.poll() is not None:
-                if self.activation.path.exists() and self.listener_running():
-                    return
-                raise RuntimeError(f"Panel activation failed. Inspect {log}")
+            exited = process.poll() is not None
+            identity = self._listener_identity()
             if (
-                self.activation.path.exists()
-                and ActivationState(**self.activation.read_json()).pid == process.pid
+                identity
+                and (identity != previous or exited)
+                and self.listener_running()
             ):
                 return
+            if exited:
+                raise RuntimeError(f"Panel activation failed. Inspect {log}")
             time.sleep(0.1)
         raise RuntimeError(f"Panel activation timed out. Inspect {log}")
+
+    def _listener_identity(self) -> str | None:
+        try:
+            return ActivationState(**self.activation.read_json()).identity
+        except FileNotFoundError:
+            return None
 
     def listener_running(self) -> bool:
         try:

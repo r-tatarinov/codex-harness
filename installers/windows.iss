@@ -182,9 +182,10 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Status: Integer;
 begin
-  if CurStep = ssPostInstall then begin
-    WizardForm.StatusLabel.Caption := 'Updating Harness and verifying PWA activation...';
-    if not Exec(PythonExecutable, Arguments(False), '', SW_SHOW, ewWaitUntilTerminated, Status) or (Status <> 0) then
-      RaiseException('The desktop update did not complete successfully. Do not treat this installation as ready. Review the updater output.');
+  if CurStep <> ssInstall then exit;
+  WizardForm.StatusLabel.Caption := 'Updating Harness and verifying PWA activation...';
+  if not Exec(PythonExecutable, Arguments(False), '', SW_SHOW, ewWaitUntilTerminated, Status) or (Status <> 0) then begin
+    SuppressibleMsgBox('The desktop update failed. Review the updater output.', mbError, MB_OK, IDOK);
+    Abort;
   end;
 end;

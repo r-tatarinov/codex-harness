@@ -45,7 +45,9 @@ class RuntimeSmoke:
             for key, value in os.environ.items()
             if not key.startswith("PYTHON")
         }
-        environment.update(HOME=str(root), CODEX_HOME=str(root / ".codex"))
+        environment.update(
+            HOME=str(root), USERPROFILE=str(root), CODEX_HOME=str(root / ".codex")
+        )
         project = root / "project"
         project.mkdir()
         file = project / "probe.py"
