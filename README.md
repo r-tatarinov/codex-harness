@@ -91,7 +91,7 @@ Run `codex-harness ui --cwd /path/to/project` to open a project. Harness starts 
 
 Type `$` for skills and apps, `@` for files or `/` for commands. Press ↑ and ↓ to recall messages or Ctrl+R to search your prompts in this chat.
 
-By default, new chats inherit the model and reasoning effort from Codex. Existing chats restore their own selection. Changes beside the message field stay in that chat.
+New chats inherit the model, reasoning effort and speed from Codex. Use ⚡ beside the model to switch between **Standard** and **Fast** for the current chat. Fast can use more of your plan’s allowance or credits.
 
 Manage MCP connections and tool permissions in **Settings → MCP**, or override them for one chat in its sidebar.
 

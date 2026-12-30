@@ -7,9 +7,7 @@ import {
   answerDrafts,
   attempt,
   conversation,
-  effort,
-  mode,
-  model,
+  turnOptions,
   prompt,
   thread,
 } from "./chat";
@@ -70,16 +68,17 @@ async function submit(accept: boolean): Promise<void> {
         answers: values,
       });
     } else {
+      const input = prompt.value;
+      const turn = conversation.value?.active ?? "";
+      const speed = input.speed;
       await request("/turns/answer", {
         thread: current,
         item,
-        turn: conversation.value?.active ?? "",
+        turn,
         answers: values,
-        model: model.value,
-        mode: mode.value,
-        effort: effort.value,
-        manual: !!prompt.value.selection,
+        ...turnOptions.value,
       });
+      if (!turn && input.speed === speed) delete input.speed;
     }
     answerDrafts.delete(key);
   });

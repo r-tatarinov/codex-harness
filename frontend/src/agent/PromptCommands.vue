@@ -22,6 +22,7 @@ import {
 } from "./chat";
 import { available, commandOptions, type Command } from "./promptOptions";
 import ChatUsage from "./ChatUsage.vue";
+import ChatSpeed from "./ChatSpeed.vue";
 
 defineProps<{ levels: string[] }>();
 const title = computed(
@@ -151,6 +152,7 @@ defineExpose({ run, busy });
           :aria-label="t('reasoning')"
           :disabled="active"
         />
+        <ChatSpeed />
       </div>
       <div v-else-if="dialog === 'status'" class="space-y-3">
         <p>{{ model }} · {{ effort }} · {{ info?.plan }}</p>

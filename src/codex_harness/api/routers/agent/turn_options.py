@@ -8,3 +8,4 @@ class TurnOptions(ThreadRequest):
     manual: bool = False
     effort: str = ""
     mode: Literal["default", "plan"] = "default"
+    speed: Literal["inherit", "standard", "fast"] | None = None

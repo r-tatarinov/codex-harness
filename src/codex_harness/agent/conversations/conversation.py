@@ -17,6 +17,7 @@ class Conversation:
     unloaded: asyncio.Event = field(default_factory=asyncio.Event)
     model: str = ""
     effort: str = ""
+    service_tier: str | None = None
     routing: dict | None = None
     agent_config: dict = field(default_factory=dict)
     orchestration: dict | None = None
@@ -51,8 +52,7 @@ class Conversation:
 
     def state(self) -> dict:
         return {
-            "model": self.model,
-            "effort": self.effort,
+            **self.model_settings(),
             "routing": self.routing,
             "orchestration": self.orchestration,
             **self.agents.view(),
@@ -68,11 +68,20 @@ class Conversation:
             "memory": self.memory,
         }
 
+    def model_settings(self) -> dict:
+        return {
+            "model": self.model,
+            "effort": self.effort,
+            "serviceTier": self.service_tier,
+        }
+
     def configure(self, settings: dict) -> None:
         if "approvalPolicy" in settings:
             self.approval = settings["approvalPolicy"]
         if settings.get("model") is not None:
             self.model = settings["model"]
+        if "serviceTier" in settings:
+            self.service_tier = settings["serviceTier"] or "default"
         if "reasoningEffort" in settings or "effort" in settings:
             self.effort = (
                 settings.get("reasoningEffort") or settings.get("effort") or ""

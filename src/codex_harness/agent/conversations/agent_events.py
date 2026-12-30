@@ -188,11 +188,7 @@ class AgentEvents:
                 self.emit(
                     chat.id,
                     "state",
-                    {
-                        "model": chat.model,
-                        "effort": chat.effort,
-                        "approval": chat.approval,
-                    },
+                    chat.model_settings() | {"approval": chat.approval},
                 )
             case "model/rerouted":
                 chat.routing = {

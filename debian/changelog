@@ -1,3 +1,11 @@
+codex-harness (0.5.1-1) UNRELEASED; urgency=medium
+
+  * Let users select Fast or Standard for each chat and restore the
+    configured Codex speed.
+  * Respect the selected model's capabilities and Codex Fast settings.
+
+ -- Roman Tatarinov <r.tatarinov@codex-harness.net>  Wed, 30 Dec 2026 11:38:00 +0300
+
 codex-harness (0.5.0-1) UNRELEASED; urgency=medium
 
   * Add optional model profiles for global, workspace and chat settings.

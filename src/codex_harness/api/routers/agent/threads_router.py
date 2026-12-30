@@ -42,8 +42,7 @@ class ThreadsRouter(Controller):
         return {
             "id": chat.id,
             "workspace": chat.workspace,
-            "model": chat.model,
-            "effort": chat.effort,
+            **chat.model_settings(),
         }
 
     @post("/read", status_code=200)

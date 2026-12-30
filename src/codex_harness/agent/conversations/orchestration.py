@@ -71,10 +71,7 @@ class Orchestration:
         resolved = router.resolve(requested)
         if not resolved:
             return TurnRouting(selection, warning="noEligibleModel")
-        result = await self.catalog.server.call(
-            "config/read", cwd=str(root) if root else None, includeLayers=False
-        )
-        config = result["config"]
+        config = await self.catalog.config(root)
         agents = config.get("agents") or {}
         cap = agents.get("max_concurrent_threads_per_session") or agents.get(
             "max_threads"

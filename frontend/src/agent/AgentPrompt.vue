@@ -14,6 +14,8 @@ import {
   mode,
   model,
   effort,
+  selectedModel,
+  turnOptions,
   conversation,
   refreshStream,
   acceptSelection,
@@ -21,9 +23,9 @@ import {
   savingProfile,
 } from "./chat";
 import { following, historyAhead } from "./transcript";
-import type { AgentPayloads } from "./types";
 import type { SkillChoice } from "./skillTypes";
 import ChatProfile from "./orchestration/ChatProfile.vue";
+import ChatSpeed from "./ChatSpeed.vue";
 import PromptMenu from "./PromptMenu.vue";
 import { removeApp, removeSkill, syncMentions } from "./drafts";
 const menu = ref<InstanceType<typeof PromptMenu>>();
@@ -45,13 +47,11 @@ const needModel = computed(
     !active.value,
 );
 const models = computed(() => info.value?.models ?? []);
-const selected = computed(() =>
-  models.value.find((m) => m.model === model.value),
-);
 const levels = computed(
   () =>
-    selected.value?.supportedReasoningEfforts.map((e) => e.reasoningEffort) ??
-    [],
+    selectedModel.value?.supportedReasoningEfforts.map(
+      (e) => e.reasoningEffort,
+    ) ?? [],
 );
 function onBlur(event: FocusEvent): void {
   if (
@@ -84,31 +84,14 @@ async function send(): Promise<void> {
   syncMentions(text);
   const skills = draft.skills;
   const apps = draft.apps;
-  const workspace = target.value;
-  const current = thread.value;
   const turn = conversation.value?.active;
-  const choice = { model: model.value, effort: effort.value };
+  const choice = turnOptions.value;
   const attachments = await prepareFiles(files);
   if (draft !== prompt.value) return;
-  const id =
-    current ||
-    (
-      await request("/threads/new", {
-        workspace,
-        profile: draft.profile,
-        mcp: draft.mcp,
-        access: draft.access ?? null,
-        confirmed: draft.access !== undefined,
-      })
-    ).id;
-  if (draft !== prompt.value) return;
   const message = text.trim() || t("fileComment");
-  if (!current) {
-    beginThread(id, message);
-    delete draft.access;
-    draft.profile = "inherit";
-    draft.mcp = [];
-  }
+  if (!thread.value) await createThread(draft, message);
+  if (draft !== prompt.value) return;
+  const id = thread.value;
   const content = {
     thread: id,
     text: message,
@@ -117,8 +100,29 @@ async function send(): Promise<void> {
     skills: skills.map((skill) => skill.path),
     apps: apps.map((app) => app.id),
   };
-  await deliver(content, turn, choice);
+  if (turn) await request("/turns/steer", { ...content, turn });
+  else {
+    await request("/turns/start", { ...content, ...choice });
+    delete draft.speed;
+  }
   finishDelivery(draft, id, { text, files, skills, choice });
+}
+async function createThread(
+  draft: typeof prompt.value,
+  message: string,
+): Promise<void> {
+  const { id } = await request("/threads/new", {
+    workspace: target.value,
+    profile: draft.profile,
+    mcp: draft.mcp,
+    access: draft.access ?? null,
+    confirmed: draft.access !== undefined,
+  });
+  if (draft !== prompt.value) return;
+  beginThread(id, message);
+  delete draft.access;
+  draft.profile = "inherit";
+  draft.mcp = [];
 }
 function finishDelivery(
   draft: typeof prompt.value,
@@ -147,20 +151,6 @@ function finishDelivery(
   draft.skills = draft.skills.filter(
     (skill) => !skills.some((sent) => sent.path === skill.path),
   );
-}
-async function deliver(
-  content: Omit<AgentPayloads["/turns/steer"], "turn">,
-  turn: string | undefined,
-  choice: { model: string; effort: string },
-): Promise<void> {
-  if (turn) await request("/turns/steer", { ...content, turn });
-  else
-    await request("/turns/start", {
-      ...content,
-      mode: mode.value,
-      manual: !!prompt.value.selection,
-      ...choice,
-    });
 }
 async function prepareFiles(files: File[]) {
   if (
@@ -218,7 +208,11 @@ async function stop(): Promise<void> {
       :placeholder="t('placeholder')"
       status="ready"
       :disabled="
-        !model || !selected || !info?.account || prompt.sending || menu?.busy
+        !model ||
+        !selectedModel ||
+        !info?.account ||
+        prompt.sending ||
+        menu?.busy
       "
       accept="image/png,image/jpeg,image/webp,text/*,.ts,.vue,.py,.json,.md,.js"
       @update:files="prompt.files = $event ?? []"
@@ -226,7 +220,7 @@ async function stop(): Promise<void> {
     >
       <template #header
         ><UAlert
-          v-if="model && !selected"
+          v-if="model && !selectedModel"
           color="warning"
           variant="soft"
           :title="t('modelUnavailable')"
@@ -281,6 +275,7 @@ async function stop(): Promise<void> {
             :aria-label="t('reasoning')"
             :disabled="active || prompt.sending || savingProfile"
           />
+          <ChatSpeed />
           <UButton
             v-if="info?.modes.includes('plan')"
             size="xs"

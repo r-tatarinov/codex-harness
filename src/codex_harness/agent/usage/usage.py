@@ -1,13 +1,12 @@
 import asyncio
 import json
-import os
-import stat
 from collections.abc import AsyncIterator
 from pathlib import Path
 
 from codex_harness.agent.account.account import Account
 from codex_harness.agent.account.account_info import AccountInfo
 from codex_harness.agent.history.rollout import Rollout
+from codex_harness.agent.history.rollout_file import RolloutFile
 from codex_harness.agent.history.thread_catalog import ThreadCatalog
 from codex_harness.agent.usage.usage_report import UsageReport
 from codex_harness.workspace.project_context import ProjectContext
@@ -18,6 +17,7 @@ from .usage_thread import UsageThread
 
 class Usage:
     USAGE_REPORT = UsageReport
+    FILE = RolloutFile
     READER = Rollout
     CACHE_LIMIT = 512
 
@@ -103,12 +103,8 @@ class Usage:
         self, thread: UsageThread, identity: tuple[str | None, str | None]
     ) -> SessionUsage | None:
         path = thread.path
-        self._check_path(path)
-        info = path.lstat()
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-            raise ValueError("Invalid history file")
-        if hasattr(os, "getuid") and info.st_uid != os.getuid():
-            raise ValueError("Unexpected history owner")
+        file = self.FILE(path, self.threads.server.home)
+        info = file.info
         key = (
             thread,
             identity,
@@ -122,27 +118,13 @@ class Usage:
         if cached and cached[0] == key:
             return cached[1]
         reader = self.READER(thread)
-        with path.open("rb") as stream:
-            if not os.path.samestat(info, os.fstat(stream.fileno())):
-                raise ValueError("History changed")
+        with file.open() as stream:
             usage = reader.read(stream, identity)
         if usage:
             if not cached and len(cache) >= self.CACHE_LIMIT:
                 cache.pop(next(iter(cache)))
             cache[path] = key, usage
         return usage
-
-    def _check_path(self, path: Path) -> None:
-        home = self.threads.server.home
-        if (
-            path.suffix != ".jsonl"
-            or not any(
-                path.is_relative_to(home / name)
-                for name in ("sessions", "archived_sessions")
-            )
-            or path.resolve(strict=True) != path
-        ):
-            raise ValueError("Unsupported Codex history path")
 
     @staticmethod
     def _message(data: dict) -> bytes:

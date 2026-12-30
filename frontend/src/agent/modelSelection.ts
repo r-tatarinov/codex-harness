@@ -1,8 +1,20 @@
 import { computed, ref, type Ref } from "vue";
 import { request } from "../api";
 import { prompt } from "./drafts";
-import type { ProfileView } from "./orchestration/types";
-import type { AgentInfo, Conversation } from "./types";
+import type { ModelChoice, ProfileView } from "./orchestration/types";
+import type { AgentInfo, AgentRoutes, Conversation } from "./types";
+
+interface ModelSelection {
+  model: Ref<string>;
+  mode: Ref<string>;
+  effort: Ref<string>;
+  defaults: Ref<AgentRoutes["/agent/defaults"]>;
+  loadDefaults: () => Promise<void>;
+  acceptSelection: (value: ModelChoice) => void;
+  resetSelection: () => void;
+}
+
+const empty = { model: "", effort: "", serviceTier: null, fastEnabled: false };
 
 export function useModelSelection(
   info: Ref<AgentInfo | undefined>,
@@ -10,15 +22,8 @@ export function useModelSelection(
   target: Ref<string>,
   thread: Ref<string>,
   profile: Ref<ProfileView | undefined>,
-): {
-  model: Ref<string>;
-  mode: Ref<string>;
-  effort: Ref<string>;
-  loadDefaults: () => Promise<void>;
-  acceptSelection: (value: { model: string; effort: string }) => void;
-  resetSelection: () => void;
-} {
-  const defaults = ref({ model: "", effort: "" });
+): ModelSelection {
+  const defaults = ref<AgentRoutes["/agent/defaults"]>(empty);
   let defaultsReading = new AbortController();
   const mode = ref("default");
   const selection = computed(() => {
@@ -53,13 +58,14 @@ export function useModelSelection(
     const { signal } = defaultsReading;
     const workspace = target.value;
     const result = await request("/agent/defaults", { workspace }, signal);
-    if (!signal.aborted && workspace === target.value && !thread.value)
-      defaults.value = result;
+    if (signal.aborted || workspace !== target.value) return;
+    const { model, effort } = thread.value ? defaults.value : result;
+    defaults.value = { ...result, model, effort };
   }
-  function acceptSelection(value: { model: string; effort: string }): void {
-    defaults.value = value;
+  function acceptSelection({ model, effort }: ModelChoice): void {
+    defaults.value = { ...defaults.value, model, effort };
     if (conversation.value && !conversation.value.active)
-      Object.assign(conversation.value, value);
+      Object.assign(conversation.value, { model, effort });
     delete prompt.value.selection;
   }
 
@@ -67,7 +73,15 @@ export function useModelSelection(
     defaultsReading.abort();
     profile.value = undefined;
     mode.value = "default";
-    defaults.value = { model: "", effort: "" };
+    defaults.value = empty;
   }
-  return { model, mode, effort, loadDefaults, acceptSelection, resetSelection };
+  return {
+    model,
+    mode,
+    effort,
+    defaults,
+    loadDefaults,
+    acceptSelection,
+    resetSelection,
+  };
 }

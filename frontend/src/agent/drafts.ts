@@ -1,5 +1,5 @@
 import { ref, shallowReactive } from "vue";
-import type { ConnectedApp, Model } from "./types";
+import type { ChatSpeed, ConnectedApp, Model } from "./types";
 import type { ProfileView } from "./orchestration/types";
 import type { SkillChoice } from "./skillTypes";
 import type { McpOverride } from "./mcpTypes";
@@ -20,6 +20,7 @@ interface PromptDraft {
   profile: string;
   access?: AccessMode;
   selection?: { model: string; effort: string };
+  speed?: ChatSpeed;
   mcp: McpOverride[];
   skills: (SkillChoice & { inline?: boolean })[];
   apps: ConnectedApp[];
@@ -74,6 +75,7 @@ function hasInput(draft: PromptDraft): boolean {
     !!draft.skills.length ||
     !!draft.apps.length ||
     !!draft.selection ||
+    !!draft.speed ||
     draft.profile !== "inherit" ||
     !!draft.mcp.length ||
     draft.access !== undefined ||

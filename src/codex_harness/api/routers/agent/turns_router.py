@@ -32,6 +32,7 @@ class TurnsRouter(Controller):
             [(f.name, f.value) for f in data.files],
             data.plan,
             manual=data.manual,
+            speed=data.speed,
             client_id=data.client_id,
             skills=data.skills,
             apps=data.apps,
@@ -72,6 +73,7 @@ class TurnsRouter(Controller):
             data.effort,
             data.mode,
             data.manual,
+            speed=data.speed,
         )
         return {}
 

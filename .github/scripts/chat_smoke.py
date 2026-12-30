@@ -30,7 +30,12 @@ class ChatSmoke:
             self.agent = self.AGENT(space, directory)
         self.server = cast(ChatProtocol, self.agent.server)
         self.agent.permissions.directory = directory / "permissions"
-        self.agent.catalog.models = {"example": {"supportedReasoningEfforts": []}}
+        self.agent.catalog.models = {
+            "example": {
+                "supportedReasoningEfforts": [],
+                "additionalSpeedTiers": ["fast"],
+            }
+        }
         self.agent.catalog.modes = ["default", "plan"]
         self.first = Conversation("first", root, "shared", loaded=True)
         self.second = Conversation("second", root, "shared", loaded=True)
@@ -47,13 +52,22 @@ class ChatSmoke:
                 [],
                 client_id="first-message",
             ),
-            self.agent.start(self.second, "Second task", "example", "", "default", []),
+            self.agent.start(
+                self.second, "Second task", "example", "", "default", [], speed="fast"
+            ),
         )
         assert self.first.turn and self.second.turn
         assert self.first.parallel and self.second.parallel
         assert any(
             method == "turn/start"
             and params.get("clientUserMessageId") == "first-message"
+            and "serviceTier" not in params
+            for method, params in self.server.calls
+        )
+        assert any(
+            method == "turn/start"
+            and params["threadId"] == self.second.id
+            and params["serviceTier"] == "fast"
             for method, params in self.server.calls
         )
         await self.steering()
@@ -62,9 +76,10 @@ class ChatSmoke:
         self.streaming()
         self.legacy_history()
         await self.model_selection()
+        await self.speed_selection()
         await asyncio.gather(*self.agent.pending)
         print(
-            "Chat smoke: parallel tasks, steering, plans, questions and bounded output passed"
+            "Chat smoke: parallel tasks, speed, steering, plans, questions and bounded output passed"
         )
 
     async def steering(self) -> None:
@@ -97,22 +112,38 @@ class ChatSmoke:
             },
             "configured": {
                 "model": "configured",
+                "serviceTiers": [{"id": "priority"}],
                 "isDefault": False,
                 "defaultReasoningEffort": "low",
                 "supportedReasoningEfforts": [{"reasoningEffort": "high"}],
             },
         }
-        self.server.config = {"model": "configured", "model_reasoning_effort": "high"}
+        self.server.config = {
+            "model": "configured",
+            "model_reasoning_effort": "high",
+            "service_tier": "fast",
+        }
+        assert self.agent.catalog.supports_fast("configured")
+        assert not self.agent.catalog.supports_fast("catalog-default")
         project = self.agent.threads.space.current
         assert await self.agent.defaults(project, project.ref.id) == {
             "model": "configured",
             "effort": "high",
+            "serviceTier": "fast",
+            "fastEnabled": True,
         }
         self.first.turn = ""
         await self.agent.start(
-            self.first, "Synthetic model choice", "configured", "high", "plan", []
+            self.first,
+            "Synthetic model choice",
+            "configured",
+            "high",
+            "plan",
+            [],
+            speed="standard",
         )
         payload = self.server.calls[-1][1]
+        assert payload["serviceTier"] is None
         assert payload["collaborationMode"]["settings"]["model"] == "configured"
         assert payload["collaborationMode"]["settings"]["reasoning_effort"] == "high"
         self.agent.receive(
@@ -124,6 +155,7 @@ class ChatSmoke:
                         "model": "configured",
                         "effort": "high",
                         "approvalPolicy": "never",
+                        "serviceTier": "default",
                     },
                 },
             }
@@ -142,20 +174,23 @@ class ChatSmoke:
         )
         state = self.first.state()
         assert state["model"] == "configured" and state["effort"] == "high"
+        assert state["serviceTier"] == "default"
         assert state["routing"]["toModel"] == "catalog-default"
-        blocked = self.agent.events.item(
-            {
-                "id": "blocked",
-                "type": "mcpToolCall",
-                "status": "failed",
-                "error": {
-                    "message": "MCP tool call requires approval, but approval policy is never"
-                },
-            },
-            "turn",
-            defer_output=False,
-        )
-        assert blocked["approvalBlocked"]
+
+    async def speed_selection(self) -> None:
+        settings = self.agent.catalog.settings
+        root = self.first.root
+        inherited = await settings("configured", "high", "default", root, "inherit")
+        assert inherited["serviceTier"] == "fast"
+        self.server.config["features"] = {"fast_mode": False}
+        disabled = await settings("configured", "high", "default", root, "inherit")
+        assert disabled["serviceTier"] is None
+        try:
+            await settings("configured", "high", "default", root, "fast")
+        except ValueError as exc:
+            assert "Fast" in str(exc)
+        else:
+            raise AssertionError("Fast mode was enabled against the Codex setting")
 
     async def proposal(self) -> None:
         self.agent.receive(
@@ -239,6 +274,11 @@ class ChatSmoke:
         assert preview["failure"] == "HTTP 404: fixture not found"
         assert not preview["approvalBlocked"]
         assert preview["deferred"] and "aggregatedOutput" not in preview
+        failed["error"] = {
+            "message": "MCP tool call requires approval, but approval policy is never"
+        }
+        blocked = self.agent.events.item(failed, "turn", defer_output=False)
+        assert blocked["approvalBlocked"]
 
     def legacy_history(self) -> None:
         history = self.agent.turns

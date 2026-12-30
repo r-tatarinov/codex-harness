@@ -46,10 +46,34 @@ export const mcpRevision = ref(0);
 export const refreshStream = ref(0);
 export const profileView = shallowRef<ProfileView>();
 export const savingProfile = ref(false);
-const { model, mode, effort, loadDefaults, acceptSelection, resetSelection } =
-  useModelSelection(info, conversation, target, thread, profileView);
-export { model, mode, effort, loadDefaults, acceptSelection, prompt };
+const {
+  model,
+  mode,
+  effort,
+  defaults,
+  loadDefaults,
+  acceptSelection,
+  resetSelection,
+} = useModelSelection(info, conversation, target, thread, profileView);
+export { model, mode, effort, defaults, acceptSelection, prompt };
 export { answerDrafts, type AnswerDraft } from "./drafts";
+
+export const selectedModel = computed(() =>
+  info.value?.models.find((entry) => entry.model === model.value),
+);
+export const fastAvailable = computed(
+  () => defaults.value.fastEnabled && !!selectedModel.value?.supportsFast,
+);
+export const turnOptions = computed(() => ({
+  model: model.value,
+  effort: effort.value,
+  mode: mode.value,
+  manual: !!prompt.value.selection,
+  speed:
+    prompt.value.speed === "fast" && !fastAvailable.value
+      ? ("standard" as const)
+      : prompt.value.speed,
+}));
 
 export const historyCursor = ref<string | null>(null);
 export const newerCursor = ref<string | null>(null);
@@ -273,8 +297,8 @@ export function addPrompt(value: string): void {
   prompt.value.text = [prompt.value.text, value].filter(Boolean).join("\n\n");
   if (window.innerWidth < 900) pane.value = "";
 }
-watch([target, thread, info], async () => {
-  if (thread.value || !info.value) return;
+watch([target, thread, () => info.value?.models], async () => {
+  if (!target.value || !info.value) return;
   await attempt(loadDefaults);
 });
 export function bytes(size: number): string {

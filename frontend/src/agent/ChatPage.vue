@@ -28,7 +28,7 @@ import {
   prompt,
   mode,
   model,
-  effort,
+  turnOptions,
 } from "./chat";
 import { useStream } from "./stream";
 import ChatFeed from "./ChatFeed.vue";
@@ -98,12 +98,11 @@ async function implementPlan(): Promise<void> {
       thread: current,
       plan: proposed.value,
       text: t("implementPlanPrompt"),
-      model: model.value,
-      effort: effort.value,
-      manual: !!draft.selection,
+      ...turnOptions.value,
       mode: "default",
       files: [],
     });
+    delete draft.speed;
     if (thread.value === current) mode.value = "default";
   });
   draft.sending = false;

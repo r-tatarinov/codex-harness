@@ -142,7 +142,10 @@ class Agent:
             "version": self.server.version.split(" ")[0].partition("/")[2],
             "account": status.account.type if status.account else None,
             "plan": status.account.planType if status.account else None,
-            "models": list(self.catalog.models.values()),
+            "models": [
+                entry | {"supportsFast": self.catalog.supports_fast(model)}
+                for model, entry in self.catalog.models.items()
+            ],
             "modes": self.catalog.modes,
             "limits": status.limits.rateLimits if status.limits else None,
             "memory": await self.server.optional("memory/status"),
@@ -188,6 +191,8 @@ class Agent:
         effort: str,
         mode: str,
         manual: bool = False,
+        *,
+        speed: str | None = None,
     ) -> None:
         if turn != chat.turn or chat.starting:
             raise ValueError("Turn has changed. Review your answer and try again.")
@@ -200,7 +205,9 @@ class Agent:
                     input=[{"type": "text", "text": text}],
                 )
             else:
-                await self.start(chat, text, model, effort, mode, [], manual=manual)
+                await self.start(
+                    chat, text, model, effort, mode, [], manual=manual, speed=speed
+                )
         self.events.emit(chat.id, "state", {"questions": chat.questions.pending})
 
     async def command(
@@ -248,6 +255,7 @@ class Agent:
         plan: str | None = None,
         *,
         manual: bool = False,
+        speed: str | None = None,
         client_id: str | None = None,
         skills: list[str] | None = None,
         apps: list[str] | None = None,
@@ -264,7 +272,9 @@ class Agent:
             route, lead = await self.orchestration.prepare(
                 chat, ModelChoice(model, effort), mode, manual
             )
-            settings = self.catalog.settings(lead.model, lead.effort, mode)
+            settings = await self.catalog.settings(
+                lead.model, lead.effort, mode, chat.root, speed
+            )
             native = self.catalog.current(chat.model or model, chat.effort)
             settings.update(await self.sessions.resume(chat, route))
             content = await self._content(chat, text, files, skills, apps)
@@ -290,8 +300,7 @@ class Agent:
                 chat.id,
                 "state",
                 {
-                    "model": chat.model,
-                    "effort": chat.effort,
+                    **chat.model_settings(),
                     "routing": chat.routing,
                     "orchestration": chat.orchestration,
                 },

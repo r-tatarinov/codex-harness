@@ -13,10 +13,7 @@ class ModelCatalog:
 
     async def defaults(self, root: Path | None) -> dict:
         await self.load()
-        result = await self.server.call(
-            "config/read", cwd=str(root) if root else None, includeLayers=False
-        )
-        config = result["config"]
+        config = await self.config(root)
         model = config.get("model")
         if not model:
             model = next(
@@ -28,6 +25,8 @@ class ModelCatalog:
             "model": model,
             "effort": config.get("model_reasoning_effort")
             or available.get("defaultReasoningEffort", ""),
+            "serviceTier": config.get("service_tier"),
+            "fastEnabled": self._fast_enabled(config),
         }
 
     async def load(self) -> None:
@@ -52,7 +51,46 @@ class ModelCatalog:
         entry = self.models.get(model, {})
         return ModelChoice(model, effort or entry.get("defaultReasoningEffort", ""))
 
-    def settings(self, model: str, effort: str, mode: str) -> dict:
+    async def settings(
+        self, model: str, effort: str, mode: str, root: Path, speed: str | None
+    ) -> dict:
+        settings = self._model_settings(model, effort, mode)
+        if speed is not None:
+            settings["serviceTier"] = await self._service_tier(model, root, speed)
+        return settings
+
+    async def _service_tier(self, model: str, root: Path, speed: str) -> str | None:
+        if speed == "standard":
+            return None
+        config = await self.config(root)
+        if speed == "inherit":
+            tier: str | None = config.get("service_tier") or self.models[model].get(
+                "defaultServiceTier"
+            )
+            if tier not in {"priority", "fast"}:
+                return tier
+        if self._fast_enabled(config) and self.supports_fast(model):
+            return "fast"
+        if speed == "inherit":
+            return None
+        raise ValueError(
+            "Fast mode is unavailable for this model or Codex configuration"
+        )
+
+    def supports_fast(self, model: str) -> bool:
+        entry = self.models[model]
+        tiers = entry.get("serviceTiers")
+        if tiers:
+            return any(tier["id"] in {"priority", "fast"} for tier in tiers)
+        return "fast" in entry.get("additionalSpeedTiers", [])
+
+    async def config(self, root: Path | None) -> dict:
+        result = await self.server.call(
+            "config/read", cwd=str(root) if root else None, includeLayers=False
+        )
+        return result["config"]
+
+    def _model_settings(self, model: str, effort: str, mode: str) -> dict:
         if model not in self.models:
             raise ValueError("Select an available model")
         levels = self.models[model]["supportedReasoningEfforts"]
@@ -72,3 +110,7 @@ class ModelCatalog:
         if mode != "default":
             raise ValueError("Mode unavailable")
         return {"model": model, "effort": effort or None}
+
+    @staticmethod
+    def _fast_enabled(config: dict) -> bool:
+        return (config.get("features") or {}).get("fast_mode") is not False

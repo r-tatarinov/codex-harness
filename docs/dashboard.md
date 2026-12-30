@@ -59,7 +59,9 @@ Chat opens at the latest messages and loads earlier history as you scroll up. Th
 
 Your message appears immediately with its delivery status. **Open in app window** opens the selected chat in a separate Chrome, Chromium or Edge window without browser tabs. Other chats keep running.
 
-By default, new chats inherit the configured Codex model and reasoning effort, including workspace overrides. Existing chats restore their native session settings. Changing either selector affects only that chat. A saved model that is no longer available requires a new selection; a model reroute reported by Codex is shown separately.
+New chats inherit the model, reasoning effort and speed from Codex, including workspace overrides. Existing chats restore their session settings. Changes beside the message field apply only to the current chat. If a saved model is no longer available, select another one. The chat shows when Codex reroutes a request to a different model.
+
+Open ⚡ beside the model or use `/model` to choose **Standard** or **Fast** starting with your next message. Choose **Use Codex setting** to restore the configured speed. Fast is available on supported models and can use more of your plan’s allowance or credits.
 
 **Codex permissions** offers **Read only**, **Default** and **Full access**, with **Inherit** for shared settings. Full access also approves all enabled MCP tools, including external writes. Global and workspace changes apply to CLI and IDE too; chat changes apply on the next turn. Preview changes before applying. Finish active workspace tasks before changing the project configuration. General chats keep their filesystem restrictions.
 

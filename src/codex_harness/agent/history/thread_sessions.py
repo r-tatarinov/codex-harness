@@ -17,10 +17,13 @@ from codex_harness.orchestration.profile_selection import ProfileSelection
 from codex_harness.orchestration.turn_routing import TurnRouting
 from codex_harness.workspace.project_context import ProjectContext
 
+from .rollout_file import RolloutFile
 from .thread_catalog import ThreadCatalog
 
 
 class ThreadSessions:
+    ROLLOUT = RolloutFile
+
     def __init__(
         self,
         catalog: ThreadCatalog,
@@ -251,9 +254,22 @@ class ThreadSessions:
         response = await self.server.call(
             "thread/read", threadId=chat.id, includeTurns=False
         )
-        chat.configure(response["thread"])
-        if response["thread"].get("path"):
-            chat.rollout = Path(response["thread"]["path"])
+        thread = response["thread"]
+        chat.configure(thread)
+        if thread.get("path"):
+            chat.rollout = Path(thread["path"])
+        if chat.loaded or not chat.rollout or "serviceTier" in thread:
+            return
+        tier = await asyncio.to_thread(self._saved_tier, chat.rollout, chat.id)
+        if not chat.loaded:
+            chat.service_tier = tier
+
+    def _saved_tier(self, path: Path, thread_id: str) -> str | None:
+        try:
+            file = self.ROLLOUT(path, self.server.home)
+            return file.service_tier(thread_id)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            return None
 
     async def _resume(self, chat: Conversation, agent_config: dict) -> dict:
         enabled = self.memory.enabled(chat)

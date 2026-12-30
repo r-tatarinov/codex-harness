@@ -14,6 +14,8 @@ export interface Model {
   model: string;
   displayName: string;
   isDefault: boolean;
+  supportsFast: boolean;
+  defaultServiceTier?: string | null;
   multiAgentVersion?: string;
   defaultReasoningEffort: string;
   supportedReasoningEfforts: { reasoningEffort: string }[];
@@ -100,6 +102,7 @@ export interface Conversation {
   approval: unknown;
   model: string;
   effort: string;
+  serviceTier: string | null;
   routing: {
     turnId: string;
     fromModel: string;
@@ -191,8 +194,10 @@ export interface Goal {
   tokenBudget: number | null;
   tokensUsed: number;
 }
+export type ChatSpeed = "inherit" | "standard" | "fast";
 interface TurnOptions {
   manual?: boolean;
+  speed?: ChatSpeed | undefined;
   thread: string;
   model: string;
   mode: string;
@@ -211,7 +216,9 @@ export interface AgentRoutes {
   "/threads/inputs": { messages: string[]; cursor: string | null };
   "/threads/command": { id: string };
   "/agent/status": AgentInfo;
-  "/agent/defaults": { model: string; effort: string };
+  "/agent/defaults": Pick<Conversation, "model" | "effort" | "serviceTier"> & {
+    fastEnabled: boolean;
+  };
   "/agent/hooks": { review: boolean };
   "/threads/list": { threads: Thread[]; cursor: string | null };
   "/threads/new": {
@@ -219,6 +226,7 @@ export interface AgentRoutes {
     workspace: string;
     model: string;
     effort: string;
+    serviceTier: string | null;
   };
   "/threads/read": Conversation & {
     workspace: string;
